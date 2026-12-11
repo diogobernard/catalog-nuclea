@@ -1,0 +1,80 @@
+# Réplica física (streaming assíncrono) no nó postgres-replica, também com hostPort 5432.
+# O init container só copia o primário quando não existe cluster na pasta; nunca sobrescreve dados.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres-replica-data
+  namespace: invoice-lab
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 10Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres-replica
+  namespace: invoice-lab
+  labels: { app: postgres-replica }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app: postgres-replica }
+  template:
+    metadata:
+      labels: { app: postgres-replica }
+    spec:
+      nodeSelector: { funcao: postgres-replica }
+      initContainers:
+        - name: basebackup
+          image: postgres:17.6@sha256:00bc86618629af00d2937fdc5a5d63db3ff8450acf52f0636ec813c7f4902929
+          securityContext: { runAsUser: 999, runAsGroup: 999 }
+          env:
+            - { name: PGDATA, value: /var/lib/postgresql/data/pgdata }
+            - name: PGPASSWORD
+              valueFrom: { secretKeyRef: { name: postgres-secret, key: replication-password } }
+          command: [bash, -ec]
+          args:
+            - |
+              if [ -f "$PGDATA/PG_VERSION" ]; then
+                test -f "$PGDATA/standby.signal" || { echo "PGDATA existe sem standby.signal; abortando"; exit 1; }
+                echo "Réplica já inicializada"; exit 0
+              fi
+              rm -rf "$PGDATA"
+              until pg_isready -h postgres-primary -U notafiscal -d notafiscal; do sleep 2; done
+              pg_basebackup -h postgres-primary -U replicator -D "$PGDATA" -Fp -Xs -P -R
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/postgresql/data }
+      containers:
+        - name: postgres
+          image: postgres:17.6@sha256:00bc86618629af00d2937fdc5a5d63db3ff8450acf52f0636ec813c7f4902929
+          args: [-c, shared_buffers=256MB, -c, hot_standby_feedback=on]
+          env:
+            - { name: PGDATA, value: /var/lib/postgresql/data/pgdata }
+          ports:
+            - { name: postgres, containerPort: 5432, hostPort: 5432 }
+          readinessProbe:
+            exec:
+              command: [bash, -c, 'pg_isready -U notafiscal -d notafiscal && test -f "$PGDATA/standby.signal"']
+            periodSeconds: 5
+          resources:
+            requests: { cpu: 200m, memory: 512Mi }
+            limits: { memory: 1Gi }
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/postgresql/data }
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: postgres-replica-data }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-replica
+  namespace: invoice-lab
+spec:
+  selector: { app: postgres-replica }
+  ports:
+    - { name: postgres, port: 5432, targetPort: 5432 }

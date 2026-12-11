@@ -1,0 +1,81 @@
+# PostgreSQL primário no nó postgres-primary. hostPort 5432 expõe o banco no IP do nó;
+# o Security Group libera essa porta somente para o IP do operador.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres-primary-data
+  namespace: invoice-lab
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 10Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres-primary
+  namespace: invoice-lab
+  labels: { app: postgres-primary }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app: postgres-primary }
+  template:
+    metadata:
+      labels: { app: postgres-primary }
+    spec:
+      nodeSelector: { funcao: postgres-primary }
+      containers:
+        - name: postgres
+          image: postgres:17.6@sha256:00bc86618629af00d2937fdc5a5d63db3ff8450acf52f0636ec813c7f4902929
+          args:
+            - -c
+            - wal_level=logical
+            - -c
+            - max_wal_senders=10
+            - -c
+            - max_replication_slots=10
+            - -c
+            - wal_keep_size=1GB
+            - -c
+            - max_slot_wal_keep_size=4GB
+            - -c
+            - shared_buffers=256MB
+          env:
+            - { name: POSTGRES_DB, value: notafiscal }
+            - { name: POSTGRES_USER, value: notafiscal }
+            - { name: POSTGRES_HOST_AUTH_METHOD, value: scram-sha-256 }
+            - { name: PGDATA, value: /var/lib/postgresql/data/pgdata }
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: postgres-secret, key: password } }
+            - name: REPLICATION_PASSWORD
+              valueFrom: { secretKeyRef: { name: postgres-secret, key: replication-password } }
+          ports:
+            - { name: postgres, containerPort: 5432, hostPort: 5432 }
+          readinessProbe:
+            exec: { command: [pg_isready, -U, notafiscal, -d, notafiscal] }
+            periodSeconds: 5
+          resources:
+            requests: { cpu: 200m, memory: 512Mi }
+            limits: { memory: 1Gi }
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/postgresql/data }
+            - { name: init, mountPath: /docker-entrypoint-initdb.d, readOnly: true }
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: postgres-primary-data }
+        - name: init
+          configMap: { name: postgres-primary-init }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-primary
+  namespace: invoice-lab
+spec:
+  selector: { app: postgres-primary }
+  ports:
+    - { name: postgres, port: 5432, targetPort: 5432 }

@@ -1,0 +1,81 @@
+HELP.md
+.env
+.gradle
+build/
+!gradle/wrapper/gradle-wrapper.jar
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+bin/
+!**/src/main/**/bin/
+!**/src/test/**/bin/
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+out/
+!**/src/main/**/out/
+!**/src/test/**/out/
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+
+### VS Code ###
+.vscode/
+
+### Kotlin ###
+.kotlin
+
+# macOS
+.DS_Store
+
+# Gerado por scripts/subir-ambiente.sh
+/docker/observabilidade/textfile/*.prom
+
+# Terraform
+.terraform
+*.tfplan
+terraform.tfvars
+*.tfstate
+*.tfstate.*
+crash.log
+*.tfvars
+# Mapa de máquinas do laboratório: sem segredos nem IP do operador.
+!infra/nodes.auto.tfvars
+
+# New Relic
+/newrelic/
+/newrelic-java.zip
+*newrelic*
+
+
+# Benchmark local output and credentials
+.env
+reports/*
+!reports/README.md
+datasets/*
+!datasets/README.md
+!datasets/*/
+datasets/*/*
+!datasets/*/manifest.json
+
+# Laboratório AWS
+/infra/aws/hosts.env
+!/infra/aws/terraform/nodes.auto.tfvars
+!/infra/aws/terraform/.terraform.lock.hcl
+!/infra/aws/observabilidade/newrelic-infra.yml.example
+!/infra/aws/observabilidade/newrelic.yml.example

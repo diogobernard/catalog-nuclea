@@ -1,0 +1,21 @@
+# Entrada HTTP pelo Traefik do K3s (porta 80 do server, liberada só para o IP do operador).
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: invoice
+  namespace: invoice-lab
+spec:
+  entryPoints: [web]
+  routes:
+    - match: Method(`POST`) && Path(`/issuance-requests`)
+      kind: Rule
+      services:
+        - { name: invoice-api-write, port: 8080 }
+    - match: Method(`GET`) && PathPrefix(`/issuance-requests/`)
+      kind: Rule
+      services:
+        - { name: invoice-api-read, port: 8080 }
+    - match: Method(`GET`) && PathPrefix(`/invoices/`)
+      kind: Rule
+      services:
+        - { name: invoice-api-read, port: 8080 }

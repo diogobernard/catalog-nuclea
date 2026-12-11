@@ -1,0 +1,64 @@
+# Kafka Connect com Debezium no nó connect. A senha do banco é lida do Secret montado
+# via FileConfigProvider; a REST API (8083) só é acessível dentro do cluster.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: connect
+  namespace: invoice-lab
+  labels: { app: connect }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app: connect }
+  template:
+    metadata:
+      labels: { app: connect }
+    spec:
+      nodeSelector: { funcao: connect }
+      securityContext: { fsGroup: 1001 }
+      containers:
+        - name: connect
+          image: __DEBEZIUM_IMAGE__
+          env:
+            - { name: BOOTSTRAP_SERVERS, value: "kafka:9092" }
+            - { name: GROUP_ID, value: invoice-connect }
+            - { name: CONFIG_STORAGE_TOPIC, value: invoice-connect-configs }
+            - { name: OFFSET_STORAGE_TOPIC, value: invoice-connect-offsets }
+            - { name: STATUS_STORAGE_TOPIC, value: invoice-connect-status }
+            - { name: CONNECT_CONFIG_STORAGE_REPLICATION_FACTOR, value: "1" }
+            - { name: CONNECT_OFFSET_STORAGE_REPLICATION_FACTOR, value: "1" }
+            - { name: CONNECT_STATUS_STORAGE_REPLICATION_FACTOR, value: "1" }
+            - { name: CONNECT_OFFSET_STORAGE_PARTITIONS, value: "1" }
+            - { name: CONNECT_STATUS_STORAGE_PARTITIONS, value: "1" }
+            - { name: CONNECT_CONFIG_PROVIDERS, value: file }
+            - { name: CONNECT_CONFIG_PROVIDERS_FILE_CLASS, value: org.apache.kafka.common.config.provider.FileConfigProvider }
+            - { name: HEAP_OPTS, value: "-Xms256m -Xmx512m" }
+            - name: CONNECT_REST_ADVERTISED_HOST_NAME
+              valueFrom: { fieldRef: { fieldPath: status.podIP } }
+          ports:
+            - { name: rest, containerPort: 8083 }
+          readinessProbe:
+            httpGet: { path: /connectors, port: 8083 }
+            periodSeconds: 10
+            failureThreshold: 12
+          resources:
+            requests: { cpu: 200m, memory: 768Mi }
+            limits: { memory: 1Gi }
+          volumeMounts:
+            - { name: db-credentials, mountPath: /opt/secrets, readOnly: true }
+      volumes:
+        - name: db-credentials
+          secret:
+            secretName: debezium-credentials
+            defaultMode: 0440
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: connect
+  namespace: invoice-lab
+spec:
+  selector: { app: connect }
+  ports:
+    - { name: rest, port: 8083, targetPort: 8083 }

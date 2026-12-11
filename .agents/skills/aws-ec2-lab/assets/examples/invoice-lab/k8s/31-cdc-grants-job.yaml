@@ -1,0 +1,40 @@
+# Cria (de forma idempotente) o usuário debezium com acesso só à outbox e a publication do CDC.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: cdc-grants
+  namespace: invoice-lab
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: psql
+          image: postgres:17.6@sha256:00bc86618629af00d2937fdc5a5d63db3ff8450acf52f0636ec813c7f4902929
+          env:
+            - { name: PGHOST, value: postgres-primary }
+            - { name: PGUSER, value: notafiscal }
+            - { name: PGDATABASE, value: notafiscal }
+            - name: PGPASSWORD
+              valueFrom: { secretKeyRef: { name: postgres-secret, key: password } }
+            - name: DEBEZIUM_PASSWORD
+              valueFrom: { secretKeyRef: { name: postgres-secret, key: debezium-password } }
+          command: [bash, -ec]
+          args:
+            - |
+              psql -v ON_ERROR_STOP=1 -v debezium_password="$DEBEZIUM_PASSWORD" <<'SQL'
+              SELECT NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'debezium') AS criar_role \gset
+              \if :criar_role
+                CREATE ROLE debezium WITH LOGIN REPLICATION;
+              \endif
+              ALTER ROLE debezium WITH PASSWORD :'debezium_password';
+              GRANT CONNECT ON DATABASE notafiscal TO debezium;
+              GRANT USAGE ON SCHEMA invoice_service TO debezium;
+              GRANT SELECT ON invoice_service.outbox TO debezium;
+              SELECT NOT EXISTS (SELECT 1 FROM pg_publication WHERE pubname = 'invoice_outbox_publication') AS criar_pub \gset
+              \if :criar_pub
+                CREATE PUBLICATION invoice_outbox_publication FOR TABLE invoice_service.outbox;
+              \endif
+              SQL
+              echo "Permissões e publication do CDC conferidas"

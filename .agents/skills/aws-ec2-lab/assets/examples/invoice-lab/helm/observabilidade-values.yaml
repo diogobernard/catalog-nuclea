@@ -1,0 +1,178 @@
+# Values do chart nri-bundle (New Relic) para o laboratório invoice-lab.
+# A license key vem do Secret newrelic-license (namespace newrelic), nunca deste arquivo.
+global:
+  cluster: invoice-lab
+  customSecretName: newrelic-license
+  customSecretLicenseKey: license-key
+  lowDataMode: true
+
+newrelic-infrastructure:
+  enabled: true
+  privileged: true
+  # K8s >= 1.33: autorização fina no kubelet (somente leitura), sem nodes/proxy.
+  rbac:
+    kubeletFineGrainedAuth: true
+  controlPlane:
+    enabled: false
+  # Senha do usuário nr_monitor (Secret postgres-monitor) e consultas próprias do PostgreSQL
+  # (ConfigMap postgres-custom-queries, em k8s/70-postgres-custom-queries.yaml).
+  kubelet:
+    extraEnv:
+      - name: NRIA_PG_MONITOR_PASSWORD
+        valueFrom:
+          secretKeyRef: { name: postgres-monitor, key: password }
+    extraPassthroughEnv:
+      - NRIA_PG_MONITOR_PASSWORD
+    extraVolumes:
+      - name: pg-queries
+        configMap: { name: postgres-custom-queries }
+    extraVolumeMounts:
+      - name: pg-queries
+        mountPath: /etc/newrelic-infra/pg-queries
+        readOnly: true
+  integrations:
+    # Métricas de broker e tópicos (vazão, bytes, requisições com falha, partições
+    # sub-replicadas e latência) via JMX, coletadas só pelo agente do nó do Kafka.
+    kafka-config.yaml:
+      discovery:
+        command:
+          exec: /var/db/newrelic-infra/nri-discovery-kubernetes
+          match:
+            label.app: kafka
+            namespace: invoice-lab
+      integrations:
+        - name: nri-kafka
+          env:
+            CLUSTER_NAME: invoice-lab-kafka
+            AUTODISCOVER_STRATEGY: bootstrap
+            BOOTSTRAP_BROKER_HOST: kafka.invoice-lab.svc.cluster.local
+            BOOTSTRAP_BROKER_KAFKA_PORT: 9092
+            BOOTSTRAP_BROKER_KAFKA_PROTOCOL: PLAINTEXT
+            BOOTSTRAP_BROKER_JMX_PORT: 9999
+            TOPIC_MODE: all
+            COLLECT_TOPIC_SIZE: false
+            COLLECT_TOPIC_OFFSET: true
+            METRICS: true
+          interval: 30s
+          labels:
+            env: lab
+            role: kafka
+    # Lag por consumer group e partição (KafkaOffsetSample). Instância separada,
+    # conforme a documentação do nri-kafka.
+    kafka-offset-config.yaml:
+      discovery:
+        command:
+          exec: /var/db/newrelic-infra/nri-discovery-kubernetes
+          match:
+            label.app: kafka
+            namespace: invoice-lab
+      integrations:
+        - name: nri-kafka
+          env:
+            CLUSTER_NAME: invoice-lab-kafka
+            AUTODISCOVER_STRATEGY: bootstrap
+            BOOTSTRAP_BROKER_HOST: kafka.invoice-lab.svc.cluster.local
+            BOOTSTRAP_BROKER_KAFKA_PORT: 9092
+            BOOTSTRAP_BROKER_KAFKA_PROTOCOL: PLAINTEXT
+            BOOTSTRAP_BROKER_JMX_PORT: 9999
+            CONSUMER_OFFSET: true
+            CONSUMER_GROUP_REGEX: ".*"
+            INACTIVE_CONSUMER_GROUP_OFFSET: true
+            CONSUMER_GROUP_OFFSET_BY_TOPIC: true
+          interval: 30s
+          labels:
+            env: lab
+            role: kafka-offsets
+
+    # PostgreSQL primário: banco, tabelas, réplicas, slot do Debezium, solicitações por status.
+    postgres-primary-config.yaml:
+      discovery:
+        command:
+          exec: /var/db/newrelic-infra/nri-discovery-kubernetes
+          match:
+            label.app: postgres-primary
+            namespace: invoice-lab
+      integrations:
+        - name: nri-postgresql
+          env:
+            HOSTNAME: ${discovery.ip}
+            PORT: 5432
+            USERNAME: nr_monitor
+            PASSWORD: "{{NRIA_PG_MONITOR_PASSWORD}}"
+            DATABASE: notafiscal
+            # Tabelas listadas explicitamente: o nr_monitor não lê os dados delas, só as estatísticas.
+            COLLECTION_LIST: '{"notafiscal":{"invoice_service":{"issuance_request":[],"invoice":[],"invoice_item":[],"outbox":[],"received_notification":[],"numbering_counter":[]}}}'
+            COLLECT_DB_LOCK_METRICS: false
+            ENABLE_SSL: false
+            TIMEOUT: 10
+            CUSTOM_METRICS_CONFIG: /etc/newrelic-infra/pg-queries/primary.yaml
+          interval: 30s
+          inventory_source: config/postgresql
+          labels:
+            env: lab
+            role: postgres-primary
+    # PostgreSQL réplica: banco, tabelas e atraso da replicação visto por ela.
+    postgres-replica-config.yaml:
+      discovery:
+        command:
+          exec: /var/db/newrelic-infra/nri-discovery-kubernetes
+          match:
+            label.app: postgres-replica
+            namespace: invoice-lab
+      integrations:
+        - name: nri-postgresql
+          env:
+            HOSTNAME: ${discovery.ip}
+            PORT: 5432
+            USERNAME: nr_monitor
+            PASSWORD: "{{NRIA_PG_MONITOR_PASSWORD}}"
+            DATABASE: notafiscal
+            # Tabelas listadas explicitamente: o nr_monitor não lê os dados delas, só as estatísticas.
+            COLLECTION_LIST: '{"notafiscal":{"invoice_service":{"issuance_request":[],"invoice":[],"invoice_item":[],"outbox":[],"received_notification":[],"numbering_counter":[]}}}'
+            COLLECT_DB_LOCK_METRICS: false
+            ENABLE_SSL: false
+            TIMEOUT: 10
+            CUSTOM_METRICS_CONFIG: /etc/newrelic-infra/pg-queries/replica.yaml
+          interval: 30s
+          inventory_source: config/postgresql
+          labels:
+            env: lab
+            role: postgres-replica
+
+kube-state-metrics:
+  enabled: true
+nri-metadata-injection:
+  enabled: true
+nri-kube-events:
+  enabled: true
+newrelic-logging:
+  enabled: false
+newrelic-prometheus-agent:
+  enabled: false
+# Métricas Prometheus do Traefik (latência e volume na entrada do lab, sem a internet do cliente).
+# Só um alvo fixo (Service traefik-metrics, ver k8s/05-traefik-config.yaml) e só métricas traefik_*.
+nri-prometheus:
+  enabled: true
+  nodeSelector:
+    funcao: postgres-replica
+  resources:
+    requests: { cpu: 25m, memory: 64Mi }
+    limits: { memory: 256Mi }
+  config:
+    disable_autodiscovery: true
+    scrape_duration: "30s"
+    targets:
+      - description: traefik
+        urls: ["http://traefik-metrics.kube-system.svc.cluster.local:9100/metrics"]
+    percentiles: [50, 95, 99]
+    transformations:
+      - description: Somente métricas do Traefik
+        ignore_metrics:
+          - except:
+              - traefik_
+newrelic-pixie:
+  enabled: false
+newrelic-infra-operator:
+  enabled: false
+newrelic-k8s-metrics-adapter:
+  enabled: false

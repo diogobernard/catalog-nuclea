@@ -1,0 +1,17 @@
+# Mantém o Traefik no nó server (público, porta 80), fora dos nós de aplicação de 2 GiB.
+# Métricas Prometheus: buckets finos (inclui 3 s, a meta de latência do POST) e um Service dedicado
+# (traefik-metrics, porta 9100) lido pelo nri-prometheus do New Relic.
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: traefik
+  namespace: kube-system
+spec:
+  valuesContent: |-
+    nodeSelector:
+      funcao: server
+    metrics:
+      prometheus:
+        buckets: "0.025,0.05,0.1,0.2,0.3,0.5,0.8,1.2,2,3,5,10"
+        service:
+          enabled: true

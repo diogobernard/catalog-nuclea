@@ -1,0 +1,39 @@
+# Cria (de forma idempotente) o usuário nr_monitor, só leitura, usado pela integração nri-postgresql.
+# pg_monitor dá acesso às views de estatística e replicação. Das tabelas de negócio, só
+# issuance_request é legível, para as contagens por status. A réplica recebe o usuário pela replicação.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: monitor-grants
+  namespace: invoice-lab
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: psql
+          image: postgres:17.6@sha256:00bc86618629af00d2937fdc5a5d63db3ff8450acf52f0636ec813c7f4902929
+          env:
+            - { name: PGHOST, value: postgres-primary }
+            - { name: PGUSER, value: notafiscal }
+            - { name: PGDATABASE, value: notafiscal }
+            - name: PGPASSWORD
+              valueFrom: { secretKeyRef: { name: postgres-secret, key: password } }
+            - name: MONITOR_PASSWORD
+              valueFrom: { secretKeyRef: { name: postgres-monitor, key: password } }
+          command: [bash, -ec]
+          args:
+            - |
+              psql -v ON_ERROR_STOP=1 -v monitor_password="$MONITOR_PASSWORD" <<'SQL'
+              SELECT NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'nr_monitor') AS criar_role \gset
+              \if :criar_role
+                CREATE ROLE nr_monitor WITH LOGIN;
+              \endif
+              ALTER ROLE nr_monitor WITH PASSWORD :'monitor_password' CONNECTION LIMIT 5;
+              GRANT pg_monitor TO nr_monitor;
+              GRANT CONNECT ON DATABASE notafiscal TO nr_monitor;
+              GRANT USAGE ON SCHEMA invoice_service TO nr_monitor;
+              GRANT SELECT ON invoice_service.issuance_request TO nr_monitor;
+              SQL
+              echo "Usuário de monitoração conferido"

@@ -1,0 +1,543 @@
+{
+  "name": "invoice-lab · PostgreSQL",
+  "description": "PostgreSQL primário e réplica do invoice-lab: conexões, transações, replicação, slot do Debezium, tabelas e solicitações (nri-postgresql + consultas próprias).",
+  "permissions": "PUBLIC_READ_WRITE",
+  "pages": [
+    {
+      "name": "Visão geral",
+      "description": "Primário e réplica (nri-postgresql a cada 30 s). label.role separa os dois.",
+      "widgets": [
+        {
+          "title": "Conexões em uso (% do limite)",
+          "layout": {
+            "column": 1,
+            "row": 1,
+            "width": 3,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.billboard"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM PostgresqlDatabaseSample SELECT latest(db.connections) / latest(db.maxconnections) * 100 AS '% do limite' FACET label.role SINCE 5 minutes ago"
+              }
+            ],
+            "thresholds": [
+              {
+                "alertSeverity": "WARNING",
+                "value": 70
+              },
+              {
+                "alertSeverity": "CRITICAL",
+                "value": 90
+              }
+            ]
+          }
+        },
+        {
+          "title": "Atraso da réplica (s)",
+          "layout": {
+            "column": 4,
+            "row": 1,
+            "width": 3,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.billboard"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM PostgresqlReplicationSample SELECT latest(replay_lag_seconds) AS 'segundos' FACET replica SINCE 5 minutes ago"
+              }
+            ],
+            "thresholds": [
+              {
+                "alertSeverity": "WARNING",
+                "value": 5
+              },
+              {
+                "alertSeverity": "CRITICAL",
+                "value": 30
+              }
+            ]
+          }
+        },
+        {
+          "title": "WAL retido pelo slot do Debezium (MB)",
+          "layout": {
+            "column": 7,
+            "row": 1,
+            "width": 3,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.billboard"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM PostgresqlSlotSample SELECT latest(retained_wal_bytes) / 1048576 AS 'MB' FACET slot_name SINCE 5 minutes ago"
+              }
+            ],
+            "thresholds": [
+              {
+                "alertSeverity": "WARNING",
+                "value": 512
+              },
+              {
+                "alertSeverity": "CRITICAL",
+                "value": 1024
+              }
+            ]
+          }
+        },
+        {
+          "title": "Solicitações por status",
+          "layout": {
+            "column": 10,
+            "row": 1,
+            "width": 3,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.billboard"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM PostgresqlIssuanceSample SELECT latest(requests) AS 'solicitações' FACET status SINCE 5 minutes ago"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Transações/s",
+          "layout": {
+            "column": 1,
+            "row": 4,
+            "width": 6,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM PostgresqlDatabaseSample SELECT average(db.commitsPerSecond) AS 'commits', average(db.rollbacksPerSecond) AS 'rollbacks' FACET label.role TIMESERIES"
+              }
+            ],
+            "yAxisLeft": {
+              "zero": true
+            }
+          }
+        },
+        {
+          "title": "Conexões por aplicação e estado",
+          "layout": {
+            "column": 7,
+            "row": 4,
+            "width": 6,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM PostgresqlConnectionSample SELECT max(connections) FACET label.role, app, state TIMESERIES"
+              }
+            ],
+            "yAxisLeft": {
+              "zero": true
+            }
+          }
+        },
+        {
+          "title": "Leituras servidas pelo cache (%)",
+          "layout": {
+            "column": 1,
+            "row": 7,
+            "width": 6,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM PostgresqlDatabaseSample SELECT sum(db.bufferHitsPerSecond) / (sum(db.bufferHitsPerSecond) + sum(db.readsPerSecond)) * 100 AS '% cache' FACET label.role TIMESERIES"
+              }
+            ],
+            "yAxisLeft": {
+              "zero": true
+            }
+          }
+        },
+        {
+          "title": "Linhas/s no primário",
+          "layout": {
+            "column": 7,
+            "row": 7,
+            "width": 6,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM PostgresqlDatabaseSample SELECT average(db.rowsInsertedPerSecond) AS 'inseridas', average(db.rowsUpdatedPerSecond) AS 'atualizadas', average(db.rowsDeletedPerSecond) AS 'removidas', average(db.rowsFetchedPerSecond) AS 'lidas' WHERE label.role = 'postgres-primary' TIMESERIES"
+              }
+            ],
+            "yAxisLeft": {
+              "zero": true
+            }
+          }
+        },
+        {
+          "title": "Deadlocks, conflitos e arquivos temporários/s",
+          "layout": {
+            "column": 1,
+            "row": 10,
+            "width": 6,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM PostgresqlDatabaseSample SELECT max(db.deadlocksPerSecond) AS 'deadlocks', max(db.conflicts.snapshotPerSecond + db.conflicts.locksPerSecond + db.conflicts.bufferpinPerSecond + db.conflicts.deadlockPerSecond + db.conflicts.tablespacePerSecond) AS 'conflitos na réplica', max(db.tempFilesCreatedPerSecond) AS 'arquivos temporários' FACET label.role TIMESERIES"
+              }
+            ],
+            "yAxisLeft": {
+              "zero": true
+            }
+          }
+        },
+        {
+          "title": "Tempo de I/O em disco (ms/s)",
+          "layout": {
+            "column": 7,
+            "row": 10,
+            "width": 6,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM PostgresqlDatabaseSample SELECT average(db.readTimeInMillisecondsPerSecond) AS 'leitura', average(db.writeTimeInMillisecondsPerSecond) AS 'escrita' FACET label.role TIMESERIES"
+              }
+            ],
+            "yAxisLeft": {
+              "zero": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Replicação e CDC",
+      "description": "Réplica física (pg_stat_replication) e slot lógico do Debezium (pg_replication_slots), por consultas próprias.",
+      "widgets": [
+        {
+          "title": "Atraso da réplica visto pelo primário (bytes de WAL)",
+          "layout": {
+            "column": 1,
+            "row": 1,
+            "width": 6,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM PostgresqlReplicationSample SELECT max(replay_lag_bytes) FACET replica TIMESERIES"
+              }
+            ],
+            "yAxisLeft": {
+              "zero": true
+            }
+          }
+        },
+        {
+          "title": "Atraso da réplica visto pelo primário (s)",
+          "layout": {
+            "column": 7,
+            "row": 1,
+            "width": 6,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM PostgresqlReplicationSample SELECT max(replay_lag_seconds) FACET replica TIMESERIES"
+              }
+            ],
+            "yAxisLeft": {
+              "zero": true
+            }
+          }
+        },
+        {
+          "title": "WAL do slot: retido e ainda não confirmado pelo Debezium (MB)",
+          "layout": {
+            "column": 1,
+            "row": 4,
+            "width": 6,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM PostgresqlSlotSample SELECT max(retained_wal_bytes) / 1048576 AS 'retido', max(pending_bytes) / 1048576 AS 'não confirmado' FACET slot_name TIMESERIES"
+              }
+            ],
+            "yAxisLeft": {
+              "zero": true
+            }
+          }
+        },
+        {
+          "title": "Estado dos slots",
+          "layout": {
+            "column": 7,
+            "row": 4,
+            "width": 6,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.table"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM PostgresqlSlotSample SELECT latest(slot_type) AS 'tipo', latest(active) AS 'ativo (1/0)', latest(wal_status) AS 'wal_status', latest(safe_wal_size_bytes) / 1048576 AS 'MB até invalidar' FACET slot_name SINCE 5 minutes ago"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Réplica: WAL recebido e ainda não aplicado (bytes)",
+          "layout": {
+            "column": 1,
+            "row": 7,
+            "width": 6,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM PostgresqlReplicaSample SELECT max(replay_pending_bytes) AS 'pendente', min(in_recovery) AS 'em recovery (1/0)' TIMESERIES"
+              }
+            ],
+            "yAxisLeft": {
+              "zero": true
+            }
+          }
+        },
+        {
+          "title": "Réplica: tempo desde a última transação aplicada (s, cresce sem escrita no primário)",
+          "layout": {
+            "column": 7,
+            "row": 7,
+            "width": 6,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM PostgresqlReplicaSample SELECT max(replay_delay_seconds) AS 'segundos' TIMESERIES"
+              }
+            ],
+            "yAxisLeft": {
+              "zero": true
+            }
+          }
+        },
+        {
+          "title": "Checkpoints/s",
+          "layout": {
+            "column": 1,
+            "row": 10,
+            "width": 6,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM PostgresqlInstanceSample SELECT average(checkpointer.checkpointsScheduledPerSecond) AS 'agendados', average(checkpointer.checkpointsRequestedPerSecond) AS 'forçados' FACET label.role TIMESERIES"
+              }
+            ],
+            "yAxisLeft": {
+              "zero": true
+            }
+          }
+        },
+        {
+          "title": "Buffers escritos/s",
+          "layout": {
+            "column": 7,
+            "row": 10,
+            "width": 6,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM PostgresqlInstanceSample SELECT average(checkpointer.buffersWrittenForCheckpointsPerSecond) AS 'checkpoint', average(bgwriter.buffersWrittenByBackgroundWriterPerSecond) AS 'bgwriter', average(io.buffersWrittenByBackendPerSecond) AS 'backends' FACET label.role TIMESERIES"
+              }
+            ],
+            "yAxisLeft": {
+              "zero": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tabelas e solicitações",
+      "description": "Estatísticas das 6 tabelas de invoice_service no primário e solicitações por status.",
+      "widgets": [
+        {
+          "title": "Tabelas no primário",
+          "layout": {
+            "column": 1,
+            "row": 1,
+            "width": 12,
+            "height": 4
+          },
+          "visualization": {
+            "id": "viz.table"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM PostgresqlTableSample SELECT latest(table.liveRows) AS 'linhas vivas', latest(table.deadRows) AS 'linhas mortas', latest(table.totalSizeInBytes) / 1048576 AS 'MB total', latest(table.indexSizeInBytes) / 1048576 AS 'MB índices', average(table.sequentialScansPerSecond) AS 'seq scans/s', average(table.indexScansPerSecond) AS 'index scans/s' WHERE label.role = 'postgres-primary' AND table.liveRows IS NOT NULL FACET displayName SINCE 5 minutes ago"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Linhas inseridas/s por tabela",
+          "layout": {
+            "column": 1,
+            "row": 5,
+            "width": 6,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM PostgresqlTableSample SELECT average(table.rowsInsertedPerSecond) WHERE label.role = 'postgres-primary' AND table.liveRows IS NOT NULL FACET displayName TIMESERIES"
+              }
+            ],
+            "yAxisLeft": {
+              "zero": true
+            }
+          }
+        },
+        {
+          "title": "Linhas mortas por tabela (vacuum)",
+          "layout": {
+            "column": 7,
+            "row": 5,
+            "width": 6,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM PostgresqlTableSample SELECT max(table.deadRows) WHERE label.role = 'postgres-primary' AND table.liveRows IS NOT NULL FACET displayName TIMESERIES"
+              }
+            ],
+            "yAxisLeft": {
+              "zero": true
+            }
+          }
+        },
+        {
+          "title": "Solicitações por status",
+          "layout": {
+            "column": 1,
+            "row": 8,
+            "width": 6,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM PostgresqlIssuanceSample SELECT max(requests) FACET status TIMESERIES"
+              }
+            ],
+            "yAxisLeft": {
+              "zero": true
+            }
+          }
+        },
+        {
+          "title": "Idade da solicitação pendente mais antiga (s)",
+          "layout": {
+            "column": 7,
+            "row": 8,
+            "width": 6,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM PostgresqlIssuanceSample SELECT max(oldest_pending_seconds) WHERE status IN ('RECEBIDA', 'PROCESSANDO') FACET status TIMESERIES"
+              }
+            ],
+            "yAxisLeft": {
+              "zero": true
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

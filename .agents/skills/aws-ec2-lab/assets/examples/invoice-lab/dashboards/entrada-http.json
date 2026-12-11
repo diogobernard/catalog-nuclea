@@ -1,0 +1,247 @@
+{
+  "name": "invoice-lab · Entrada HTTP (Traefik)",
+  "description": "Latência e volume medidos no Traefik, da entrada no server à resposta: incluem rede do cluster, fila do Tomcat e aplicação, sem a internet do cliente. POST = api-write, GET = api-read.",
+  "permissions": "PUBLIC_READ_WRITE",
+  "pages": [
+    {
+      "name": "Entrada HTTP",
+      "description": "Métricas Prometheus do Traefik coletadas pelo nri-prometheus a cada 30 s.",
+      "widgets": [
+        {
+          "title": "Requisições no período por método (POST = api-write, GET = api-read)",
+          "layout": {
+            "column": 1,
+            "row": 1,
+            "width": 6,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.billboard"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM Metric SELECT sum(traefik_service_requests_total) AS 'requisições' FACET method"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Requisições no período por método e status HTTP",
+          "layout": {
+            "column": 7,
+            "row": 1,
+            "width": 6,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.table"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM Metric SELECT sum(traefik_service_requests_total) AS 'requisições' FACET method, code LIMIT 50"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Latência no lab por método (s): p50, p95, p99",
+          "layout": {
+            "column": 1,
+            "row": 4,
+            "width": 6,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.billboard"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM Metric SELECT bucketPercentile(traefik_service_request_duration_seconds_bucket, 50, 95, 99) FACET method"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Requisições acima de 3 s (quantidade e %)",
+          "layout": {
+            "column": 7,
+            "row": 4,
+            "width": 3,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.billboard"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM Metric SELECT filter(sum(traefik_service_request_duration_seconds_bucket), WHERE le = '+Inf') - filter(sum(traefik_service_request_duration_seconds_bucket), WHERE le = '3') AS 'acima de 3 s', 100 - filter(sum(traefik_service_request_duration_seconds_bucket), WHERE le = '3') / filter(sum(traefik_service_request_duration_seconds_bucket), WHERE le = '+Inf') * 100 AS '% acima de 3 s' WHERE metricName = 'traefik_service_request_duration_seconds_bucket' FACET method"
+              }
+            ],
+            "thresholds": [
+              {
+                "alertSeverity": "WARNING",
+                "value": 0.1
+              },
+              {
+                "alertSeverity": "CRITICAL",
+                "value": 1
+              }
+            ]
+          }
+        },
+        {
+          "title": "Erros 5xx (quantidade e %)",
+          "layout": {
+            "column": 10,
+            "row": 4,
+            "width": 3,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.billboard"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM Metric SELECT filter(sum(traefik_service_requests_total), WHERE code LIKE '5%') AS 'erros 5xx', filter(sum(traefik_service_requests_total), WHERE code LIKE '5%') / sum(traefik_service_requests_total) * 100 AS '% 5xx' FACET method"
+              }
+            ],
+            "thresholds": [
+              {
+                "alertSeverity": "WARNING",
+                "value": 0.1
+              },
+              {
+                "alertSeverity": "CRITICAL",
+                "value": 1
+              }
+            ]
+          }
+        },
+        {
+          "title": "Latência p95 e p99 no lab por método (s; 0 = sem tráfego no minuto)",
+          "layout": {
+            "column": 1,
+            "row": 7,
+            "width": 6,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM Metric SELECT bucketPercentile(traefik_service_request_duration_seconds_bucket, 95, 99) FACET method TIMESERIES"
+              }
+            ],
+            "yAxisLeft": {
+              "zero": true
+            },
+            "nullValues": {
+              "nullValue": "zero"
+            }
+          }
+        },
+        {
+          "title": "Lab x aplicação: p99 do POST (s; 0 = sem tráfego no minuto)",
+          "layout": {
+            "column": 7,
+            "row": 7,
+            "width": 6,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM Metric SELECT bucketPercentile(traefik_service_request_duration_seconds_bucket, 99) AS 'Traefik: p99 no lab (s)' WHERE method = 'POST' TIMESERIES"
+              },
+              {
+                "query": "FROM Transaction SELECT percentile(duration, 99) AS 'APM: p99 dentro da api-write (s)' WHERE appName = 'invoice-api-write' AND name = 'WebTransaction/SpringController/issuance-requests (POST)' TIMESERIES"
+              }
+            ],
+            "yAxisLeft": {
+              "zero": true
+            },
+            "nullValues": {
+              "nullValue": "zero"
+            }
+          }
+        },
+        {
+          "title": "Requisições/s por método e status",
+          "layout": {
+            "column": 1,
+            "row": 10,
+            "width": 6,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM Metric SELECT rate(sum(traefik_service_requests_total), 1 second) FACET method, code TIMESERIES"
+              }
+            ],
+            "yAxisLeft": {
+              "zero": true
+            },
+            "nullValues": {
+              "nullValue": "zero"
+            }
+          }
+        },
+        {
+          "title": "Conexões abertas na entrada (leitura a cada 30 s; rajadas curtas podem não aparecer)",
+          "layout": {
+            "column": 7,
+            "row": 10,
+            "width": 6,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM Metric SELECT max(traefik_open_connections) WHERE entrypoint = 'web' TIMESERIES"
+              }
+            ],
+            "yAxisLeft": {
+              "zero": true
+            }
+          }
+        },
+        {
+          "title": "Distribuição da latência do POST no lab (requisições por faixa)",
+          "layout": {
+            "column": 1,
+            "row": 13,
+            "width": 12,
+            "height": 4
+          },
+          "visualization": {
+            "id": "viz.table"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM Metric SELECT sum(traefik_service_request_duration_seconds_bucket) AS 'requisições até este limite' WHERE metricName = 'traefik_service_request_duration_seconds_bucket' AND method = 'POST' FACET le SINCE 1 hour ago LIMIT 20"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

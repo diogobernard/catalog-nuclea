@@ -1,0 +1,61 @@
+# Consultas próprias da integração nri-postgresql, montadas no agente do New Relic em
+# /etc/newrelic-infra/pg-queries (ver helm/observabilidade-values.yaml). Cada consulta vira um
+# evento (sample_name); números são gauges e textos viram atributos.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-custom-queries
+  namespace: newrelic
+data:
+  primary.yaml: |
+    queries:
+      # Atraso de cada réplica física (bytes de WAL ainda não aplicados e tempo). O walsender
+      # lógico do Debezium também aparece em pg_stat_replication e fica de fora.
+      - query: >-
+          SELECT application_name AS replica, state, sync_state,
+                 COALESCE(EXTRACT(EPOCH FROM replay_lag), 0)::float8 AS replay_lag_seconds,
+                 pg_wal_lsn_diff(pg_current_wal_lsn(), replay_lsn)::float8 AS replay_lag_bytes
+          FROM pg_stat_replication
+          WHERE pid NOT IN (SELECT active_pid FROM pg_replication_slots
+                            WHERE slot_type = 'logical' AND active_pid IS NOT NULL)
+        sample_name: PostgresqlReplicationSample
+      # WAL retido pelos slots (o do Debezium cresce se o Connect parar ou atrasar).
+      - query: >-
+          SELECT slot_name, slot_type, COALESCE(wal_status, 'desconhecido') AS wal_status,
+                 active::int AS active,
+                 pg_wal_lsn_diff(pg_current_wal_lsn(), restart_lsn)::float8 AS retained_wal_bytes,
+                 COALESCE(pg_wal_lsn_diff(pg_current_wal_lsn(), confirmed_flush_lsn), 0)::float8 AS pending_bytes,
+                 COALESCE(safe_wal_size, -1)::float8 AS safe_wal_size_bytes
+          FROM pg_replication_slots
+        sample_name: PostgresqlSlotSample
+      # Solicitações por status e, para RECEBIDA/PROCESSANDO, idade da mais antiga.
+      - query: >-
+          SELECT status, count(*)::float8 AS requests,
+                 CASE WHEN status IN ('RECEBIDA', 'PROCESSANDO')
+                      THEN EXTRACT(EPOCH FROM now() - min(received_at)) ELSE 0 END::float8 AS oldest_pending_seconds
+          FROM invoice_service.issuance_request
+          GROUP BY status
+        sample_name: PostgresqlIssuanceSample
+      # Conexões por aplicação e estado.
+      - query: >-
+          SELECT COALESCE(NULLIF(application_name, ''), 'sem nome') AS app,
+                 COALESCE(state, 'desconhecido') AS state, count(*)::float8 AS connections
+          FROM pg_stat_activity
+          WHERE datname = 'notafiscal'
+          GROUP BY 1, 2
+        sample_name: PostgresqlConnectionSample
+  replica.yaml: |
+    queries:
+      # Atraso visto pela réplica. replay_delay_seconds cresce quando não há escrita no primário.
+      - query: >-
+          SELECT pg_is_in_recovery()::int AS in_recovery,
+                 COALESCE(EXTRACT(EPOCH FROM now() - pg_last_xact_replay_timestamp()), 0)::float8 AS replay_delay_seconds,
+                 COALESCE(pg_wal_lsn_diff(pg_last_wal_receive_lsn(), pg_last_wal_replay_lsn()), 0)::float8 AS replay_pending_bytes
+        sample_name: PostgresqlReplicaSample
+      - query: >-
+          SELECT COALESCE(NULLIF(application_name, ''), 'sem nome') AS app,
+                 COALESCE(state, 'desconhecido') AS state, count(*)::float8 AS connections
+          FROM pg_stat_activity
+          WHERE datname = 'notafiscal'
+          GROUP BY 1, 2
+        sample_name: PostgresqlConnectionSample

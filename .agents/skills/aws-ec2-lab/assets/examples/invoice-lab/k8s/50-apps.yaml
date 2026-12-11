@@ -1,0 +1,206 @@
+# API de escrita, API de leitura e worker: mesma imagem, papéis por APP_RUNTIME_ROLE.
+# __APP_IMAGE__ é substituído pelo script de deploy pela imagem fixada por digest.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: invoice-api-write
+  namespace: invoice-lab
+  labels: { app: invoice-api-write }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: invoice-api-write }
+  template:
+    metadata:
+      labels: { app: invoice-api-write }
+    spec:
+      nodeSelector: { funcao: api-write }
+      imagePullSecrets: [{ name: ghcr-secret }]
+      terminationGracePeriodSeconds: 45
+      containers:
+        - name: app
+          image: __APP_IMAGE__
+          env:
+            - { name: APP_RUNTIME_ROLE, value: api }
+            - { name: NEW_RELIC_APP_NAME, value: invoice-api-write }
+            - { name: APP_DB_WRITE_POOL_SIZE, value: "10" }
+            - { name: APP_DB_READ_POOL_SIZE, value: "10" }
+            - { name: APP_DB_WRITE_POOL_NAME, value: notafiscal-api-write-write }
+            - { name: APP_DB_READ_POOL_NAME, value: notafiscal-api-write-read }
+            - { name: SPRING_PROFILES_ACTIVE, value: local }
+            - { name: SPRING_FLYWAY_ENABLED, value: "false" }
+            - { name: NOTA_FISCAL_OUTBOX_POLLING_ENABLED, value: "false" }
+            - { name: MANAGEMENT_SERVER_PORT, value: "8081" }
+            - { name: DB_WRITE_URL, value: "jdbc:postgresql://postgres-primary:5432/notafiscal?currentSchema=invoice_service" }
+            - { name: DB_READ_URL, value: "jdbc:postgresql://postgres-replica:5432/notafiscal?currentSchema=invoice_service" }
+            - { name: DB_USER, value: notafiscal }
+            - name: DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: postgres-secret, key: password } }
+            - { name: SPRING_KAFKA_BOOTSTRAP_SERVERS, value: "kafka:9092" }
+            - { name: JAVA_TOOL_OPTIONS, value: "-javaagent:/opt/newrelic/newrelic.jar" }
+            - name: NEW_RELIC_LICENSE_KEY
+              valueFrom: { secretKeyRef: { name: newrelic-license, key: license-key } }
+            - { name: NEW_RELIC_LOG, value: stdout }
+            - { name: NEW_RELIC_APPLICATION_LOGGING_FORWARDING_ENABLED, value: "false" }
+            - { name: NEW_RELIC_DISTRIBUTED_TRACING_ENABLED, value: "true" }
+            - { name: NEW_RELIC_LABELS, value: "cluster:invoice-lab;role:api-write" }
+          ports:
+            - { name: http, containerPort: 8080 }
+            - { name: management, containerPort: 8081 }
+          startupProbe:
+            httpGet: { path: /actuator/health/liveness, port: management }
+            periodSeconds: 5
+            failureThreshold: 36
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: management }
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: management }
+            periodSeconds: 5
+          resources:
+            requests: { cpu: 250m, memory: 768Mi }
+            limits: { memory: 1280Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: invoice-api-write
+  namespace: invoice-lab
+spec:
+  selector: { app: invoice-api-write }
+  ports:
+    - { name: http, port: 8080, targetPort: 8080 }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: invoice-api-read
+  namespace: invoice-lab
+  labels: { app: invoice-api-read }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: invoice-api-read }
+  template:
+    metadata:
+      labels: { app: invoice-api-read }
+    spec:
+      nodeSelector: { funcao: api-read }
+      imagePullSecrets: [{ name: ghcr-secret }]
+      terminationGracePeriodSeconds: 45
+      containers:
+        - name: app
+          image: __APP_IMAGE__
+          env:
+            - { name: APP_RUNTIME_ROLE, value: api }
+            - { name: NEW_RELIC_APP_NAME, value: invoice-api-read }
+            - { name: APP_DB_WRITE_POOL_SIZE, value: "10" }
+            - { name: APP_DB_READ_POOL_SIZE, value: "10" }
+            - { name: APP_DB_WRITE_POOL_NAME, value: notafiscal-api-read-write }
+            - { name: APP_DB_READ_POOL_NAME, value: notafiscal-api-read-read }
+            - { name: SPRING_PROFILES_ACTIVE, value: local }
+            - { name: SPRING_FLYWAY_ENABLED, value: "false" }
+            - { name: NOTA_FISCAL_OUTBOX_POLLING_ENABLED, value: "false" }
+            - { name: MANAGEMENT_SERVER_PORT, value: "8081" }
+            - { name: DB_WRITE_URL, value: "jdbc:postgresql://postgres-primary:5432/notafiscal?currentSchema=invoice_service" }
+            - { name: DB_READ_URL, value: "jdbc:postgresql://postgres-replica:5432/notafiscal?currentSchema=invoice_service" }
+            - { name: DB_USER, value: notafiscal }
+            - name: DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: postgres-secret, key: password } }
+            - { name: SPRING_KAFKA_BOOTSTRAP_SERVERS, value: "kafka:9092" }
+            - { name: JAVA_TOOL_OPTIONS, value: "-javaagent:/opt/newrelic/newrelic.jar" }
+            - name: NEW_RELIC_LICENSE_KEY
+              valueFrom: { secretKeyRef: { name: newrelic-license, key: license-key } }
+            - { name: NEW_RELIC_LOG, value: stdout }
+            - { name: NEW_RELIC_APPLICATION_LOGGING_FORWARDING_ENABLED, value: "false" }
+            - { name: NEW_RELIC_DISTRIBUTED_TRACING_ENABLED, value: "true" }
+            - { name: NEW_RELIC_LABELS, value: "cluster:invoice-lab;role:api-read" }
+          ports:
+            - { name: http, containerPort: 8080 }
+            - { name: management, containerPort: 8081 }
+          startupProbe:
+            httpGet: { path: /actuator/health/liveness, port: management }
+            periodSeconds: 5
+            failureThreshold: 36
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: management }
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: management }
+            periodSeconds: 5
+          resources:
+            requests: { cpu: 250m, memory: 768Mi }
+            limits: { memory: 1280Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: invoice-api-read
+  namespace: invoice-lab
+spec:
+  selector: { app: invoice-api-read }
+  ports:
+    - { name: http, port: 8080, targetPort: 8080 }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: invoice-worker
+  namespace: invoice-lab
+  labels: { app: invoice-worker }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: invoice-worker }
+  template:
+    metadata:
+      labels: { app: invoice-worker }
+    spec:
+      nodeSelector: { funcao: worker }
+      imagePullSecrets: [{ name: ghcr-secret }]
+      terminationGracePeriodSeconds: 45
+      containers:
+        - name: app
+          image: __APP_IMAGE__
+          env:
+            - { name: APP_RUNTIME_ROLE, value: worker }
+            - { name: NEW_RELIC_APP_NAME, value: invoice-worker }
+            - { name: SPRING_MAIN_WEB_APPLICATION_TYPE, value: servlet }
+            - { name: SERVER_PORT, value: "0" }
+            - { name: APP_DB_WRITE_POOL_SIZE, value: "5" }
+            - { name: APP_DB_READ_POOL_SIZE, value: "5" }
+            - { name: APP_DB_WRITE_POOL_NAME, value: notafiscal-worker-write }
+            - { name: APP_DB_READ_POOL_NAME, value: notafiscal-worker-read }
+            - { name: SPRING_KAFKA_LISTENER_CONCURRENCY, value: "4" }
+            - { name: SPRING_PROFILES_ACTIVE, value: local }
+            - { name: SPRING_FLYWAY_ENABLED, value: "false" }
+            - { name: NOTA_FISCAL_OUTBOX_POLLING_ENABLED, value: "false" }
+            - { name: MANAGEMENT_SERVER_PORT, value: "8081" }
+            - { name: DB_WRITE_URL, value: "jdbc:postgresql://postgres-primary:5432/notafiscal?currentSchema=invoice_service" }
+            - { name: DB_READ_URL, value: "jdbc:postgresql://postgres-replica:5432/notafiscal?currentSchema=invoice_service" }
+            - { name: DB_USER, value: notafiscal }
+            - name: DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: postgres-secret, key: password } }
+            - { name: SPRING_KAFKA_BOOTSTRAP_SERVERS, value: "kafka:9092" }
+            - { name: JAVA_TOOL_OPTIONS, value: "-javaagent:/opt/newrelic/newrelic.jar" }
+            - name: NEW_RELIC_LICENSE_KEY
+              valueFrom: { secretKeyRef: { name: newrelic-license, key: license-key } }
+            - { name: NEW_RELIC_LOG, value: stdout }
+            - { name: NEW_RELIC_APPLICATION_LOGGING_FORWARDING_ENABLED, value: "false" }
+            - { name: NEW_RELIC_DISTRIBUTED_TRACING_ENABLED, value: "true" }
+            - { name: NEW_RELIC_LABELS, value: "cluster:invoice-lab;role:worker" }
+          ports:
+            - { name: management, containerPort: 8081 }
+          startupProbe:
+            httpGet: { path: /actuator/health/liveness, port: management }
+            periodSeconds: 5
+            failureThreshold: 36
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: management }
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: management }
+            periodSeconds: 5
+          resources:
+            requests: { cpu: 250m, memory: 768Mi }
+            limits: { memory: 1280Mi }

@@ -1,0 +1,9 @@
+aws_region          = "us-east-2"
+availability_zone   = "us-east-2a"
+my_ip_cidr          = "<SEU_IPV4_PUBLICO>/32"
+ssh_public_key_path = "~/.ssh/<SUA_CHAVE>.pub"
+
+# AMI Amazon Linux 2023 ARM64 na região escolhida (aws ec2 describe-images).
+ami_id = "ami-<SUBSTITUA>"
+
+# O mapa de máquinas fica em nodes.auto.tfvars.

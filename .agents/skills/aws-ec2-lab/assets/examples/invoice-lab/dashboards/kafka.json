@@ -1,0 +1,626 @@
+{
+  "name": "invoice-lab · Kafka",
+  "description": "Broker, lag por consumer group, tópicos e DLQs do laboratório invoice-lab (nri-kafka + APM).",
+  "permissions": "PUBLIC_READ_WRITE",
+  "pages": [
+    {
+      "name": "Consumidores: fila, sucesso e erro",
+      "description": "Fila = lag do grupo. Processadas = avanço dos offsets confirmados (aproximado: não conta a 1ª mensagem de cada partição na janela). Erro definitivo = mensagens que chegaram à DLQ do consumidor.",
+      "widgets": [
+        {
+          "title": "Fila: mensagens aguardando por consumidor",
+          "layout": {
+            "column": 1,
+            "row": 1,
+            "width": 4,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.billboard"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM KafkaOffsetSample SELECT latest(consumerGroup.totalLag) AS 'mensagens na fila' WHERE clusterName = 'invoice-lab' AND consumerGroup IS NOT NULL AND topic IS NULL FACET consumerGroup SINCE 5 minutes ago"
+              }
+            ],
+            "thresholds": [
+              {
+                "alertSeverity": "WARNING",
+                "value": 100
+              },
+              {
+                "alertSeverity": "CRITICAL",
+                "value": 1000
+              }
+            ]
+          }
+        },
+        {
+          "title": "Processadas no período (aprox.)",
+          "layout": {
+            "column": 5,
+            "row": 1,
+            "width": 4,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.billboard"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM (FROM KafkaOffsetSample SELECT max(`consumer.offset`) - min(`consumer.offset`) AS processadas WHERE clusterName = 'invoice-lab' AND `consumer.offset` IS NOT NULL FACET consumerGroup, topic, partition LIMIT MAX) SELECT sum(processadas) AS 'processadas' FACET consumerGroup"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Erro definitivo: enviadas à DLQ no período",
+          "layout": {
+            "column": 9,
+            "row": 1,
+            "width": 4,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.billboard"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM KafkaBrokerSample SELECT max(`topic.offset`) - min(`topic.offset`) AS 'mensagens' WHERE clusterName = 'invoice-lab' AND topic LIKE '%.dlq' FACET topic"
+              }
+            ],
+            "thresholds": [
+              {
+                "alertSeverity": "CRITICAL",
+                "value": 1
+              }
+            ]
+          }
+        },
+        {
+          "title": "Processadas/min por consumidor (aprox.)",
+          "layout": {
+            "column": 1,
+            "row": 4,
+            "width": 6,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM (FROM KafkaOffsetSample SELECT derivative(`consumer.offset`, 1 minute) AS porMinuto WHERE clusterName = 'invoice-lab' AND `consumer.offset` IS NOT NULL FACET consumerGroup, topic, partition TIMESERIES 1 minute LIMIT MAX) SELECT sum(porMinuto) FACET consumerGroup TIMESERIES 1 minute"
+              }
+            ],
+            "yAxisLeft": {
+              "zero": true
+            }
+          }
+        },
+        {
+          "title": "Enviadas à DLQ/min por consumidor",
+          "layout": {
+            "column": 7,
+            "row": 4,
+            "width": 6,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM KafkaBrokerSample SELECT derivative(`topic.offset`, 1 minute) WHERE clusterName = 'invoice-lab' AND topic LIKE '%.dlq' FACET topic TIMESERIES"
+              }
+            ],
+            "yAxisLeft": {
+              "zero": true
+            }
+          }
+        },
+        {
+          "title": "Fila por consumidor ao longo do tempo",
+          "layout": {
+            "column": 1,
+            "row": 7,
+            "width": 6,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM KafkaOffsetSample SELECT max(consumerGroup.totalLag) AS 'mensagens na fila' WHERE clusterName = 'invoice-lab' AND consumerGroup IS NOT NULL AND topic IS NULL FACET consumerGroup TIMESERIES"
+              }
+            ],
+            "yAxisLeft": {
+              "zero": true
+            }
+          }
+        },
+        {
+          "title": "Consumidores ativos por grupo",
+          "layout": {
+            "column": 7,
+            "row": 7,
+            "width": 6,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM KafkaOffsetSample SELECT min(consumerGroup.activeConsumers) WHERE clusterName = 'invoice-lab' AND consumerGroup IS NOT NULL AND topic IS NULL FACET consumerGroup TIMESERIES"
+              }
+            ],
+            "yAxisLeft": {
+              "zero": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Broker: vazão, latência e erros",
+      "description": "Métricas JMX do broker coletadas pelo nri-kafka a cada 30 s.",
+      "widgets": [
+        {
+          "title": "Vazão atual",
+          "layout": {
+            "column": 1,
+            "row": 1,
+            "width": 4,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.billboard"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM KafkaBrokerSample SELECT latest(broker.messagesInPerSecond) AS 'mensagens/s', latest(broker.IOInPerSecond) AS 'bytes in/s', latest(broker.IOOutPerSecond) AS 'bytes out/s' WHERE clusterName = 'invoice-lab' AND topic IS NULL SINCE 5 minutes ago"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Requisições com falha/s",
+          "layout": {
+            "column": 5,
+            "row": 1,
+            "width": 4,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.billboard"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM KafkaBrokerSample SELECT latest(request.produceRequestsFailedPerSecond) AS 'produce', latest(request.clientFetchesFailedPerSecond) AS 'fetch', latest(net.bytesRejectedPerSecond) AS 'bytes rejeitados/s' WHERE clusterName = 'invoice-lab' AND topic IS NULL SINCE 5 minutes ago"
+              }
+            ],
+            "thresholds": [
+              {
+                "alertSeverity": "CRITICAL",
+                "value": 0.01
+              }
+            ]
+          }
+        },
+        {
+          "title": "Replicação",
+          "layout": {
+            "column": 9,
+            "row": 1,
+            "width": 4,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.billboard"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM KafkaBrokerSample SELECT latest(replication.unreplicatedPartitions) AS 'partições sem réplica', latest(replication.isrShrinksPerSecond) AS 'ISR shrinks/s' WHERE clusterName = 'invoice-lab' AND topic IS NULL SINCE 5 minutes ago"
+              }
+            ],
+            "thresholds": [
+              {
+                "alertSeverity": "CRITICAL",
+                "value": 1
+              }
+            ]
+          }
+        },
+        {
+          "title": "Mensagens recebidas/s",
+          "layout": {
+            "column": 1,
+            "row": 4,
+            "width": 6,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM KafkaBrokerSample SELECT average(broker.messagesInPerSecond) AS 'mensagens/s' WHERE clusterName = 'invoice-lab' AND topic IS NULL TIMESERIES"
+              }
+            ],
+            "yAxisLeft": {
+              "zero": true
+            }
+          }
+        },
+        {
+          "title": "Bytes/s de entrada e saída",
+          "layout": {
+            "column": 7,
+            "row": 4,
+            "width": 6,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM KafkaBrokerSample SELECT average(broker.IOInPerSecond) AS 'entrada', average(broker.IOOutPerSecond) AS 'saída' WHERE clusterName = 'invoice-lab' AND topic IS NULL TIMESERIES"
+              }
+            ],
+            "yAxisLeft": {
+              "zero": true
+            }
+          }
+        },
+        {
+          "title": "Latência de produce (ms)",
+          "layout": {
+            "column": 1,
+            "row": 7,
+            "width": 6,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM KafkaBrokerSample SELECT average(request.avgTimeProduceRequest) AS 'média', max(request.produceTime99Percentile) AS 'p99' WHERE clusterName = 'invoice-lab' AND topic IS NULL TIMESERIES"
+              }
+            ],
+            "yAxisLeft": {
+              "zero": true
+            }
+          }
+        },
+        {
+          "title": "Latência de fetch (ms, inclui long poll de até 500 ms)",
+          "layout": {
+            "column": 7,
+            "row": 7,
+            "width": 6,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM KafkaBrokerSample SELECT average(request.avgTimeFetch) AS 'média', max(request.fetchTime99Percentile) AS 'p99' WHERE clusterName = 'invoice-lab' AND topic IS NULL TIMESERIES"
+              }
+            ],
+            "yAxisLeft": {
+              "zero": true
+            }
+          }
+        },
+        {
+          "title": "Requisições/s por tipo",
+          "layout": {
+            "column": 1,
+            "row": 10,
+            "width": 6,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM KafkaBrokerSample SELECT average(request.produceRequestsPerSecond) AS 'produce', average(request.fetchConsumerRequestsPerSecond) AS 'fetch de consumidores', average(request.offsetCommitRequestsPerSecond) AS 'commit de offset', average(request.metadataRequestsPerSecond) AS 'metadata' WHERE clusterName = 'invoice-lab' AND topic IS NULL TIMESERIES"
+              }
+            ],
+            "yAxisLeft": {
+              "zero": true
+            }
+          }
+        },
+        {
+          "title": "Erros do broker/s",
+          "layout": {
+            "column": 7,
+            "row": 10,
+            "width": 6,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM KafkaBrokerSample SELECT max(request.produceRequestsFailedPerSecond) AS 'produce com falha', max(request.clientFetchesFailedPerSecond) AS 'fetch com falha', max(net.bytesRejectedPerSecond) AS 'bytes rejeitados', max(consumer.requestsExpiredPerSecond) AS 'fetch expirado', max(replication.uncleanLeaderElectionPerSecond) AS 'eleição unclean' WHERE clusterName = 'invoice-lab' AND topic IS NULL TIMESERIES"
+              }
+            ],
+            "yAxisLeft": {
+              "zero": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Lag em detalhe e cliente Kafka",
+      "description": "Lag por consumer group (KafkaOffsetSample) e métricas do cliente Kafka reportadas pelo agente Java.",
+      "widgets": [
+        {
+          "title": "Maior lag de partição por grupo",
+          "layout": {
+            "column": 1,
+            "row": 1,
+            "width": 12,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM KafkaOffsetSample SELECT max(consumerGroup.maxLag) WHERE clusterName = 'invoice-lab' AND consumerGroup IS NOT NULL AND topic IS NULL FACET consumerGroup TIMESERIES"
+              }
+            ],
+            "yAxisLeft": {
+              "zero": true
+            }
+          }
+        },
+        {
+          "title": "Lag por grupo, tópico e partição",
+          "layout": {
+            "column": 1,
+            "row": 4,
+            "width": 12,
+            "height": 4
+          },
+          "visualization": {
+            "id": "viz.table"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM KafkaOffsetSample SELECT latest(consumer.lag) AS 'lag', latest(`consumer.offset`) AS 'offset', latest(consumer.hwm) AS 'high watermark' WHERE clusterName = 'invoice-lab' AND consumer.lag IS NOT NULL FACET consumerGroup, topic, partition SINCE 10 minutes ago LIMIT 200"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Registros consumidos/s por tópico (cliente Kafka nas apps)",
+          "layout": {
+            "column": 1,
+            "row": 8,
+            "width": 6,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM Metric SELECT average(newrelic.timeslice.value) WHERE appName IN ('invoice-worker', 'invoice-api-write', 'invoice-api-read') AND metricTimesliceName RLIKE r'MessageBroker/Kafka/Internal/consumer-fetch-manager-metrics/[^/_]+\\.[^/]+/records-consumed-rate' FACET capture(metricTimesliceName, r'MessageBroker/Kafka/Internal/consumer-fetch-manager-metrics/(?P<topico>[^/]+)/records-consumed-rate') TIMESERIES"
+              }
+            ],
+            "yAxisLeft": {
+              "zero": true
+            }
+          }
+        },
+        {
+          "title": "Latência do consumidor (ms): fetch inclui long poll",
+          "layout": {
+            "column": 7,
+            "row": 8,
+            "width": 6,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM Metric SELECT filter(average(newrelic.timeslice.value), WHERE metricTimesliceName = 'MessageBroker/Kafka/Internal/consumer-fetch-manager-metrics/fetch-latency-avg') AS 'fetch', filter(average(newrelic.timeslice.value), WHERE metricTimesliceName = 'MessageBroker/Kafka/Internal/consumer-coordinator-metrics/commit-latency-avg') AS 'commit de offset' WHERE appName IN ('invoice-worker', 'invoice-api-write', 'invoice-api-read') FACET appName TIMESERIES"
+              }
+            ],
+            "yAxisLeft": {
+              "zero": true
+            }
+          }
+        },
+        {
+          "title": "Rebalanceamentos do consumidor (acumulado)",
+          "layout": {
+            "column": 1,
+            "row": 11,
+            "width": 6,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM Metric SELECT filter(average(newrelic.timeslice.value), WHERE metricTimesliceName = 'MessageBroker/Kafka/Internal/consumer-coordinator-metrics/rebalance-total') AS 'rebalanceamentos', filter(average(newrelic.timeslice.value), WHERE metricTimesliceName = 'MessageBroker/Kafka/Internal/consumer-coordinator-metrics/failed-rebalance-total') AS 'com falha' WHERE appName IN ('invoice-worker', 'invoice-api-write', 'invoice-api-read') FACET appName TIMESERIES"
+              }
+            ],
+            "yAxisLeft": {
+              "zero": true
+            }
+          }
+        },
+        {
+          "title": "Partições atribuídas por consumidor (média)",
+          "layout": {
+            "column": 7,
+            "row": 11,
+            "width": 6,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.billboard"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM Metric SELECT average(newrelic.timeslice.value) AS 'partições' WHERE appName IN ('invoice-worker', 'invoice-api-write', 'invoice-api-read') AND metricTimesliceName = 'MessageBroker/Kafka/Internal/consumer-coordinator-metrics/assigned-partitions' FACET appName SINCE 5 minutes ago"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tópicos e DLQs",
+      "description": "Volume por tópico e mensagens acumuladas nas DLQs. topic.offset soma os high watermarks das partições.",
+      "widgets": [
+        {
+          "title": "Mensagens nas DLQs (acumulado)",
+          "layout": {
+            "column": 1,
+            "row": 1,
+            "width": 12,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.billboard"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM KafkaBrokerSample SELECT latest(`topic.offset`) AS 'mensagens' WHERE clusterName = 'invoice-lab' AND topic LIKE '%.dlq' FACET topic SINCE 5 minutes ago"
+              }
+            ],
+            "thresholds": [
+              {
+                "alertSeverity": "CRITICAL",
+                "value": 1
+              }
+            ]
+          }
+        },
+        {
+          "title": "Mensagens gravadas/min por tópico",
+          "layout": {
+            "column": 1,
+            "row": 4,
+            "width": 6,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM KafkaBrokerSample SELECT derivative(`topic.offset`, 1 minute) WHERE clusterName = 'invoice-lab' AND topic IS NOT NULL AND topic != '__consumer_offsets' FACET topic TIMESERIES"
+              }
+            ],
+            "yAxisLeft": {
+              "zero": true
+            }
+          }
+        },
+        {
+          "title": "Bytes gravados/s por tópico",
+          "layout": {
+            "column": 7,
+            "row": 4,
+            "width": 6,
+            "height": 3
+          },
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM KafkaBrokerSample SELECT average(broker.bytesWrittenToTopicPerSecond) WHERE clusterName = 'invoice-lab' AND topic IS NOT NULL FACET topic TIMESERIES"
+              }
+            ],
+            "yAxisLeft": {
+              "zero": true
+            }
+          }
+        },
+        {
+          "title": "Total de mensagens por tópico",
+          "layout": {
+            "column": 1,
+            "row": 7,
+            "width": 6,
+            "height": 4
+          },
+          "visualization": {
+            "id": "viz.table"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM KafkaBrokerSample SELECT latest(`topic.offset`) AS 'mensagens' WHERE clusterName = 'invoice-lab' AND topic IS NOT NULL FACET topic SINCE 5 minutes ago LIMIT 100"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Saúde das partições por tópico",
+          "layout": {
+            "column": 7,
+            "row": 7,
+            "width": 6,
+            "height": 4
+          },
+          "visualization": {
+            "id": "viz.table"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "query": "FROM KafkaTopicSample SELECT latest(topic.underReplicatedPartitions) AS 'sub-replicadas', latest(topic.partitionsWithNonPreferredLeader) AS 'líder não preferido', latest(topic.respondsToMetadataRequests) AS 'responde metadata' WHERE clusterName = 'invoice-lab' FACET displayName SINCE 5 minutes ago LIMIT 100"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

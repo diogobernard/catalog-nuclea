@@ -1,0 +1,28 @@
+# Aplica as migrations do checkout (ConfigMap flyway-migrations) somente no primário.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: flyway-migrate
+  namespace: invoice-lab
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: flyway
+          image: flyway/flyway:12.4.0@sha256:5be18367a9b3979a9f37234c371b80da457a448fb9577bd94d4bf24d923fafac
+          args: [migrate]
+          env:
+            - { name: FLYWAY_URL, value: "jdbc:postgresql://postgres-primary:5432/notafiscal" }
+            - { name: FLYWAY_USER, value: notafiscal }
+            - name: FLYWAY_PASSWORD
+              valueFrom: { secretKeyRef: { name: postgres-secret, key: password } }
+            - { name: FLYWAY_SCHEMAS, value: invoice_service }
+            - { name: FLYWAY_DEFAULT_SCHEMA, value: invoice_service }
+            - { name: FLYWAY_LOCATIONS, value: "filesystem:/flyway/sql" }
+          volumeMounts:
+            - { name: sql, mountPath: /flyway/sql, readOnly: true }
+      volumes:
+        - name: sql
+          configMap: { name: flyway-migrations }

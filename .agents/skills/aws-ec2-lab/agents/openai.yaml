@@ -1,0 +1,4 @@
+interface:
+  display_name: "Laboratórios AWS com EC2"
+  short_description: "Planejar e automatizar laboratórios AWS por projeto"
+  default_prompt: "Use $aws-ec2-lab para definir a arquitetura deste projeto e automatizar seu laboratório temporário com observabilidade e destruição."

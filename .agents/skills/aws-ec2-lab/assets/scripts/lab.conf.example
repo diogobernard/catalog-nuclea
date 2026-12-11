@@ -1,0 +1,40 @@
+# Configuração do laboratório lida por lib.sh. Copiar para <infra>/lab.conf e adaptar ao projeto.
+# Não colocar segredos, IP do operador nem IDs de conta aqui: este arquivo vai para o Git.
+
+LAB_NAME=meu-lab                      # nome curto; também é a frase de confirmação do destroy
+NAMESPACE=meu-lab                     # namespace Kubernetes das aplicações
+SSH_USER=ec2-user                     # usuário da AMI (Amazon Linux: ec2-user)
+# LAB_SECRETS_DIR=~/.config/meu-lab   # padrão: ~/.config/$LAB_NAME (fora do repositório)
+
+# Endereço Terraform das regras de acesso do operador (SSH/HTTP/banco por IP).
+# atualizar-ip.sh só aplica planos que alterem recursos com esse prefixo.
+OPERATOR_SG_PREFIX='aws_security_group.operator['
+
+# Parâmetro SSM da AMI usada quando terraform.tfvars é criado (fica fixada no tfvars local).
+AMI_SSM_PARAMETER=/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-arm64
+
+# Etapas do projeto, em ordem, executadas por subir-lab.sh depois do Terraform.
+# Caminhos relativos ao diretório scripts/. A etapa N da linha de comando é ETAPAS[N-1].
+ETAPAS=(
+  01-k3s.sh
+  02-segredos.sh
+  03-dados.sh
+  06-apps.sh
+  07-observabilidade.sh
+  publicar-dashboards.sh
+  smoke.sh
+)
+
+# Segredos pedidos por preparar.sh quando faltarem: "arquivo|pergunta|validador".
+# Validadores: ghcr, nr-license, nr-user, nr-account, nenhum.
+SEGREDOS=(
+  "ghcr-token|Token GitHub (read:packages; write:packages para build)|ghcr"
+  "newrelic-license-key|New Relic: license key de ingestão|nr-license"
+  "newrelic-user-api-key|New Relic: User API key (NRAK-...)|nr-user"
+  "newrelic-account-id|New Relic: ID numérico da conta|nr-account"
+)
+GHCR_USER=usuario-github              # dono do pacote no GHCR
+GHCR_REPO=usuario-github/imagem       # repositório testado pelo validador ghcr
+
+# Ferramentas exigidas na máquina do operador.
+FERRAMENTAS=(aws terraform jq curl ssh openssl)

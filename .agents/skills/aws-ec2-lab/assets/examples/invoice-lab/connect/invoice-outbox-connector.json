@@ -1,0 +1,30 @@
+{
+  "name": "invoice-outbox-connector",
+  "config": {
+    "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+    "tasks.max": "1",
+    "plugin.name": "pgoutput",
+    "database.hostname": "postgres-primary",
+    "database.port": "5432",
+    "database.user": "debezium",
+    "database.password": "${file:/opt/secrets/debezium.properties:password}",
+    "database.dbname": "notafiscal",
+    "topic.prefix": "invoice",
+    "publication.autocreate.mode": "disabled",
+    "publication.name": "invoice_outbox_publication",
+    "slot.name": "invoice_outbox_slot",
+    "table.include.list": "invoice_service.outbox",
+    "snapshot.mode": "no_data",
+    "tombstones.on.delete": "false",
+    "transforms": "outbox",
+    "transforms.outbox.type": "io.debezium.transforms.outbox.EventRouter",
+    "transforms.outbox.table.field.event.id": "event_id",
+    "transforms.outbox.table.field.event.key": "key",
+    "transforms.outbox.table.field.event.payload": "payload",
+    "transforms.outbox.route.by.field": "topic",
+    "transforms.outbox.route.topic.replacement": "${routedByValue}",
+    "transforms.outbox.table.fields.additional.placement": "key:header:solicitacao-id",
+    "key.converter": "org.apache.kafka.connect.storage.StringConverter",
+    "value.converter": "org.apache.kafka.connect.storage.StringConverter"
+  }
+}
