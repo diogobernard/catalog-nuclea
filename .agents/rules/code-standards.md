@@ -2,7 +2,7 @@
 
 ## Escopo
 
-Aplicar ao código Java dos módulos `app` e `domain`, ao gerador de datasets e às simulações Gatling, em conjunto com [java.md](java.md), [folder-structure.md](folder-structure.md), [logs.md](logs.md) e as rules de testes. Para os scripts Gradle Kotlin DSL, seguir também [gradle.md](gradle.md). Para documentar a API HTTP, seguir [spring-rest-docs.md](spring-rest-docs.md); nunca usar anotações do Swagger/OpenAPI no código.
+Aplicar ao código Java dos módulos `app` e `domain`, ao gerador de datasets e às simulações Gatling, em conjunto com [java.md](java.md), [folder-structure.md](folder-structure.md), [logs.md](logs.md) e as rules de testes. Para os scripts Gradle Kotlin DSL, seguir também [gradle.md](gradle.md); para POMs e builds Maven, [maven.md](maven.md). Para documentar a API HTTP, seguir [spring-rest-docs.md](spring-rest-docs.md); nunca usar anotações do Swagger/OpenAPI no código.
 
 Preservar o pacote-base `com.db.databasecompare` e a dependência `app → domain`. Os exemplos são ilustrativos; cada trecho representa o arquivo e a camada indicados, sem exigir a criação dos recursos exemplificados.
 

@@ -2,13 +2,13 @@
 
 ## Escopo
 
-Aplicar ao criar, revisar ou alterar arquivos `*.java` de produção e testes. Para scripts de build, escritos em Gradle Kotlin DSL, consultar também `gradle.md`.
+Aplicar ao criar, revisar ou alterar arquivos `*.java` de produção e testes. Para scripts de build, consultar também `gradle.md` (Gradle Kotlin DSL) ou `maven.md` (Maven), conforme a ferramenta do módulo.
 
 Os exemplos são ilustrativos e usam o domínio de pagamentos do benchmark. Adaptar nomes e contratos ao código real; cada bloco pode representar um arquivo ou trecho independente.
 
 ## Versão da linguagem
 
-- O alvo é o **Java SE 25 (LTS)**, definido pela toolchain do Gradle, conforme `gradle.md`. A referência é a [documentação do JDK 25](https://docs.oracle.com/en/java/javase/25/).
+- O alvo é o **Java SE 25 (LTS)**, definido pela toolchain do Gradle, conforme `gradle.md`, ou por `release` no Maven, conforme `maven.md`. A referência é a [documentação do JDK 25](https://docs.oracle.com/en/java/javase/25/).
 - Usar somente recursos permanentes da linguagem e da API. Não habilitar `--enable-preview` nem usar recursos em preview ou módulos incubadores; no JDK 25, por exemplo, Structured Concurrency, Stable Values e tipos primitivos em padrões ainda são preview. Conferir o status em [Java Language Changes by Release](https://docs.oracle.com/en/java/javase/25/language/java-language-changes-release.html).
 - Preferir os recursos modernos já permanentes quando melhorarem a leitura: `record`, classes e interfaces `sealed`, expressões `switch`, pattern matching em `instanceof` e `switch`, record patterns, variáveis sem nome (`_`), text blocks, `var` e coleções sequenciadas.
 - Não usar arquivos-fonte compactos nem métodos `main` de instância (JEP 512) em código de produção; eles se destinam a programas pequenos e scripts. O ponto de entrada da aplicação continua sendo a classe `Application`.
@@ -266,7 +266,7 @@ Neste projeto, o caso de uso real fica no `domain` sem `@Service` e é composto 
 ## Verificação
 
 - Cobrir mudanças de comportamento com testes focados, incluindo limites e ausência de valores quando relevantes, como `from` inclusivo, `to` exclusivo e empates de `createdAt`.
-- Executar os testes afetados pelo Wrapper, por exemplo `./gradlew test --tests 'com.db.databasecompare.ClasseDeTeste'`.
+- Executar os testes afetados pelo Wrapper, por exemplo `./gradlew test --tests 'com.db.databasecompare.ClasseDeTeste'` ou, em Maven, `./mvnw test -Dtest=ClasseDeTeste`.
 - Compilar sem introduzir novos avisos do `javac`.
 - Executar Checkstyle, PMD, SpotBugs, Error Prone ou Spotless quando estiverem configurados. Conferir as tarefas disponíveis antes de invocá-las; este projeto ainda não declara esses plugins.
 

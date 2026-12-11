@@ -3,7 +3,7 @@
 ## Escopo e ambiente
 
 Os E2E validam jornadas HTTP completas dos 12 endpoints funcionais sobre os quatro bancos. Eles comprovam a **correção** exigida antes da carga; não medem desempenho. Leia
-`AGENTS.md`, `java.md`, `gradle.md`, `logs.md` e `unit-tests.md`. O contrato vem da
+`AGENTS.md`, `java.md`, `gradle.md` ou `maven.md`, `logs.md` e `unit-tests.md`. O contrato vem da
 [especificação](../../docs/plano_benchmark_bancos.md), do PRD e da TechSpec; não invente
 respostas ou regras de negócio.
 

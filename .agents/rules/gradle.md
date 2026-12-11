@@ -2,7 +2,7 @@
 
 ## Escopo
 
-Aplicar a `build.gradle.kts`, `settings.gradle.kts`, `gradle.properties`, arquivos em `gradle/` e lógica de build. Os scripts usam Gradle Kotlin DSL, que é a DSL padrão do Gradle; o código da aplicação é Java e segue `java.md`. Para o plugin Asciidoctor e a geração de snippets da documentação da API, consultar também `spring-rest-docs.md`.
+Aplicar a `build.gradle.kts`, `settings.gradle.kts`, `gradle.properties`, arquivos em `gradle/` e lógica de build. Os scripts usam Gradle Kotlin DSL, que é a DSL padrão do Gradle; o código da aplicação é Java e segue `java.md`. Para o plugin Asciidoctor e a geração de snippets da documentação da API, consultar também `spring-rest-docs.md`. Para builds Maven, seguir `maven.md`.
 
 Os exemplos são trechos ilustrativos, não instruções para substituir o build inteiro. Preservar os plugins e versões já configurados no projeto.
 

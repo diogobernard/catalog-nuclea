@@ -20,7 +20,7 @@ Neste projeto:
 - Não importar classes de `app`, Spring, drivers de MongoDB/Cassandra, SDK da AWS, JDBC, HTTP ou Jackson em `domain`.
 - Não retornar tipos de infraestrutura (`Document`, `Row`, `AttributeValue`, `ResultSet`) em contratos do domínio.
 - Manter a direção também dentro de `domain`: modelos e regras gerais não dependem de casos de uso específicos.
-- Verificar imports, assinaturas e dependências Gradle; a localização de um arquivo, sozinha, não garante isolamento.
+- Verificar imports, assinaturas e dependências declaradas no build (Gradle, conforme `gradle.md`, ou Maven, conforme `maven.md`); a localização de um arquivo, sozinha, não garante isolamento.
 
 ```text
 Dependências de código:

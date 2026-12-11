@@ -2,7 +2,7 @@
 
 ## Escopo
 
-Aplicar ao criar, revisar ou alterar a documentação dos contratos HTTP do módulo `app`, os controllers em `app/entrypoint`, os testes que geram snippets e a configuração Gradle de documentação. Seguir também [java.md](java.md), [gradle.md](gradle.md), [code-standards.md](code-standards.md), [logs.md](logs.md), [unit-tests.md](unit-tests.md) e [e2e-tests.md](e2e-tests.md).
+Aplicar ao criar, revisar ou alterar a documentação dos contratos HTTP do módulo `app`, os controllers em `app/entrypoint`, os testes que geram snippets e a configuração de build da documentação. Seguir também [java.md](java.md), [gradle.md](gradle.md) ou [maven.md](maven.md), conforme a ferramenta de build, [code-standards.md](code-standards.md), [logs.md](logs.md), [unit-tests.md](unit-tests.md) e [e2e-tests.md](e2e-tests.md).
 
 Os exemplos são ilustrativos, em Java, e adaptados da [documentação oficial do Spring REST Docs](https://docs.spring.io/spring-restdocs/index.html) ao contrato deste projeto. Rotas, campos e headers devem seguir o contrato real da [especificação](../../docs/plano_benchmark_bancos.md), do PRD e da TechSpec; não inventar respostas ou regras de negócio para documentar.
 

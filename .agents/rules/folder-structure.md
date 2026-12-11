@@ -186,7 +186,7 @@ dependencies {
 }
 ```
 
-`app` gera o executável Spring Boot; `domain` gera uma biblioteca. A configuração efetiva dos plugins e tarefas deve seguir as regras de `gradle.md` e as versões deste projeto.
+`app` gera o executável Spring Boot; `domain` gera uma biblioteca. A configuração efetiva dos plugins e tarefas deve seguir as regras de `gradle.md` (ou de `maven.md`, em builds Maven) e as versões deste projeto.
 
 ## Recursos e testes
 

@@ -2,7 +2,7 @@
 
 ## Escopo
 
-Aplicar ao criar, revisar ou alterar testes unitários Java de modelos, métodos, serviços e casos de uso. Seguir também `java.md`, `gradle.md` e `folder-structure.md`.
+Aplicar ao criar, revisar ou alterar testes unitários Java de modelos, métodos, serviços e casos de uso. Seguir também `java.md`, `gradle.md` ou `maven.md` (conforme a ferramenta de build) e `folder-structure.md`.
 
 Os exemplos são ilustrativos e usam o pacote deste projeto. Os tipos do primeiro exemplo e as fixtures são reutilizados nos testes seguintes; adaptar nomes e contratos ao código real.
 
