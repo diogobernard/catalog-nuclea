@@ -16,7 +16,7 @@ Para regras específicas de Node.js, assincronismo, event loop, variáveis de am
 
 Para regras específicas de componentes, hooks, acessibilidade e estilização React, consulte a skill [`react`](.agents/skills/react/SKILL.md).
 
-Ainda não existe um arquivo de regras para Java e Spring Boot em `.agents/rules/`. Até que ele exista, siga os padrões gerais de [`.agents/rules/code-standards.md`](.agents/rules/code-standards.md) e as convenções do Spring Boot.
+Para regras específicas de Java no backend, incluindo versão da linguagem (Java 25), estilo, nulabilidade, modelagem e injeção de dependências no Spring, consulte [`.agents/rules/java.md`](.agents/rules/java.md), em conjunto com os padrões gerais de [`.agents/rules/code-standards.md`](.agents/rules/code-standards.md).
 
 ## Regras de testes
 
