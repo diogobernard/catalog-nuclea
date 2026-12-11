@@ -2,7 +2,7 @@
 
 ## Escopo
 
-Aplicar a `build.gradle.kts`, `settings.gradle.kts`, `gradle.properties`, arquivos em `gradle/` e lógica de build. Para Kotlin em plugins ou scripts, consultar também `kotlin.md`. Para o plugin Asciidoctor e a geração de snippets da documentação da API, consultar também `spring-rest-docs.md`.
+Aplicar a `build.gradle.kts`, `settings.gradle.kts`, `gradle.properties`, arquivos em `gradle/` e lógica de build. Os scripts usam Gradle Kotlin DSL, que é a DSL padrão do Gradle; o código da aplicação é Java e segue `java.md`. Para o plugin Asciidoctor e a geração de snippets da documentação da API, consultar também `spring-rest-docs.md`.
 
 Os exemplos são trechos ilustrativos, não instruções para substituir o build inteiro. Preservar os plugins e versões já configurados no projeto.
 
@@ -12,14 +12,17 @@ Os exemplos são trechos ilustrativos, não instruções para substituir o build
 - Manter os scripts, o JAR e as propriedades do Wrapper no controle de versão.
 - Atualizar o Wrapper pela tarefa `wrapper`, com versão explícita. Executá-la novamente com a nova distribuição para atualizar todos os arquivos e revisar o resultado.
 - Em uma atualização solicitada, avaliar a versão menor mais recente compatível e consultar os guias de migração de Gradle e plugins.
-- Validar a combinação de Gradle, JDK, Kotlin e Spring Boot antes de alterar versões.
-- Preservar a toolchain Java e alinhar o alvo JVM de Kotlin e Java. Não depender apenas do JDK instalado na máquina.
+- Validar a combinação de Gradle, JDK, Spring Boot e plugins antes de alterar versões.
+- Definir a versão do Java pela toolchain do Gradle, em todos os módulos. Não depender apenas do JDK instalado na máquina nem configurar `sourceCompatibility`/`targetCompatibility` em paralelo à toolchain.
+- Não habilitar `--enable-preview` nas tarefas de compilação, teste ou execução, conforme `java.md`.
 
-O projeto fixa a toolchain Java 26 e o Gradle 9.8.0 pelo Wrapper. Exemplo de toolchain em `build.gradle.kts`, como declarado hoje pelo plugin Kotlin:
+O projeto fixa a toolchain Java 25 (LTS) e o Gradle 9.8.0 pelo Wrapper. Exemplo de toolchain em `build.gradle.kts`, conforme a [documentação de toolchains do Gradle](https://docs.gradle.org/current/userguide/toolchains.html):
 
 ```kotlin
-kotlin {
-    jvmToolchain(26)
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
 }
 ```
 
@@ -37,13 +40,14 @@ A segunda execução utiliza a distribuição atualizada e regenera os arquivos 
 
 ## Organização e APIs
 
-- Usar Kotlin DSL e aplicar plugins pelo bloco `plugins {}`.
+- Usar Gradle Kotlin DSL (`*.gradle.kts`) nos scripts de build e aplicar plugins pelo bloco `plugins {}`.
 - Manter `rootProject.name` explícito em `settings.gradle.kts`.
 - Registrar flags compartilhadas em `gradle.properties` na raiz; não criar esse arquivo em subprojetos nem repetir valores padrão sem necessidade.
 - Usar APIs públicas. Avaliar estabilidade e compatibilidade antes de adotar APIs `@Incubating`.
 - Evitar `afterEvaluate`, dependências da ordem de aplicação de plugins e configuração cruzada com `allprojects`/`subprojects`. Quando necessário, reagir à aplicação com `pluginManager.withPlugin`.
 - Extrair convenções reutilizadas para plugins de convenção quando houver repetição real.
-- Em classes auxiliares e plugins, usar `Logging.getLogger(MinhaClasse::class.java)`; em tarefas e scripts, usar o `logger` disponível no contexto.
+- Em classes de plugin escritas em Java, usar `Logging.getLogger(MinhaClasse.class)`; em tarefas e scripts, usar o `logger` disponível no contexto.
+- Preservar o argumento `-parameters` que o plugin Spring Boot adiciona às tarefas `JavaCompile`, conforme `java.md`.
 
 Exemplo de aplicação declarativa de um plugin nativo em `build.gradle.kts`:
 
@@ -97,7 +101,7 @@ repositories {
 
 dependencies {
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
-    testImplementation("org.jetbrains.kotlin:kotlin-test-junit5")
+    testImplementation("org.springframework.boot:spring-boot-starter-test")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 ```
@@ -106,7 +110,7 @@ Exemplo de diagnóstico de uma dependência de produção:
 
 ```sh
 ./gradlew dependencies --configuration runtimeClasspath
-./gradlew dependencyInsight --dependency kotlin-reflect --configuration runtimeClasspath
+./gradlew dependencyInsight --dependency jackson-databind --configuration runtimeClasspath
 ```
 
 ## Tarefas e configuração preguiçosa
@@ -171,6 +175,9 @@ Exemplos de comandos para selecionar conforme a alteração:
 ## Referências
 
 - [Boas práticas gerais do Gradle](https://docs.gradle.org/current/userguide/best_practices_general.html).
+- [Projetos Java no Gradle](https://docs.gradle.org/current/userguide/building_java_projects.html).
+- [Toolchains para projetos JVM](https://docs.gradle.org/current/userguide/toolchains.html).
+- [Plugin Spring Boot: reação ao plugin Java](https://docs.spring.io/spring-boot/gradle-plugin/reacting.html).
 - [Gradle Wrapper](https://docs.gradle.org/current/userguide/gradle_wrapper.html).
 - [Boas práticas para dependências](https://docs.gradle.org/current/userguide/best_practices_dependencies.html).
 - [Configuração preguiçosa de tarefas](https://docs.gradle.org/current/userguide/task_configuration_avoidance.html).

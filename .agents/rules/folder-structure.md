@@ -1,6 +1,6 @@
 # Estrutura de pastas
 
-Este documento define a organização de pastas para Kotlin, Spring Boot e Gradle neste repositório. A estrutura alvo usa três módulos na raiz, `app`, `domain` e `benchmark`, e diretórios auxiliares para infraestrutura local, datasets, relatórios e scripts do benchmark, conforme a [especificação](../../docs/plano_benchmark_bancos.md).
+Este documento define a organização de pastas para Java, Spring Boot e Gradle neste repositório. A estrutura alvo usa três módulos na raiz, `app`, `domain` e `benchmark`, e diretórios auxiliares para infraestrutura local, datasets, relatórios e scripts do benchmark, conforme a [especificação](../../docs/plano_benchmark_bancos.md).
 
 ## Visão geral
 
@@ -15,27 +15,27 @@ database-compare/
 │       ├── docs/
 │       │   └── asciidoc/
 │       ├── gatling/
-│       │   ├── kotlin/<pacote-base>/load/
+│       │   ├── java/<pacote-base>/load/
 │       │   └── resources/
 │       ├── main/
-│       │   ├── kotlin/<pacote-base>/
+│       │   ├── java/<pacote-base>/
 │       │   └── resources/
 │       └── test/
-│           ├── kotlin/<pacote-base>/
+│           ├── java/<pacote-base>/
 │           └── resources/
 ├── domain/
 │   ├── build.gradle.kts
 │   └── src/
 │       ├── main/
-│       │   └── kotlin/<pacote-base>/
+│       │   └── java/<pacote-base>/
 │       └── test/
-│           ├── kotlin/<pacote-base>/
+│           ├── java/<pacote-base>/
 │           └── resources/
 ├── benchmark/
 │   ├── build.gradle.kts
 │   └── src/
-│       ├── main/kotlin/<pacote-base>/benchmark/
-│       └── test/kotlin/<pacote-base>/benchmark/
+│       ├── main/java/<pacote-base>/benchmark/
+│       └── test/java/<pacote-base>/benchmark/
 ├── datasets/
 ├── docs/
 ├── gradle/wrapper/
@@ -60,7 +60,7 @@ O repositório começou com o esqueleto Gradle de módulo único (`src/`). A ár
 ## Módulo `domain`
 
 ```text
-domain/src/main/kotlin/<pacote-base>/
+domain/src/main/java/<pacote-base>/
 ├── exception/
 ├── gateway/
 ├── model/
@@ -85,7 +85,7 @@ O módulo `domain` não depende de `app`, Spring, drivers de banco, SDK da AWS n
 ## Módulo `benchmark`
 
 ```text
-benchmark/src/main/kotlin/<pacote-base>/benchmark/
+benchmark/src/main/java/<pacote-base>/benchmark/
 ├── cli/
 ├── dataset/
 ├── report/
@@ -117,8 +117,8 @@ O módulo `domain` é o **núcleo** da aplicação e reúne duas camadas conceit
 ## Módulo `app`
 
 ```text
-app/src/main/kotlin/<pacote-base>/
-├── Application.kt
+app/src/main/java/<pacote-base>/
+├── Application.java
 ├── config/
 │   ├── properties/
 │   └── <banco>/
@@ -135,16 +135,16 @@ app/src/main/kotlin/<pacote-base>/
 └── model/
 ```
 
-- `Application.kt`: ponto de inicialização Spring Boot. *SEMPRE* use esse nome.
+- `Application.java`: ponto de inicialização Spring Boot. *SEMPRE* use esse nome.
 - `config/`: composição dos casos de uso e beans; `properties/` contém propriedades tipadas (pool, timeouts, consistência, `N` de buckets, variante PostgreSQL); `config/<banco>/` cria o cliente único de cada banco.
-- `entrypoint/payments/`: controllers dos 12 endpoints. O contrato é o mesmo para os quatro bancos; o banco é escolhido pelo caminho e a implementação do gateway é escolhida pela composição, sem `when` por banco espalhado nos controllers.
+- `entrypoint/payments/`: controllers dos 12 endpoints. O contrato é o mesmo para os quatro bancos; o banco é escolhido pelo caminho e a implementação do gateway é escolhida pela composição, sem `switch` por banco espalhado nos controllers.
 - `entrypoint/handlers/`: tradução de exceções para `ProblemDetail`, igual para todos os bancos.
 - `entrypoint/model/`: DTOs de requisição e resposta, com `toDomain` e `fromDomain`.
 - `gateway/<banco>/`: implementação das portas de saída para cada banco, com seus registros de persistência e conversões. Cassandra inclui a projeção de listagem executada fora do POST; PostgreSQL inclui baseline e variante particionada com `payment_locator`.
 - `model/`: modelos específicos de infraestrutura que não pertencem a um único banco, como métricas de consultas internas e tempo de merge.
 - `exception/`: falhas específicas da aplicação e da infraestrutura, como resultado de escrita desconhecido.
 
-Simulações Gatling ficam em `app/src/gatling/kotlin/<pacote-base>/load/`, uma por operação medida (gravar, buscar por ID, listar), parametrizadas por banco, variante, dataset e taxa oferecida.
+Simulações Gatling ficam em `app/src/gatling/java/<pacote-base>/load/`, uma por operação medida (gravar, buscar por ID, listar), parametrizadas por banco, variante, dataset e taxa oferecida.
 
 ## Diretórios auxiliares
 
@@ -169,6 +169,8 @@ entrypoint → usecase → contrato de gateway (domain)
 
 As entradas cuidam do protocolo e delegam regras aos casos de uso. Implementações de gateway adaptam os contratos do domínio a cada banco. O domínio não importa controllers, registros de persistência ou clientes de banco.
 
+Os scripts de build usam Gradle Kotlin DSL (`*.gradle.kts`), DSL padrão do Gradle, independentemente de o código da aplicação ser Java; por isso os exemplos abaixo estão em Kotlin.
+
 Exemplo de módulos em `settings.gradle.kts`:
 
 ```kotlin
@@ -189,16 +191,16 @@ dependencies {
 ## Recursos e testes
 
 - Configurações de execução ficam em `app/src/main/resources/`, incluindo `application.yml` e perfis quando necessários.
-- Testes ficam em `app/src/test/kotlin/<pacote-base>/` e `domain/src/test/kotlin/<pacote-base>/`, espelhando os pacotes do código testado.
+- Testes ficam em `app/src/test/java/<pacote-base>/` e `domain/src/test/java/<pacote-base>/`, espelhando os pacotes do código testado.
 - Testes de casos de uso, modelos, cursor, merge e hash de bucket ficam em `domain`; testes de entradas e adaptadores de banco ficam em `app`.
-- Testes E2E ficam em `app/src/test/kotlin/<pacote-base>/e2e/`.
-- Testes de documentação da API (`<Controller>DocumentationTest`) ficam em `app/src/test/kotlin/<pacote-base>/entrypoint/payments/`, e os fontes Asciidoctor em `app/src/docs/asciidoc/`, conforme [spring-rest-docs.md](spring-rest-docs.md).
+- Testes E2E ficam em `app/src/test/java/<pacote-base>/e2e/`.
+- Testes de documentação da API (`<Controller>DocumentationTest`) ficam em `app/src/test/java/<pacote-base>/entrypoint/payments/`, e os fontes Asciidoctor em `app/src/docs/asciidoc/`, conforme [spring-rest-docs.md](spring-rest-docs.md).
 - Fixtures e configurações de teste ficam em `src/test/resources/` do respectivo módulo; criar somente as subpastas que fizerem sentido.
 
 ## Convenções de organização
 
 - Manter os nomes estruturais `app`, `domain`, `entrypoint`, `gateway`, `model` e `usecase`.
 - Organizar subpastas por responsabilidade ou banco, preservando o sentido de cada módulo.
-- Manter cada arquivo Kotlin no diretório correspondente ao seu pacote.
+- Manter cada arquivo Java no diretório correspondente ao seu pacote, com um tipo de nível superior por arquivo.
 - Não colocar testes junto aos arquivos de produção; usar os source sets de teste de cada módulo.
 - Ao migrar a estrutura física, mover também recursos e testes, atualizar Gradle, caminhos de execução e `AGENTS.md` e verificar o build. Alterar este documento, por si só, não realiza essa migração.

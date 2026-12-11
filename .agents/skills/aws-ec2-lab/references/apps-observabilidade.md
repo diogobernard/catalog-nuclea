@@ -11,7 +11,7 @@ imagem por digest gravada em `app-image`. O agente Java é baixado pelo build na
 `apm-java-agent-version` quando falta; uma versão diferente já presente interrompe o build em vez
 de ser apagada.
 
-Ler Dockerfile e application.yaml atuais. O Dockerfile usa Eclipse Temurin Java 21 para build Gradle :app:bootJar e runtime. Gerar linux/arm64 com buildx para t4g; verificar image inspect. Uma imagem atende api write/read e worker via configuração, não são três builds obrigatórios.
+Ler Dockerfile e application.yaml atuais. O Dockerfile usa Eclipse Temurin Java 25 para build Gradle :app:bootJar e runtime. Gerar linux/arm64 com buildx para t4g; verificar image inspect. Uma imagem atende api write/read e worker via configuração, não são três builds obrigatórios.
 
 Registro GHCR privado do exemplo: ghcr.io/diogobernard/invoice-service. Publicar nova tag por commit/digest, sem sobrescrever tags testadas. Login por stdin, token classic apropriado no fluxo manual; somente permissão read:packages no imagePullSecret dos pods. Não tornar público sem escolha do usuário. Para CI preferir GITHUB_TOKEN de escopo do repositório e permissões packages:write.
 

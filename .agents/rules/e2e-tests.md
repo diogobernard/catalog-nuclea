@@ -3,7 +3,7 @@
 ## Escopo e ambiente
 
 Os E2E validam jornadas HTTP completas dos 12 endpoints funcionais sobre os quatro bancos. Eles comprovam a **correção** exigida antes da carga; não medem desempenho. Leia
-`AGENTS.md`, `kotlin.md`, `gradle.md`, `logs.md` e `unit-tests.md`. O contrato vem da
+`AGENTS.md`, `java.md`, `gradle.md`, `logs.md` e `unit-tests.md`. O contrato vem da
 [especificação](../../docs/plano_benchmark_bancos.md), do PRD e da TechSpec; não invente
 respostas ou regras de negócio.
 
@@ -53,8 +53,9 @@ reconciliação. Não use inspeção direta de arquivos como asserção.
 
 ## Legibilidade e segurança
 
-- Use nomes em português entre crases, Given/When/Then ou Arrange/Act/Assert e `createdAt`
-  fixos gerados pela fixture, nunca o horário atual.
+- Use nomes de métodos em português, em `snake_case`, conforme `unit-tests.md`,
+  Given/When/Then ou Arrange/Act/Assert e `createdAt` fixos gerados pela fixture, nunca o
+  horário atual.
 - Não use `Thread.sleep`; aguarde estados observáveis, como a visibilidade do GSI no DynamoDB
   Local, com timeout limitado.
 - Use somente dados sintéticos e determinísticos. Nunca inclua credenciais ou strings de

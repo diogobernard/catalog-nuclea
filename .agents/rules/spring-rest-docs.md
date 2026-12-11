@@ -2,9 +2,9 @@
 
 ## Escopo
 
-Aplicar ao criar, revisar ou alterar a documentação dos contratos HTTP do módulo `app`, os controllers em `app/entrypoint`, os testes que geram snippets e a configuração Gradle de documentação. Seguir também [kotlin.md](kotlin.md), [gradle.md](gradle.md), [code-standards.md](code-standards.md), [logs.md](logs.md), [unit-tests.md](unit-tests.md) e [e2e-tests.md](e2e-tests.md).
+Aplicar ao criar, revisar ou alterar a documentação dos contratos HTTP do módulo `app`, os controllers em `app/entrypoint`, os testes que geram snippets e a configuração Gradle de documentação. Seguir também [java.md](java.md), [gradle.md](gradle.md), [code-standards.md](code-standards.md), [logs.md](logs.md), [unit-tests.md](unit-tests.md) e [e2e-tests.md](e2e-tests.md).
 
-Os exemplos são ilustrativos e adaptados da [documentação oficial do Spring REST Docs](https://docs.spring.io/spring-restdocs/index.html) para Kotlin. Rotas, campos e headers devem seguir o contrato real da [especificação](../../docs/plano_benchmark_bancos.md), do PRD e da TechSpec; não inventar respostas ou regras de negócio para documentar.
+Os exemplos são ilustrativos, em Java, e adaptados da [documentação oficial do Spring REST Docs](https://docs.spring.io/spring-restdocs/index.html) ao contrato deste projeto. Rotas, campos e headers devem seguir o contrato real da [especificação](../../docs/plano_benchmark_bancos.md), do PRD e da TechSpec; não inventar respostas ou regras de negócio para documentar.
 
 ## Regra obrigatória: nunca usar anotações do Swagger/OpenAPI no código
 
@@ -19,23 +19,22 @@ Os exemplos são ilustrativos e adaptados da [documentação oficial do Spring R
 
 Evitar:
 
-```kotlin
+```java
 @Operation(summary = "Consulta um pagamento no MongoDB")
-@ApiResponses(
-    ApiResponse(responseCode = "200", description = "Pagamento encontrado"),
-    ApiResponse(responseCode = "404", description = "Pagamento não encontrado"),
-)
+@ApiResponses({
+    @ApiResponse(responseCode = "200", description = "Pagamento encontrado"),
+    @ApiResponse(responseCode = "404", description = "Pagamento não encontrado")
+})
 @GetMapping("/{paymentId}")
-fun findById(
-    @Parameter(description = "Identificador do pagamento") @PathVariable paymentId: String,
-): ResponseEntity<PaymentResponse>
+public ResponseEntity<PaymentResponse> findById(
+        @Parameter(description = "Identificador do pagamento") @PathVariable String paymentId) { ... }
 ```
 
 Preferir:
 
-```kotlin
+```java
 @GetMapping("/{paymentId}")
-fun findById(@PathVariable paymentId: String): ResponseEntity<PaymentResponse>
+public ResponseEntity<PaymentResponse> findById(@PathVariable String paymentId) { ... }
 ```
 
 A descrição de `paymentId`, dos status e do corpo passa a viver no teste que exercita a rota.
@@ -106,7 +105,7 @@ tasks.named<org.asciidoctor.gradle.jvm.AsciidoctorTask>("asciidoctor") {
 
 ## Testes de documentação
 
-- Colocar os testes em `app/src/test/kotlin/com/db/databasecompare/entrypoint/payments/`, nomeados `<Controller>DocumentationTest`.
+- Colocar os testes em `app/src/test/java/com/db/databasecompare/entrypoint/payments/`, nomeados `<Controller>DocumentationTest`.
 - Usar `@WebMvcTest` com o controller testado e dublês dos casos de uso, ou `MockMvc` com contexto completo quando a jornada exigir. Testes com contexto Spring são de integração, conforme [unit-tests.md](unit-tests.md); não classificá-los como unitários.
 - Configurar `MockMvc` com `documentationConfiguration(restDocumentation)` e `RestDocumentationExtension`, ou com `@AutoConfigureRestDocs` do Spring Boot.
 - Usar `RestDocumentationRequestBuilders` para montar as requisições, permitindo documentar parâmetros de caminho.
@@ -116,43 +115,37 @@ tasks.named<org.asciidoctor.gradle.jvm.AsciidoctorTask>("asciidoctor") {
 - Health checks e endpoints administrativos não fazem parte dos 12 endpoints; documentá-los, se existirem, em seção separada.
 - Documentar sucesso e respostas de erro do contrato: `201` com `Location` e `200` para repetição idêntica no POST, `409` para mesmo `paymentId` com conteúdo diferente, `404` no GET por ID e `400` para datas inválidas, `from >= to`, `limit` fora de 1 a 100 e cursor incompatível, incluindo o corpo `ProblemDetail` quando existir.
 - Na listagem, documentar `sellerId`, `from` (inclusivo), `to` (exclusivo), `limit` (padrão 50, máximo 100), `cursor` (opaco), a ordenação `createdAt DESC, paymentId DESC` e o cursor de próxima página na resposta.
-- Seguir nomes em português entre crases e Arrange/Act/Assert. Verificar o status e os campos com asserções além de documentar.
+- Seguir nomes de métodos em português, em `snake_case`, e Arrange/Act/Assert, conforme [unit-tests.md](unit-tests.md). Verificar o status e os campos com asserções além de documentar.
 
 Exemplo, com rota e campos ilustrativos:
 
-```kotlin
-@WebMvcTest(MongoPaymentController::class)
+```java
+@WebMvcTest(MongoPaymentController.class)
 @AutoConfigureRestDocs
-class MongoPaymentControllerDocumentationTest(
-    @param:Autowired private val mockMvc: MockMvc,
-) {
+class MongoPaymentControllerDocumentationTest {
+    @Autowired
+    private MockMvc mockMvc;
+
     @MockitoBean
-    private lateinit var findPayment: FindPayment
+    private FindPayment findPayment;
 
     @Test
-    fun `documenta consulta de pagamento por identificador`() {
-        given(findPayment.execute(any())).willReturn(aPayment())
+    void documenta_consulta_de_pagamento_por_identificador() throws Exception {
+        when(findPayment.execute(any())).thenReturn(Optional.of(aPayment()));
 
-        val result = mockMvc.perform(
-            get("/payments/mongo/{paymentId}", PAYMENT_ID_FICTICIO),
-        )
+        var result = mockMvc.perform(get("/payments/mongo/{paymentId}", PAYMENT_ID_FICTICIO));
 
         result
-            .andExpect(status().isOk)
-            .andDo(
-                document(
-                    "payments/mongo/buscar-por-id",
-                    pathParameters(
-                        parameterWithName("paymentId").description("UUID do pagamento"),
-                    ),
-                    responseFields(paymentFields()),
-                ),
-            )
+            .andExpect(status().isOk())
+            .andDo(document(
+                "payments/mongo/buscar-por-id",
+                pathParameters(parameterWithName("paymentId").description("UUID do pagamento")),
+                responseFields(paymentFields())));
     }
 }
 ```
 
-Os imports estáticos vêm de `MockMvcRestDocumentation`, `RestDocumentationRequestBuilders`, `RequestDocumentation`, `HeaderDocumentation` e `PayloadDocumentation`. Extrair descritores reutilizados para funções de fixture no código de teste, respeitando o limite de 30 linhas por função.
+Os imports estáticos vêm de `MockMvcRestDocumentation`, `RestDocumentationRequestBuilders`, `RequestDocumentation`, `HeaderDocumentation`, `PayloadDocumentation`, `MockMvcResultMatchers` e `Mockito`. Extrair descritores reutilizados para métodos de fixture no código de teste, respeitando o limite de 30 linhas por método.
 
 ## Campos, parâmetros e headers
 
@@ -196,7 +189,7 @@ include::{snippets}/payments/mongo/buscar-por-id/http-response.adoc[]
 - Confirmar que nenhum arquivo de `src/main` importa `io.swagger`: `grep -rn "io.swagger" app/src/main domain/src/main` deve retornar vazio.
 - Executar os testes de documentação afetados e `./gradlew :app:asciidoctor`; conferir que os snippets esperados foram gerados e que o HTML inclui as seções alteradas.
 - Uma suíte que descobre zero testes ou um snippet ausente não valida a documentação.
-- Manter `koverVerify` e os limites de [code-standards.md](code-standards.md) após a migração.
+- Manter a verificação de cobertura (`jacocoTestCoverageVerification`, conforme [unit-tests.md](unit-tests.md)) e os limites de [code-standards.md](code-standards.md) após a migração.
 - Informar comandos executados, resultados e limitações de ambiente.
 
 ## Referências

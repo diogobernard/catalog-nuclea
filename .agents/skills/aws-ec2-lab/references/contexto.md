@@ -72,7 +72,7 @@ Kafka Connect/Debezium foi colocado em orchestrator-worker, compartilhando memó
 
 ### Aplicação
 
-Kotlin/Spring Boot, Java 21, Gradle Wrapper. Schema **invoice_service**; banco do laboratório **saga_db**; usuário administrativo de laboratório **saga_user**. O projeto local usa notafiscal como nome de banco padrão; sobrepor via DB_WRITE_URL/DB_READ_URL.
+Java 25 com Spring Boot e Gradle Wrapper. Schema **invoice_service**; banco do laboratório **saga_db**; usuário administrativo de laboratório **saga_user**. O projeto local usa notafiscal como nome de banco padrão; sobrepor via DB_WRITE_URL/DB_READ_URL.
 
 Imagem base testada `ghcr.io/diogobernard/invoice-service:lab-1`; instrumentada `:newrelic-1`, pacote privado, linux/arm64. Não assumir tags imutáveis: fixar digest/commit em novas execuções.
 

@@ -2,7 +2,7 @@
 
 ## Escopo
 
-Aplicar ao criar, revisar ou alterar logs da aplicação, dos adaptadores de banco, da configuração de observabilidade, do gerador de datasets, das simulações Gatling e dos scripts de execução. Seguir também [kotlin.md](kotlin.md) e [folder-structure.md](folder-structure.md), preservando a independência do módulo `domain`.
+Aplicar ao criar, revisar ou alterar logs da aplicação, dos adaptadores de banco, da configuração de observabilidade, do gerador de datasets, das simulações Gatling e dos scripts de execução. Seguir também [java.md](java.md) e [folder-structure.md](folder-structure.md), preservando a independência do módulo `domain`.
 
 Neste projeto, as integrações são os quatro bancos acessados pelos drivers (MongoDB, Cassandra, DynamoDB Local e PostgreSQL). Não há integração HTTP com terceiros; se uma for adicionada, registrar a decisão na TechSpec e estender esta rule.
 

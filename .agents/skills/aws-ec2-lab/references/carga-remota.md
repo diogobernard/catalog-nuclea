@@ -28,7 +28,8 @@ Modelo fechado com conexões keep-alive limitadas: N usuários virtuais, cada um
 enviando requisições em sequência, com a vazão total limitada (throttle) e o total exato dividido
 entre eles. No Gatling, `maxConnectionsPerHost` não limita o pool compartilhado
 (`shareConnections`): no código 3.16 ele só vale para recursos baixados em paralelo por um usuário.
-Exemplo em `assets/examples/invoice-lab/gatling/PostIngressPooledLoadSimulation.kt`.
+Exemplo em `assets/examples/invoice-lab/gatling/PostIngressPooledLoadSimulation.java`, com a DSL Java
+do Gatling.
 
 | Rodada (10K POST, alvo 1.000 req/s) | Aceitos | Mediana / p99 no cliente | Vazão |
 |---|---|---|---|

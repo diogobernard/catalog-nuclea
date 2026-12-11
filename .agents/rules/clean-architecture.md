@@ -4,9 +4,9 @@
 
 Aplicar ao criar, alterar e revisar código dos módulos `app` e `domain`. Preservar o pacote-base `com.db.databasecompare`, a estrutura implementada e os requisitos da [especificação](../../docs/plano_benchmark_bancos.md), do PRD e da TechSpec.
 
-Esta rule sintetiza princípios pesquisados nas fontes originais e define sua aplicação neste repositório. As decisões sobre pacotes, interfaces, conversões e testes seguem também [code-standards.md](code-standards.md), [folder-structure.md](folder-structure.md), [kotlin.md](kotlin.md), [unit-tests.md](unit-tests.md), [e2e-tests.md](e2e-tests.md) e [spring-rest-docs.md](spring-rest-docs.md). Para os caminhos atuais, consultar [AGENTS.md](../../AGENTS.md).
+Esta rule sintetiza princípios pesquisados nas fontes originais e define sua aplicação neste repositório. As decisões sobre pacotes, interfaces, conversões e testes seguem também [code-standards.md](code-standards.md), [folder-structure.md](folder-structure.md), [java.md](java.md), [unit-tests.md](unit-tests.md), [e2e-tests.md](e2e-tests.md) e [spring-rest-docs.md](spring-rest-docs.md). Para os caminhos atuais, consultar [AGENTS.md](../../AGENTS.md).
 
-Os exemplos Kotlin são ilustrativos, com tipos e operações do benchmark. Cada bloco representa um arquivo ou trecho da camada indicada; não exige criar novas classes na aplicação. Imports e membros sem relação com o exemplo podem estar omitidos.
+Os exemplos Java são ilustrativos, com tipos e operações do benchmark. Cada bloco representa um arquivo ou trecho da camada indicada; não exige criar novas classes na aplicação. Imports e membros sem relação com o exemplo podem estar omitidos.
 
 Neste projeto, a arquitetura também protege a **comparabilidade** do benchmark: as regras de contrato (validação, período, ordenação, cursor, merge, bucket) vivem uma única vez no `domain`, e cada banco difere apenas no adaptador. Uma regra duplicada ou divergente entre adaptadores invalida a comparação.
 
@@ -34,10 +34,17 @@ controller → caso de uso → gateway do banco injetado → driver → banco
 
 Evitar no `domain`:
 
-```kotlin
-import com.mongodb.client.MongoCollection
+```java
+import com.mongodb.client.MongoCollection;
+import org.bson.Document;
 
-class FindPaymentUseCase(private val collection: MongoCollection<Document>)
+public final class FindPaymentUseCase {
+    private final MongoCollection<Document> collection;
+
+    public FindPaymentUseCase(MongoCollection<Document> collection) {
+        this.collection = collection;
+    }
+}
 ```
 
 O caso de uso deve receber `FindPaymentGateway`, definido no próprio `domain`.
@@ -54,7 +61,7 @@ Clean Architecture distingue regras gerais, casos de uso, adaptação de interfa
 | Tradução de HTTP e dados persistidos | `app/entrypoint`, `app/gateway/<banco>` | Controllers, `CassandraPaymentGateway`, registros de cada banco |
 | Frameworks, clientes de banco e composição | `app/config` | Beans Spring, `CqlSession`, `DynamoDbClient`, `MongoClient`, `DataSource` |
 
-Os caminhos Kotlin da tabela são relativos a `src/main/kotlin/com/db/databasecompare` do módulo indicado. Um adaptador pode usar o framework necessário à sua função; o isolamento obrigatório protege o `domain`.
+Os caminhos Java da tabela são relativos a `src/main/java/com/db/databasecompare` do módulo indicado. Um adaptador pode usar o framework necessário à sua função; o isolamento obrigatório protege o `domain`.
 
 Uma entidade de negócio não é um registro de persistência. `Payment` representa o conceito; o documento Mongo, a linha Cassandra, o item DynamoDB e a linha PostgreSQL são formas de armazená-lo.
 
@@ -71,13 +78,19 @@ A arquitetura deve comunicar e sustentar as operações do produto, conforme [Sc
 
 Exemplo de objeto do domínio com invariantes, em `domain/model/listing`:
 
-```kotlin
-data class Period(val from: Instant, val to: Instant) {
-    init {
-        require(from < to) { "O início do período deve ser anterior ao fim" }
+```java
+public record Period(Instant from, Instant to) {
+    public Period {
+        Objects.requireNonNull(from, "O início do período é obrigatório");
+        Objects.requireNonNull(to, "O fim do período é obrigatório");
+        if (!from.isBefore(to)) {
+            throw new IllegalArgumentException("O início do período deve ser anterior ao fim");
+        }
     }
 
-    fun contains(instant: Instant): Boolean = instant >= from && instant < to
+    public boolean contains(Instant instant) {
+        return !instant.isBefore(from) && instant.isBefore(to);
+    }
 }
 ```
 
@@ -89,33 +102,40 @@ Uma porta descreve uma interação da aplicação; adaptadores realizam essa int
 
 Neste projeto, definir contratos de entrada em `domain/usecase` e contratos de saída em `domain/gateway`. Receber dependências de comportamento por interface, conforme `code-standards.md`.
 
-Exemplo de porta de entrada, em `domain/usecase/payment/FindPayment.kt`:
+Exemplo de porta de entrada, em `domain/usecase/payment/FindPayment.java`:
 
-```kotlin
-interface FindPayment {
-    fun execute(paymentId: PaymentId): Payment?
+```java
+public interface FindPayment {
+    Optional<Payment> execute(PaymentId paymentId);
 }
 ```
 
-Exemplo de porta de saída, em `domain/gateway/FindPaymentGateway.kt`:
+Exemplo de porta de saída, em `domain/gateway/FindPaymentGateway.java`:
 
-```kotlin
-interface FindPaymentGateway {
-    fun findById(paymentId: PaymentId): Payment?
+```java
+public interface FindPaymentGateway {
+    Optional<Payment> findById(PaymentId paymentId);
 }
 ```
 
-Exemplo de coordenação, em `domain/usecase/payment/FindPaymentUseCase.kt`:
+Exemplo de coordenação, em `domain/usecase/payment/FindPaymentUseCase.java`:
 
-```kotlin
-class FindPaymentUseCase(
-    private val payments: FindPaymentGateway,
-) : FindPayment {
-    override fun execute(paymentId: PaymentId): Payment? = payments.findById(paymentId)
+```java
+public final class FindPaymentUseCase implements FindPayment {
+    private final FindPaymentGateway payments;
+
+    public FindPaymentUseCase(FindPaymentGateway payments) {
+        this.payments = payments;
+    }
+
+    @Override
+    public Optional<Payment> execute(PaymentId paymentId) {
+        return payments.findById(paymentId);
+    }
 }
 ```
 
-Expressar operações e garantias necessárias, como `saveOnce` (grava se ausente; informa se já existe idêntico ou em conflito), em vez de copiar a API de um driver. Não expor `MongoCollection`, `CqlSession`, `QueryRequest`, SQL ou caminhos HTTP nas portas do domínio. Não criar gateways genéricos com `Any` ou métodos `<T>` para os quatro bancos.
+Expressar operações e garantias necessárias, como `saveOnce` (grava se ausente; informa se já existe idêntico ou em conflito), em vez de copiar a API de um driver. Não expor `MongoCollection`, `CqlSession`, `QueryRequest`, SQL ou caminhos HTTP nas portas do domínio. Não criar gateways genéricos com `Object` ou métodos `<T>` para os quatro bancos.
 
 Os quatro gateways implementam **as mesmas portas** com o mesmo contrato: mesma distinção entre ausência, conflito e falha, mesmo resultado para a mesma consulta. Proteger isso com testes de contrato compartilhados, conforme o princípio de Liskov em [code-standards.md](code-standards.md).
 
@@ -129,39 +149,40 @@ Controllers traduzem entradas do protocolo para dados simples e devolvem respost
 
 Neste repositório, colocar `toDomain` e `fromDomain` no próprio tipo de borda, conforme `code-standards.md`. O domínio não fornece métodos que importam DTOs HTTP ou registros de persistência.
 
-Exemplo de resposta em `app/entrypoint/model/PaymentResponse.kt`:
+Exemplo de resposta em `app/entrypoint/model/PaymentResponse.java`:
 
-```kotlin
-data class PaymentResponse(
-    val paymentId: String,
-    val sellerId: String,
-    val amountMinor: Long,
-    val currency: String,
-    val status: String,
-    val createdAt: String,
-) {
-    companion object {
-        fun fromDomain(payment: Payment): PaymentResponse = PaymentResponse(
-            paymentId = payment.id.value,
-            sellerId = payment.sellerId.value,
-            amountMinor = payment.amount.minor,
-            currency = payment.amount.currency,
-            status = payment.status.name,
-            createdAt = payment.createdAt.toContractString(),
-        )
+```java
+public record PaymentResponse(
+        String paymentId,
+        String sellerId,
+        long amountMinor,
+        String currency,
+        String status,
+        String createdAt) {
+
+    public static PaymentResponse fromDomain(Payment payment) {
+        return new PaymentResponse(
+            payment.id().value(),
+            payment.sellerId().value(),
+            payment.amount().minor(),
+            payment.amount().currency(),
+            payment.status().name(),
+            payment.createdAt().toContractString());
     }
 }
 ```
 
-Exemplo de conversão na leitura persistida, como trecho do gateway do MongoDB:
+Exemplo de conversão na leitura persistida, como trecho do gateway do MongoDB. `first()` retorna `null` quando não há documento:
 
-```kotlin
-override fun findById(paymentId: PaymentId): Payment? =
-    collection.find(eq("_id", paymentId.value)).first()
-        ?.let { MongoPaymentDocument.fromBson(it).toDomain() }
+```java
+@Override
+public Optional<Payment> findById(PaymentId paymentId) {
+    return Optional.ofNullable(collection.find(eq("_id", paymentId.value())).first())
+        .map(document -> MongoPaymentDocument.fromBson(document).toDomain());
+}
 ```
 
-O gateway retorna `Payment`, sem deixar tipos do driver escaparem para o domínio. Conversões preservam identidade, precisão (centavos, milissegundos), nulabilidade e significado; não fazem consultas adicionais nem leituras implícitas do relógio.
+O gateway retorna `Optional<Payment>`, sem deixar tipos do driver escaparem para o domínio. Conversões preservam identidade, precisão (centavos, milissegundos), nulabilidade e significado; não fazem consultas adicionais nem leituras implícitas do relógio.
 
 ## 6. Manter controllers restritos ao protocolo
 
@@ -169,12 +190,13 @@ No `app/entrypoint`, validar formato de parâmetros e corpo HTTP; delegar a oper
 
 Exemplo de trecho do GET por ID; `findPayment` é uma dependência do tipo `FindPayment` composta com o gateway do MongoDB:
 
-```kotlin
+```java
 @GetMapping("/{paymentId}")
-fun findById(@PathVariable paymentId: String): ResponseEntity<PaymentResponse> {
-    val payment = findPayment.execute(PaymentId.parse(paymentId))
-        ?: return ResponseEntity.notFound().build()
-    return ResponseEntity.ok(PaymentResponse.fromDomain(payment))
+public ResponseEntity<PaymentResponse> findById(@PathVariable String paymentId) {
+    return findPayment.execute(PaymentId.parse(paymentId))
+        .map(PaymentResponse::fromDomain)
+        .map(ResponseEntity::ok)
+        .orElseGet(() -> ResponseEntity.notFound().build());
 }
 ```
 
@@ -190,13 +212,13 @@ Separar configuração de serviços de seu uso e receber dependências pelo cons
 
 Configurar beans, clientes de banco, pools, timeouts e consistência em `app/config`. Instanciar o caso de uso nessa borda, uma vez por banco, expondo seu contrato:
 
-```kotlin
+```java
 @Configuration
 class MongoPaymentsConfiguration {
     @Bean
-    fun mongoFindPayment(
-        payments: MongoPaymentGateway,
-    ): FindPayment = FindPaymentUseCase(payments)
+    FindPayment mongoFindPayment(MongoPaymentGateway payments) {
+        return new FindPaymentUseCase(payments);
+    }
 }
 ```
 
@@ -226,28 +248,28 @@ A substituição de adaptadores permite testar a aplicação isoladamente, confo
 - `app:integrationTest`: contrato de cada gateway contra o banco real por Testcontainers, incluindo unicidade, concorrência, falha parcial e reconciliação.
 - `app:e2eTest`: jornadas HTTP dos 12 endpoints, conforme [e2e-tests.md](e2e-tests.md).
 
-Exemplo de teste de limite de uma regra real em `domain/src/test/kotlin/com/db/databasecompare/model/listing`:
+Exemplo de teste de limite de uma regra real em `domain/src/test/java/com/db/databasecompare/model/listing`:
 
-```kotlin
-import java.time.Instant
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
-import org.junit.jupiter.api.Test
+```java
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.time.Instant;
+import org.junit.jupiter.api.Test;
 
 class PeriodTest {
-    private val period = Period(
-        from = Instant.parse("2026-10-01T00:00:00.000-03:00"),
-        to = Instant.parse("2026-11-01T00:00:00.000-03:00"),
-    )
+    private final Period period = new Period(
+        Instant.parse("2026-10-01T00:00:00.000-03:00"),
+        Instant.parse("2026-11-01T00:00:00.000-03:00"));
 
     @Test
-    fun `inclui o instante inicial`() {
-        assertTrue(period.contains(Instant.parse("2026-10-01T00:00:00.000-03:00")))
+    void inclui_o_instante_inicial() {
+        assertTrue(period.contains(Instant.parse("2026-10-01T00:00:00.000-03:00")));
     }
 
     @Test
-    fun `exclui o instante final`() {
-        assertFalse(period.contains(Instant.parse("2026-11-01T00:00:00.000-03:00")))
+    void exclui_o_instante_final() {
+        assertFalse(period.contains(Instant.parse("2026-11-01T00:00:00.000-03:00")));
     }
 }
 ```
