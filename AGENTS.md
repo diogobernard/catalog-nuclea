@@ -14,13 +14,24 @@ Consulte [`.agents/rules/javascript-typescript.md`](.agents/rules/javascript-typ
 
 Para regras específicas de Node.js, assincronismo, event loop, variáveis de ambiente, desligamento, logging, lock files e dependências entre módulos, consulte [`.agents/rules/node.md`](.agents/rules/node.md). Neste projeto, elas se aplicam ao ferramental Node.js do frontend (npm, Vite, lock files e variáveis de ambiente).
 
-Para regras específicas de componentes, hooks, acessibilidade e estilização React, consulte a skill [`react`](.agents/skills/react/SKILL.md).
+Para regras específicas de componentes, hooks, acessibilidade e estilização React, consulte [`.agents/rules/react.md`](.agents/rules/react.md).
 
 Para regras específicas de Java no backend, incluindo versão da linguagem (Java 25), estilo, nulabilidade, modelagem e injeção de dependências no Spring, consulte [`.agents/rules/java.md`](.agents/rules/java.md), em conjunto com os padrões gerais de [`.agents/rules/code-standards.md`](.agents/rules/code-standards.md).
 
 ## Regras de testes
 
-Consulte [`.agents/rules/tests.md`](.agents/rules/tests.md) para as regras de testes automatizados, cobertura mínima, princípio FIRST, pirâmide de testes, Vitest, Playwright e organização dos testes E2E.
+As regras de testes são separadas por aplicativo.
+
+Frontend:
+
+- [`.agents/rules/tests-frontend.md`](.agents/rules/tests-frontend.md): cobertura mínima de 80%, princípio FIRST, pirâmide e ordem de criação dos testes.
+- [`.agents/rules/unit-tests-frontend.md`](.agents/rules/unit-tests-frontend.md): testes unitários e de componentes com Vitest e Testing Library, ao lado do código em `frontend/src/`.
+- [`.agents/rules/e2e-tests-frontend.md`](.agents/rules/e2e-tests-frontend.md): testes E2E da interface com Playwright, em `e2e/`.
+
+Backend:
+
+- [`.agents/rules/unit-tests.md`](.agents/rules/unit-tests.md): testes unitários com JUnit e Mockito, suítes do backend e cobertura de 100% de linhas e ramificações.
+- [`.agents/rules/e2e-tests.md`](.agents/rules/e2e-tests.md): testes E2E da API com Spring Boot e MongoDB por Testcontainers.
 
 Este repositório contém dois aplicativos independentes, um frontend e um backend. Os comandos abaixo devem ser executados dentro da pasta do aplicativo correspondente; não existe build na raiz.
 
@@ -36,9 +47,9 @@ Consulte [`.agents/rules/folder-structure.md`](.agents/rules/folder-structure.md
 - Desenvolvimento: `http://localhost:5173` (porta padrão do Vite).
 - API consumida: o backend em `http://localhost:8080`.
 
-### Skill obrigatória
+### Rule obrigatória
 
-Antes de realizar qualquer implementação, correção, refatoração ou revisão de código no frontend, carregue a skill [`react`](.agents/skills/react/SKILL.md) (`$react`) e siga suas regras e referências. Isso se aplica a componentes, hooks, integração com backend, acessibilidade, estilização e testes do frontend.
+Antes de realizar qualquer implementação, correção, refatoração ou revisão de código no frontend, leia [`.agents/rules/react.md`](.agents/rules/react.md) e siga suas regras. Isso se aplica a componentes, hooks, integração com backend, acessibilidade, estilização e testes do frontend.
 
 ## Backend
 
@@ -218,8 +229,21 @@ npm run build      # typecheck + build de produção em dist/
 
 ```bash
 cd backend
-./gradlew test     # executa os testes
-./gradlew build    # compila, testa e empacota
+./gradlew test                  # executa os testes
+./gradlew :app:integrationTest  # testa o gateway MongoDB com Testcontainers
+./gradlew :app:e2eTest          # executa os testes E2E da API
+./gradlew build                 # compila, testa e empacota
+```
+
+### Testes E2E da interface
+
+Exigem Docker ou um MongoDB exclusivo para os E2E, conforme [`.agents/rules/e2e-tests-frontend.md`](.agents/rules/e2e-tests-frontend.md).
+
+```bash
+cd e2e
+npm install
+npx playwright install chromium
+npm test           # sobe backend e frontend e executa o Playwright
 ```
 
 ## Observações para alterações
@@ -230,4 +254,4 @@ cd backend
 - Antes de concluir alterações no frontend, execute `npm run lint`, `npm run typecheck`, `npm run test` e `npm run build` dentro de `frontend/`.
 - Antes de concluir alterações no backend, execute `./gradlew build` dentro de `backend/`.
 
-<critical>SEMPRE SIGA AS REGRAS DE TESTE EM .agents/rules/tests.md e implemente os testes para o código produzido</critical>
+<critical>SEMPRE SIGA AS REGRAS DE TESTE DO APLICATIVO ALTERADO e implemente os testes para o código produzido: no frontend, .agents/rules/tests-frontend.md, .agents/rules/unit-tests-frontend.md e .agents/rules/e2e-tests-frontend.md; no backend, .agents/rules/unit-tests.md e .agents/rules/e2e-tests.md</critical>
