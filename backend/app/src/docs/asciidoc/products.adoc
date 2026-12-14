@@ -1,3 +1,108 @@
 = Produtos
 
-Um produto é identificado pela sigla, que não muda depois do cadastro. Produtos não são excluídos: um produto desativado sai das listas e da busca, e o seu sistema e as suas integrações passam a ser somente leitura.
+Um produto é identificado pela sigla, que não muda depois do cadastro e aparece como `name` no JSON.
+O `label` é o nome de exibição e pode ser editado.
+A `segmentation` e a `sub_segmentation` guardam chaves do <<dicionario,dicionário>>: uma variação de um termo existente, como `Pagamentos`, é gravada como o termo (`pagamentos`), e um valor sem correspondência é recusado com `unknown-term`.
+
+Produtos não são excluídos, e não existe `DELETE /products/\{name}`.
+O `PATCH` com `active: false` desativa o produto, e `active: true` o reativa.
+Um produto desativado sai da listagem e da busca, a menos que `include_inactive=true` seja informado.
+Continua com o desenho C4 e o link direto, e o seu sistema e as suas integrações passam a ser somente leitura.
+O campo `active` sempre aparece na resposta, inclusive quando vale `false`.
+
+Campos nulos ou vazios são omitidos nas respostas.
+
+== Listar produtos
+
+Devolve os produtos ordenados pela sigla. A lista vazia é `[]`.
+
+include::{snippets}/products/listar/http-request.adoc[]
+include::{snippets}/products/listar/query-parameters.adoc[]
+include::{snippets}/products/listar/response-fields.adoc[]
+include::{snippets}/products/listar/http-response.adoc[]
+
+== Listar produtos, incluindo os desativados
+
+Com `include_inactive=true`, os produtos desativados aparecem com `active: false`.
+
+include::{snippets}/products/listar-com-desativados/http-request.adoc[]
+include::{snippets}/products/listar-com-desativados/query-parameters.adoc[]
+include::{snippets}/products/listar-com-desativados/http-response.adoc[]
+
+== Listar sem nenhum produto
+
+Sem produtos, a resposta é uma lista vazia.
+
+include::{snippets}/products/listar-vazio/http-response.adoc[]
+
+== Criar produto
+
+A criação responde `201` com o cabeçalho `Location` e o produto com os valores controlados já normalizados. O `active` é opcional e vale `true` quando ausente.
+
+include::{snippets}/products/criar/http-request.adoc[]
+include::{snippets}/products/criar/request-fields.adoc[]
+include::{snippets}/products/criar/http-response.adoc[]
+include::{snippets}/products/criar/response-headers.adoc[]
+include::{snippets}/products/criar/response-fields.adoc[]
+
+== Consultar produto
+
+Devolve o produto ativo ou desativado.
+
+include::{snippets}/products/consultar/http-request.adoc[]
+include::{snippets}/products/consultar/path-parameters.adoc[]
+include::{snippets}/products/consultar/response-fields.adoc[]
+include::{snippets}/products/consultar/http-response.adoc[]
+
+== Alterar produto
+
+A alteração segue o JSON Merge Patch (RFC 7396) e aceita `application/merge-patch+json` ou `application/json`, com a mesma semântica.
+Só os atributos enviados mudam: `label`, `segmentation`, `sub_segmentation` e `active`.
+A sigla é o identificador: se vier no corpo, precisa ser igual à do caminho.
+`null` ou texto vazio em um campo obrigatório responde `400 invalid-request`.
+Um corpo que não muda nada responde `200` sem gravar.
+A resposta traz o produto completo.
+
+include::{snippets}/products/alterar-rotulo/http-request.adoc[]
+include::{snippets}/products/alterar-rotulo/request-headers.adoc[]
+include::{snippets}/products/alterar-rotulo/request-fields.adoc[]
+include::{snippets}/products/alterar-rotulo/http-response.adoc[]
+
+== Desativar produto
+
+Enviar `active: false` desativa o produto, e `active: true` o reativa. Não há outra forma de remover um produto.
+
+include::{snippets}/products/desativar/http-request.adoc[]
+include::{snippets}/products/desativar/request-fields.adoc[]
+include::{snippets}/products/desativar/http-response.adoc[]
+
+== Recusas de produtos
+
+As recusas usam `application/problem+json` e o código estável da extensão `code`. Veja <<_erros,Erros>>.
+
+=== Produto inexistente (`product-not-found`)
+
+include::{snippets}/products/consultar-inexistente/http-response.adoc[]
+include::{snippets}/products/consultar-inexistente/response-fields.adoc[]
+
+=== Sigla já cadastrada (`product-name-in-use`)
+
+include::{snippets}/products/criar-sigla-em-uso/http-request.adoc[]
+include::{snippets}/products/criar-sigla-em-uso/http-response.adoc[]
+
+=== Segmentação sem termo no dicionário (`unknown-term`)
+
+A recusa traz o campo, as categorias consultadas e o valor. O termo novo é criado explicitamente em `POST /dictionary/terms`.
+
+include::{snippets}/products/criar-segmentacao-inexistente/http-response.adoc[]
+include::{snippets}/products/criar-segmentacao-inexistente/response-fields.adoc[]
+
+=== Campo obrigatório ausente (`invalid-request`)
+
+include::{snippets}/products/criar-campo-ausente/http-request.adoc[]
+include::{snippets}/products/criar-campo-ausente/http-response.adoc[]
+
+=== Troca da sigla no `PATCH` (`invalid-request`)
+
+include::{snippets}/products/alterar-sigla-divergente/http-request.adoc[]
+include::{snippets}/products/alterar-sigla-divergente/http-response.adoc[]
