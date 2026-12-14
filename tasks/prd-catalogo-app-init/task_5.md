@@ -39,12 +39,12 @@ Desvios: nenhum.
 
 ## Subtarefas
 
-- [ ] 5.1 Criar os DTOs de `entrypoint/model/dictionary`, `entrypoint/model/products` e `entrypoint/model/components`, com `toDomain`/`fromDomain`, `@JsonProperty` e Bean Validation, reutilizando os tipos de extensão criados na tarefa 2.0.
-- [ ] 5.2 Criar `ProductMergePatch` e `ComponentMergePatch`, que implementam as portas `ProductPatch` e `ComponentPatch` sobre o `JsonMergePatch` da tarefa 1.0: serializam o atual com o DTO de resposta, aplicam o corpo, recusam a troca do identificador e convertem o resultado no DTO de requisição validado.
-- [ ] 5.3 Criar `DictionaryController`, `ProductController` e `ComponentController` em `entrypoint/{dictionary,products,components}`.
-- [ ] 5.4 Criar `DictionaryConfiguration`, `ProductConfiguration` e `ComponentConfiguration` em `app/config`, compondo os casos de uso das tarefas 2.0 e 3.0 com os gateways das tarefas 3.0 e 4.0.
-- [ ] 5.5 Escrever os testes de documentação e preencher `dictionary.adoc`, `products.adoc` e `components.adoc` com o texto escrito à mão (nome como identificador, duas formas de stack, normalização do dicionário, edição em uso e recusas) e os `include` dos snippets.
-- [ ] 5.6 Executar `grep -rn "io.swagger" app/src/main domain/src/main` (vazio), `./mvnw -pl app -am verify -Dit.groups=integration -Djacoco.haltOnFailure=false` e `./mvnw verify`, conferindo os snippets em `app/target/generated-snippets` e as seções no HTML de `app/target/generated-docs`.
+- [x] 5.1 Criar os DTOs de `entrypoint/model/dictionary`, `entrypoint/model/products` e `entrypoint/model/components`, com `toDomain`/`fromDomain`, `@JsonProperty` e Bean Validation, reutilizando os tipos de extensão criados na tarefa 2.0.
+- [x] 5.2 Criar `ProductMergePatch` e `ComponentMergePatch`, que implementam as portas `ProductPatch` e `ComponentPatch` sobre o `JsonMergePatch` da tarefa 1.0: serializam o atual com o DTO de resposta, aplicam o corpo, recusam a troca do identificador e convertem o resultado no DTO de requisição validado.
+- [x] 5.3 Criar `DictionaryController`, `ProductController` e `ComponentController` em `entrypoint/{dictionary,products,components}`.
+- [x] 5.4 Criar `DictionaryConfiguration`, `ProductConfiguration` e `ComponentConfiguration` em `app/config`, compondo os casos de uso das tarefas 2.0 e 3.0 com os gateways das tarefas 3.0 e 4.0.
+- [x] 5.5 Escrever os testes de documentação e preencher `dictionary.adoc`, `products.adoc` e `components.adoc` com o texto escrito à mão (nome como identificador, duas formas de stack, normalização do dicionário, edição em uso e recusas) e os `include` dos snippets.
+- [x] 5.6 Executar `grep -rn "io.swagger" app/src/main domain/src/main` (vazio), `./mvnw -pl app -am verify -Dit.groups=integration -Djacoco.haltOnFailure=false` e `./mvnw verify`, conferindo os snippets em `app/target/generated-snippets` e as seções no HTML de `app/target/generated-docs`.
 
 ## Detalhes de implementação
 
@@ -70,14 +70,14 @@ Desvios: nenhum.
 
 ### Testes de unidade
 
-- [ ] TU-24 (parte desta tarefa) — `ComponentRequest`/`Response` e `ProductRequest`/`Response`: `toDomain`/`fromDomain` preservam formas e nulabilidade.
-- [ ] TU-40 (parte desta tarefa) — `ProductMergePatchTest` e `ComponentMergePatchTest`: aplicam o corpo ao recurso atual; `{ "label": ... }` muda só o rótulo; `info.language.version` muda só a versão e preserva `language.name` e `stack`; identificador divergente e `null` em campo obrigatório são recusados.
+- [x] TU-24 (parte desta tarefa) — `ComponentRequest`/`Response` e `ProductRequest`/`Response`: `toDomain`/`fromDomain` preservam formas e nulabilidade.
+- [x] TU-40 (parte desta tarefa) — `ProductMergePatchTest` e `ComponentMergePatchTest`: aplicam o corpo ao recurso atual; `{ "label": ... }` muda só o rótulo; `info.language.version` muda só a versão e preserva `language.name` e `stack`; identificador divergente e `null` em campo obrigatório são recusados.
 
 ### Testes de integração
 
-- [ ] TI-12 — `ProductControllerDocumentationTest`: listar, criar (`201` com `Location`), consultar, alterar só o rótulo (`PATCH`), desativar, `404` e `409`.
-- [ ] TI-13 — `ComponentControllerDocumentationTest`: as duas formas de stack, cada `info`, `PATCH` só da descrição, nome em uso, exclusão em uso, usos e `chosen-version-in-use`.
-- [ ] TI-16 — `DictionaryControllerDocumentationTest`: sugestões (prefixo, exato, vazio), listar, criar (`201`, `200` variação, `409`).
+- [x] TI-12 — `ProductControllerDocumentationTest`: listar, criar (`201` com `Location`), consultar, alterar só o rótulo (`PATCH`), desativar, `404` e `409`.
+- [x] TI-13 — `ComponentControllerDocumentationTest`: as duas formas de stack, cada `info`, `PATCH` só da descrição, nome em uso, exclusão em uso, usos e `chosen-version-in-use`.
+- [x] TI-16 — `DictionaryControllerDocumentationTest`: sugestões (prefixo, exato, vazio), listar, criar (`201`, `200` variação, `409`).
 
 ## Arquivos relevantes
 

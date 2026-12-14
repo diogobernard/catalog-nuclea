@@ -1,3 +1,179 @@
 = Componentes
 
-Um componente é uma aplicação, um banco de dados, um elemento de mensageria ou um elemento externo. O nome do componente é o seu identificador. Cada item da stack tem uma versão fixa ou uma lista de versões disponíveis, escolhida em cada produto.
+Um componente é uma aplicação (`application`), um banco de dados (`database`), um elemento de mensageria (`messaging`) ou um elemento externo (`external`).
+O nome do componente é o seu identificador: aparece como `name` no JSON, não muda, e usa letras minúsculas, números, ponto, hífen e sublinhado, começando por letra ou número.
+Para mudar um nome, cria-se um componente novo e refazem-se as associações.
+
+O `type` traz a categoria, e `info.kind`, o subtipo: `relational` ou `non-relational` em banco, `queue` ou `topic` em mensageria e `person` ou `system` em elemento externo.
+Aplicações têm `info.language` (`name` e `version`) e, opcionalmente, a `info.stack`.
+Bancos e mensageria têm `info.technology`, `info.kind` e `info.version`.
+Versões são texto e comparadas por igualdade: `"8"` e `"8.0"` são versões diferentes.
+
+== As duas formas de item da stack
+
+Cada item de `info.stack` tem `name` e **uma** destas formas:
+
+* `version`: a versão é fixa e igual em todos os produtos, como o `jboss` 8.
+* `available_versions`: a versão varia por produto e é escolhida no sistema de cada produto, como o `atlante`, com as versões 1, 2 e 3.
+
+O nome da tecnologia nunca carrega a versão. Um item com as duas formas, ou com nenhuma, é recusado com `400 invalid-request`.
+
+== Normalização dos valores controlados
+
+Linguagem, tecnologia e itens da stack vêm do <<dicionario,dicionário>>.
+Uma variação de um termo existente, como `postgres DB` ou `POSTGRES`, é gravada como o termo (`postgres`) e a resposta já traz o valor normalizado.
+Um valor sem correspondência é recusado com `422 unknown-term`.
+
+Campos nulos ou vazios são omitidos nas respostas.
+
+== Criar aplicação
+
+Uma aplicação com uma tecnologia de versão fixa (`jboss`) e outra com versões disponíveis (`atlante`). A resposta é `201` com o cabeçalho `Location`.
+
+include::{snippets}/components/criar-aplicacao/http-request.adoc[]
+include::{snippets}/components/criar-aplicacao/request-fields.adoc[]
+include::{snippets}/components/criar-aplicacao/http-response.adoc[]
+include::{snippets}/components/criar-aplicacao/response-headers.adoc[]
+include::{snippets}/components/criar-aplicacao/response-fields.adoc[]
+
+== Criar banco de dados
+
+A tecnologia `postgres DB` é normalizada para `postgres`.
+
+include::{snippets}/components/criar-banco/http-request.adoc[]
+include::{snippets}/components/criar-banco/request-fields.adoc[]
+include::{snippets}/components/criar-banco/http-response.adoc[]
+include::{snippets}/components/criar-banco/response-fields.adoc[]
+
+== Criar mensageria
+
+Mensageria usa os mesmos campos de `info` do banco, com o subtipo `queue` ou `topic`.
+
+include::{snippets}/components/criar-mensageria/http-request.adoc[]
+include::{snippets}/components/criar-mensageria/http-response.adoc[]
+
+== Criar elemento externo
+
+O elemento externo só tem o subtipo em `info.kind`.
+
+include::{snippets}/components/criar-externo/http-request.adoc[]
+include::{snippets}/components/criar-externo/request-fields.adoc[]
+include::{snippets}/components/criar-externo/http-response.adoc[]
+
+== Listar componentes
+
+Devolve os componentes ordenados pelo nome, com o filtro opcional por `type`. A lista vazia é `[]`.
+
+include::{snippets}/components/listar/http-request.adoc[]
+include::{snippets}/components/listar/query-parameters.adoc[]
+include::{snippets}/components/listar/response-fields.adoc[]
+include::{snippets}/components/listar/http-response.adoc[]
+
+== Consultar componente
+
+O identificador do caminho é o nome do componente.
+
+include::{snippets}/components/consultar/http-request.adoc[]
+include::{snippets}/components/consultar/path-parameters.adoc[]
+include::{snippets}/components/consultar/response-fields.adoc[]
+include::{snippets}/components/consultar/http-response.adoc[]
+
+== Alterar componente
+
+A alteração segue o JSON Merge Patch (RFC 7396) e aceita `application/merge-patch+json` ou `application/json`.
+Só os atributos enviados mudam: `description`, `type` e `info`.
+O nome é imutável e, se vier no corpo, precisa ser igual ao do caminho.
+`info` e `info.language` são mesclados campo a campo: `{ "info": { "language": { "version": "11" } } }` muda só a versão da linguagem e preserva o nome e a stack.
+Trocar o `type` exige que o `info` resultante seja válido para o novo tipo, removendo com `null` os campos do tipo anterior.
+Um `info` misturado é recusado com `400 invalid-request`.
+
+A resposta traz o componente completo e normalizado.
+
+=== Só a descrição
+
+include::{snippets}/components/alterar-descricao/http-request.adoc[]
+include::{snippets}/components/alterar-descricao/request-headers.adoc[]
+include::{snippets}/components/alterar-descricao/request-fields.adoc[]
+include::{snippets}/components/alterar-descricao/http-response.adoc[]
+
+=== A stack
+
+A stack é uma lista: quando muda, vai completa, inclusive os itens que não mudaram, e cada item vai com todas as suas versões disponíveis.
+O backend compara com a stack gravada:
+
+* uma tecnologia a mais com `available_versions` é aceita, e cada produto que usa o componente passa a ter uma escolha pendente, exigida no próximo `PATCH` do sistema;
+* uma versão a mais em `available_versions` é aceita, sem efeito nos produtos;
+* uma versão a menos que algum produto escolheu é recusada com `409 chosen-version-in-use`, listando os produtos;
+* uma tecnologia a menos, ou convertida em versão fixa, é aceita, e as escolhas dos produtos ficam obsoletas e são descartadas no próximo `PATCH` do sistema;
+* uma versão fixa alterada é aceita e reflete em todos os produtos que usam o componente.
+
+include::{snippets}/components/alterar-stack/http-request.adoc[]
+include::{snippets}/components/alterar-stack/request-fields.adoc[]
+include::{snippets}/components/alterar-stack/http-response.adoc[]
+
+== Excluir componente
+
+Só um componente fora de sistemas e de integrações é excluído; a resposta é `204`.
+
+include::{snippets}/components/excluir/http-request.adoc[]
+include::{snippets}/components/excluir/path-parameters.adoc[]
+include::{snippets}/components/excluir/http-response.adoc[]
+
+== Consultar os usos de um componente
+
+Lista os produtos cujo sistema contém o componente e as integrações em que ele é origem ou destino. Produtos desativados também aparecem.
+
+include::{snippets}/components/consultar-usos/http-request.adoc[]
+include::{snippets}/components/consultar-usos/path-parameters.adoc[]
+include::{snippets}/components/consultar-usos/response-fields.adoc[]
+include::{snippets}/components/consultar-usos/http-response.adoc[]
+
+== Consultar um componente sem uso
+
+Sem usos, a resposta traz só o `component`: `products` e `integrations` são omitidos.
+
+include::{snippets}/components/consultar-usos-vazio/http-response.adoc[]
+
+== Recusas de componentes
+
+As recusas usam `application/problem+json` e o código estável da extensão `code`. Veja <<_erros,Erros>>.
+
+=== Componente inexistente (`component-not-found`)
+
+include::{snippets}/components/consultar-inexistente/http-response.adoc[]
+include::{snippets}/components/consultar-inexistente/response-fields.adoc[]
+
+=== Nome já em uso (`component-name-in-use`)
+
+include::{snippets}/components/criar-nome-em-uso/http-request.adoc[]
+include::{snippets}/components/criar-nome-em-uso/http-response.adoc[]
+
+=== Item de stack inválido (`invalid-request`)
+
+include::{snippets}/components/criar-stack-invalida/http-request.adoc[]
+include::{snippets}/components/criar-stack-invalida/http-response.adoc[]
+
+=== Alteração com `info` misturado (`invalid-request`)
+
+include::{snippets}/components/alterar-info-misturado/http-request.adoc[]
+include::{snippets}/components/alterar-info-misturado/http-response.adoc[]
+
+=== Exclusão de componente em uso (`component-in-use`)
+
+A recusa informa em `usages` os produtos e as integrações que usam o componente. Para excluí-lo, exclua as integrações e retire-o dos sistemas antes.
+
+include::{snippets}/components/excluir-em-uso/http-request.adoc[]
+include::{snippets}/components/excluir-em-uso/http-response.adoc[]
+include::{snippets}/components/excluir-em-uso/response-fields.adoc[]
+
+=== Exclusão de componente inexistente (`component-not-found`)
+
+include::{snippets}/components/excluir-inexistente/http-response.adoc[]
+
+=== Versão escolhida em uso (`chosen-version-in-use`)
+
+A edição não remove uma versão disponível que algum produto escolheu. A recusa lista os produtos; altere a escolha neles antes de remover a versão.
+
+include::{snippets}/components/alterar-versao-escolhida-em-uso/http-request.adoc[]
+include::{snippets}/components/alterar-versao-escolhida-em-uso/http-response.adoc[]
+include::{snippets}/components/alterar-versao-escolhida-em-uso/response-fields.adoc[]

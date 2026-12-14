@@ -1,3 +1,106 @@
+[[dicionario]]
 = Dicionário
 
-O dicionário guarda os valores controlados: linguagens, frameworks, tecnologias, segmentações, subsegmentações e protocolos. Uma variação de um termo existente é gravada como esse termo e passa a ser um dos seus sinônimos.
+O dicionário guarda os valores controlados: linguagens (`language`), frameworks (`framework`), tecnologias (`technology`), segmentações (`segmentation`), subsegmentações (`sub-segmentation`) e protocolos (`protocol`).
+Cada termo tem uma `key` no formato `^[a-z0-9-]+$` e um `label` de exibição.
+Tecnologia e versão ficam sempre em campos separados: o termo nunca carrega a versão.
+As categorias `framework` e `technology` compartilham o espaço de chaves, e a mesma chave não existe nas duas.
+
+== Normalização
+
+A normalização é automática: uma variação de um termo existente é gravada como esse termo.
+`postgresDB`, `postgres DB` e `POSTGRES` viram `postgres`, e a variação nunca vira um termo novo.
+A comparação ignora maiúsculas, espaços, hífens, pontos e os sufixos comuns `db` e `database`, e também considera os sinônimos.
+Cada variação reconhecida entra nos `synonyms` do termo.
+Números que fazem parte do nome são preservados (`DB2` vira `db2`), e não há similaridade de texto: `postgis` não corresponde a `postgres`.
+
+Sem correspondência, a gravação do valor em um produto, componente ou integração é recusada com `422 unknown-term`, e o termo novo é criado explicitamente por qualquer usuário em `POST /dictionary/terms`.
+A API nunca expõe as formas de comparação (`match_keys`).
+
+== Sugestões do autocompletar
+
+Devolve termos cuja forma de comparação começa com o texto digitado. A correspondência exata vem primeiro, e as demais seguem em ordem alfabética da chave. O parâmetro `category` é repetível: o item de stack consulta `framework` e `technology`.
+
+include::{snippets}/dictionary/sugerir-por-prefixo/http-request.adoc[]
+include::{snippets}/dictionary/sugerir-por-prefixo/query-parameters.adoc[]
+include::{snippets}/dictionary/sugerir-por-prefixo/response-fields.adoc[]
+include::{snippets}/dictionary/sugerir-por-prefixo/http-response.adoc[]
+
+== Sugestão exata de uma variação
+
+Quando o texto digitado é uma variação de um termo, ele vem com `exact: true`, e a tela mostra o termo final (`será gravado como postgres`).
+
+include::{snippets}/dictionary/sugerir-variacao-exata/http-request.adoc[]
+include::{snippets}/dictionary/sugerir-variacao-exata/query-parameters.adoc[]
+include::{snippets}/dictionary/sugerir-variacao-exata/http-response.adoc[]
+
+== Sem correspondência
+
+Sem nenhuma sugestão, a resposta é `[]`, e a tela oferece salvar o texto como termo novo.
+
+include::{snippets}/dictionary/sugerir-sem-correspondencia/http-request.adoc[]
+include::{snippets}/dictionary/sugerir-sem-correspondencia/http-response.adoc[]
+
+== Listar termos de uma categoria
+
+Devolve os termos da categoria, ordenados pela `key`. Os `synonyms` aparecem só nos termos que já têm variações.
+
+include::{snippets}/dictionary/listar/http-request.adoc[]
+include::{snippets}/dictionary/listar/query-parameters.adoc[]
+include::{snippets}/dictionary/listar/response-fields.adoc[]
+include::{snippets}/dictionary/listar/http-response.adoc[]
+
+== Criar termo
+
+Um termo novo responde `201` com o cabeçalho `Location`. A `key` é opcional e, quando ausente, é derivada do rótulo: `Spring Boot` vira `spring-boot`.
+
+include::{snippets}/dictionary/criar/http-request.adoc[]
+include::{snippets}/dictionary/criar/request-fields.adoc[]
+include::{snippets}/dictionary/criar/http-response.adoc[]
+include::{snippets}/dictionary/criar/response-headers.adoc[]
+include::{snippets}/dictionary/criar/response-fields.adoc[]
+
+== Criar termo que é variação de um existente
+
+Quando o rótulo é uma variação de um termo da categoria, nenhum termo novo é criado: a resposta é `200` com o termo existente, sem `Location`, e a variação passa a ser um sinônimo.
+
+include::{snippets}/dictionary/criar-variacao/http-request.adoc[]
+include::{snippets}/dictionary/criar-variacao/http-response.adoc[]
+
+== Consultar termo
+
+O identificador tem o formato `categoria:chave`.
+
+include::{snippets}/dictionary/consultar/http-request.adoc[]
+include::{snippets}/dictionary/consultar/path-parameters.adoc[]
+include::{snippets}/dictionary/consultar/response-fields.adoc[]
+include::{snippets}/dictionary/consultar/http-response.adoc[]
+
+== Recusas do dicionário
+
+=== Chave já usada (`term-key-in-use`)
+
+A chave informada ou derivada já é usada por outro termo da categoria, ou da categoria-par (`framework` e `technology`). A recusa traz o `existing_id`.
+
+include::{snippets}/dictionary/criar-chave-em-uso/http-request.adoc[]
+include::{snippets}/dictionary/criar-chave-em-uso/http-response.adoc[]
+include::{snippets}/dictionary/criar-chave-em-uso/response-fields.adoc[]
+
+=== Rótulo sem chave derivável (`invalid-request`)
+
+include::{snippets}/dictionary/criar-sem-chave/http-request.adoc[]
+include::{snippets}/dictionary/criar-sem-chave/http-response.adoc[]
+
+=== Sugestão sem categoria (`invalid-request`)
+
+include::{snippets}/dictionary/sugerir-sem-categoria/http-request.adoc[]
+include::{snippets}/dictionary/sugerir-sem-categoria/http-response.adoc[]
+
+=== Categoria inválida (`invalid-request`)
+
+include::{snippets}/dictionary/listar-categoria-invalida/http-request.adoc[]
+include::{snippets}/dictionary/listar-categoria-invalida/http-response.adoc[]
+
+=== Termo inexistente (`term-not-found`)
+
+include::{snippets}/dictionary/consultar-inexistente/http-response.adoc[]
