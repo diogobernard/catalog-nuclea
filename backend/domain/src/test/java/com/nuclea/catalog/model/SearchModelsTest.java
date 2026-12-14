@@ -4,7 +4,9 @@ import static com.nuclea.catalog.support.Fixtures.APPLICATION;
 import static com.nuclea.catalog.support.Fixtures.anApplication;
 import static com.nuclea.catalog.support.Fixtures.chosen;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.nuclea.catalog.model.search.SearchCandidate;
 import com.nuclea.catalog.model.search.SearchFilters;
@@ -26,5 +28,18 @@ class SearchModelsTest {
 
         assertNull(orphan.systemItem());
         assertEquals("pcr", used.product());
+    }
+
+    @Test
+    void filtros_informam_se_tem_tecnologia_e_versao_e_trocam_a_tecnologia_resolvida() {
+        var filters = new SearchFilters(null, null, "Atlante", "1", false);
+        var blank = new SearchFilters(null, null, " ", " ", false);
+
+        assertTrue(filters.hasTechnology());
+        assertTrue(filters.hasVersion());
+        assertFalse(blank.hasTechnology());
+        assertFalse(blank.hasVersion());
+        assertEquals("atlante", filters.withTechnology("atlante").technology());
+        assertEquals("1", filters.withTechnology("atlante").version());
     }
 }

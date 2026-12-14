@@ -39,15 +39,15 @@ Desvios: nenhum.
 
 ## Subtarefas
 
-- [ ] 4.1 Criar os casos de uso de sistema em `usecase/system`: `CreateSystem`, `UpdateSystem` (com a porta `SystemPatch`), `FindSystem` e o retorno `SystemView` (sistema com as `PendingChoice`).
-- [ ] 4.2 Criar os casos de uso de integração em `usecase/integration`: `CreateIntegration`, `UpdateIntegration` (com a porta `IntegrationPatch`), `DeleteIntegration`, `FindIntegration` e `ListIntegrations`.
-- [ ] 4.3 Criar `model/graph` (`ProductGraph`, `GraphNode`, `GraphEdge`, `TechnologyVersion`, `VersionSource` e `ProductGraphAssembler`) e o caso de uso `FindProductGraph`.
-- [ ] 4.4 Criar `SearchResult`, `SearchResultItem` e `SearchResultAssembler` em `model/search` e o caso de uso `SearchCatalog`, que resolve a tecnologia no dicionário antes de consultar os candidatos.
-- [ ] 4.5 Criar `SystemDocument` e `MongoSystemGateway`: `insert` com o índice único traduzido para `SystemAlreadyExistsException`, `update` com `$set` de `components` só quando a lista muda (sem reescrever `product`), `findByProduct` e `findByComponent`.
-- [ ] 4.6 Criar `IntegrationDocument` e `MongoIntegrationGateway`: `exists`, `insert` e `update` com o índice único traduzido para `DuplicateIntegrationException`, `findById`, `findByProduct`, `findByProductAndComponent` e `delete`.
-- [ ] 4.7 Criar `MongoComponentUsagesGateway`, que consulta `systems` e `integrations` pelo nome do componente.
-- [ ] 4.8 Criar `MongoSearchCatalogGateway`, com agregação indexada e `$elemMatch` em `systems` e `components`, devolvendo `SearchCandidate` por tipos de leitura próprios. Os testes inserem os documentos de `components` no formato do `AGENTS.md`, sem depender do `ComponentDocument` da tarefa 3.0.
-- [ ] 4.9 Escrever os testes da tarefa e executar `./mvnw verify`, registrando a cobertura por módulo.
+- [x] 4.1 Criar os casos de uso de sistema em `usecase/system`: `CreateSystem`, `UpdateSystem` (com a porta `SystemPatch`), `FindSystem` e o retorno `SystemView` (sistema com as `PendingChoice`).
+- [x] 4.2 Criar os casos de uso de integração em `usecase/integration`: `CreateIntegration`, `UpdateIntegration` (com a porta `IntegrationPatch`), `DeleteIntegration`, `FindIntegration` e `ListIntegrations`.
+- [x] 4.3 Criar `model/graph` (`ProductGraph`, `GraphNode`, `GraphEdge`, `TechnologyVersion`, `VersionSource` e `ProductGraphAssembler`) e o caso de uso `FindProductGraph`.
+- [x] 4.4 Criar `SearchResult`, `SearchResultItem` e `SearchResultAssembler` em `model/search` e o caso de uso `SearchCatalog`, que resolve a tecnologia no dicionário antes de consultar os candidatos.
+- [x] 4.5 Criar `SystemDocument` e `MongoSystemGateway`: `insert` com o índice único traduzido para `SystemAlreadyExistsException`, `update` com `$set` de `components` só quando a lista muda (sem reescrever `product`), `findByProduct` e `findByComponent`.
+- [x] 4.6 Criar `IntegrationDocument` e `MongoIntegrationGateway`: `exists`, `insert` e `update` com o índice único traduzido para `DuplicateIntegrationException`, `findById`, `findByProduct`, `findByProductAndComponent` e `delete`.
+- [x] 4.7 Criar `MongoComponentUsagesGateway`, que consulta `systems` e `integrations` pelo nome do componente.
+- [x] 4.8 Criar `MongoSearchCatalogGateway`, com agregação indexada e `$elemMatch` em `systems` e `components`, devolvendo `SearchCandidate` por tipos de leitura próprios. Os testes inserem os documentos de `components` no formato do `AGENTS.md`, sem depender do `ComponentDocument` da tarefa 3.0.
+- [x] 4.9 Escrever os testes da tarefa e executar `./mvnw verify`, registrando a cobertura por módulo.
 
 ## Detalhes de implementação
 
@@ -77,24 +77,24 @@ Desvios: nenhum.
 
 ### Testes de unidade
 
-- [ ] TU-11 — `CreateSystemUseCaseTest`: recusa segundo sistema, produto inexistente e produto desativado.
-- [ ] TU-12 — `UpdateSystemUseCaseTest`: compara a lista recebida com a gravada; componente a mais inexistente ou sem a escolha recusado; componente a menos com integrações recusado; versão alterada de um componente preserva as escolhas dele e os demais componentes; pendência exigida; escolhas obsoletas descartadas; lista igual à gravada não grava; produto desativado.
-- [ ] TU-14 — `CreateIntegrationUseCaseTest`: recusa destino fora do sistema, integração repetida e produto desativado; propaga falha do gateway sem gravar.
-- [ ] TU-21 — `ProductGraphAssemblerTest`: nós com `type`, `kind` e tecnologias com `source`; arestas com `description`, `mode` e `protocol`; pendência com versão nula; produto sem sistema.
-- [ ] TU-22 — `SearchResultAssemblerTest`: atlante 1 só nos produtos com 1; jboss fixo com `source=component`; filtros combinados; componente sem produto; produto desativado excluído por padrão.
-- [ ] TU-23 — `SearchCatalogUseCaseTest`: `version` sem `technology` recusado; tecnologia sem termo devolve vazio sem consultar candidatos.
-- [ ] TU-38 — `UpdateIntegrationUseCaseTest`: altera só a `description`; `permission: null` em integração com banco recusada; troca do destino para fora do sistema recusada; repetição ignora a própria integração; produto desativado.
-- [ ] TU-25 (parte desta tarefa) — `SystemDocument`: conversões e item de sistema sem `stack`, sem campos nulos ou listas vazias no documento.
-- [ ] TU-41 (parte desta tarefa) — `changes(anterior, alterado)` de `SystemDocument` e `IntegrationDocument`: só os caminhos alterados entram no `Update`.
+- [x] TU-11 — `CreateSystemUseCaseTest`: recusa segundo sistema, produto inexistente e produto desativado.
+- [x] TU-12 — `UpdateSystemUseCaseTest`: compara a lista recebida com a gravada; componente a mais inexistente ou sem a escolha recusado; componente a menos com integrações recusado; versão alterada de um componente preserva as escolhas dele e os demais componentes; pendência exigida; escolhas obsoletas descartadas; lista igual à gravada não grava; produto desativado.
+- [x] TU-14 — `CreateIntegrationUseCaseTest`: recusa destino fora do sistema, integração repetida e produto desativado; propaga falha do gateway sem gravar.
+- [x] TU-21 — `ProductGraphAssemblerTest`: nós com `type`, `kind` e tecnologias com `source`; arestas com `description`, `mode` e `protocol`; pendência com versão nula; produto sem sistema.
+- [x] TU-22 — `SearchResultAssemblerTest`: atlante 1 só nos produtos com 1; jboss fixo com `source=component`; filtros combinados; componente sem produto; produto desativado excluído por padrão.
+- [x] TU-23 — `SearchCatalogUseCaseTest`: `version` sem `technology` recusado; tecnologia sem termo devolve vazio sem consultar candidatos.
+- [x] TU-38 — `UpdateIntegrationUseCaseTest`: altera só a `description`; `permission: null` em integração com banco recusada; troca do destino para fora do sistema recusada; repetição ignora a própria integração; produto desativado.
+- [x] TU-25 (parte desta tarefa) — `SystemDocument`: conversões e item de sistema sem `stack`, sem campos nulos ou listas vazias no documento.
+- [x] TU-41 (parte desta tarefa) — `changes(anterior, alterado)` de `SystemDocument` e `IntegrationDocument`: só os caminhos alterados entram no `Update`.
 
 ### Testes de integração
 
-- [ ] TI-03 — `MongoComponentUsagesGatewayIT`: encontra sistemas e integrações (origem e destino) que usam o componente.
-- [ ] TI-04 — `MongoSystemGatewayIT`: duas inserções concorrentes para o mesmo produto, uma gravada e outra recusada; item sem `stack` gravado sem o campo.
-- [ ] TI-05 — `MongoSystemGatewayIT`: o mesmo componente em dois produtos com versões de atlante diferentes.
-- [ ] TI-06 — `MongoIntegrationGatewayIT`: duas inserções concorrentes da mesma integração; `findByProductAndComponent`; `update` só da `description` preserva o restante; trocar o destino para uma ligação existente.
-- [ ] TI-08 — `MongoSearchCatalogGatewayIT`: `$elemMatch` não casa nome de um item com versão de outro; candidatos de atlante 1 e de jboss; componente sem sistema.
-- [ ] TI-26 — `MongoSystemGatewayIT`: `update` com a lista de componentes alterada; `update` com lista igual.
+- [x] TI-03 — `MongoComponentUsagesGatewayIT`: encontra sistemas e integrações (origem e destino) que usam o componente.
+- [x] TI-04 — `MongoSystemGatewayIT`: duas inserções concorrentes para o mesmo produto, uma gravada e outra recusada; item sem `stack` gravado sem o campo.
+- [x] TI-05 — `MongoSystemGatewayIT`: o mesmo componente em dois produtos com versões de atlante diferentes.
+- [x] TI-06 — `MongoIntegrationGatewayIT`: duas inserções concorrentes da mesma integração; `findByProductAndComponent`; `update` só da `description` preserva o restante; trocar o destino para uma ligação existente.
+- [x] TI-08 — `MongoSearchCatalogGatewayIT`: `$elemMatch` não casa nome de um item com versão de outro; candidatos de atlante 1 e de jboss; componente sem sistema.
+- [x] TI-26 — `MongoSystemGatewayIT`: `update` com a lista de componentes alterada; `update` com lista igual.
 
 ## Arquivos relevantes
 

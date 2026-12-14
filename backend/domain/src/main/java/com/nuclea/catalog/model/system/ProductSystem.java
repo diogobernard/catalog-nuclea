@@ -35,6 +35,14 @@ public record ProductSystem(String product, List<SystemComponent> components) {
         SystemConsistency.require(this, found);
     }
 
+    public void requireStructureWith(List<CatalogComponent> found) {
+        SystemConsistency.requireStructure(this, found);
+    }
+
+    public void requireChoicesWith(List<CatalogComponent> found) {
+        SystemConsistency.requireChoices(this, found);
+    }
+
     public List<PendingChoice> pendingChoices(List<CatalogComponent> found) {
         return SystemChoices.pending(this, found);
     }
