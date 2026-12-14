@@ -1,0 +1,3 @@
+= Sistemas
+
+O sistema é o conjunto de componentes de um produto, e cada produto tem um só. Quando um componente tem versões disponíveis, o sistema guarda a versão escolhida pelo produto.

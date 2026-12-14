@@ -80,8 +80,12 @@ datasets/*/*
 !/infra/aws/observabilidade/newrelic-infra.yml.example
 !/infra/aws/observabilidade/newrelic.yml.example
 
-### Frontend ###
+# Catálogo de aplicações
+target/
 node_modules/
-frontend/dist/
-frontend/coverage/
+dist/
+coverage/
+test-results/
+playwright-report/
+e2e/.env
 *.tsbuildinfo

@@ -4,7 +4,7 @@ Fonte: [PRD](prd.md) (RF1 a RF33, CA-01 a CA-23) e [TechSpec](techspec.md) (TU-0
 
 ## Tarefas
 
-- [ ] 1.0 Fundação do backend: build Maven, infraestrutura do `app` e suporte aos testes
+- [x] 1.0 Fundação do backend: build Maven, infraestrutura do `app` e suporte aos testes
 
 - [ ] 2.0 Núcleo do domínio: modelos, regras, exceções, portas de saída e tradução de erros
 

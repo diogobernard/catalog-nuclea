@@ -1,0 +1,11 @@
+services:
+  mongo:
+    image: mongo:8.0.40
+    ports:
+      - "27017:27017"
+    volumes:
+      - catalog-mongo-data:/data/db
+
+volumes:
+  catalog-mongo-data:
+    name: catalog-mongo-data

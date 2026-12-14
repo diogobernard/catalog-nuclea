@@ -1,0 +1,3 @@
+= Dicionário
+
+O dicionário guarda os valores controlados: linguagens, frameworks, tecnologias, segmentações, subsegmentações e protocolos. Uma variação de um termo existente é gravada como esse termo e passa a ser um dos seus sinônimos.

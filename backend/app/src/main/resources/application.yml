@@ -1,0 +1,21 @@
+spring:
+  application:
+    name: catalog
+  mongodb:
+    uri: ${SPRING_DATA_MONGODB_URI:mongodb://localhost:27017/catalog}
+  jackson:
+    default-property-inclusion: non_empty
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+logging:
+  pattern:
+    dateformat: "yyyy-MM-dd'T'HH:mm:ss.SSSXXX"
+  level:
+    root: INFO
+    org.mongodb.driver: INFO
+    org.springframework.data.mongodb.core.MongoTemplate: INFO
