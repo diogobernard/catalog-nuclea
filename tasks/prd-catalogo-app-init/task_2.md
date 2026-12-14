@@ -41,17 +41,17 @@ Desvio justificado: as exceções lançadas só pelos casos de uso e pelos gatew
 
 ## Subtarefas
 
-- [ ] 2.1 Criar `model/product`: `Product`, com validação da sigla e a regra de produto ativo (`ProductInactiveException`).
-- [ ] 2.2 Criar `model/component`: `CatalogComponent`, `ComponentType`, `ComponentKind`, `ComponentInfo` (`ApplicationInfo`, `ResourceInfo` e `ExternalInfo`), `Language`, `StackItem` (`FixedVersion` e `AvailableVersions` com `requireAvailable`) e `ComponentUsages`, com `controlledValues()`, `withResolvedValues(...)`, `stackChanges(...)` e `removedChosenVersions(...)`.
-- [ ] 2.3 Criar `model/system`: `ProductSystem`, `SystemComponent`, `ChosenVersion` e `PendingChoice`, com `requireConsistentWith(...)` (regras 1 a 3, incluindo componente repetido), `removedComponents(...)`, `withoutObsoleteChoices(...)`, `pendingChoices(...)` e `requireContains(...)` (regra 4).
-- [ ] 2.4 Criar `model/integration`: `Integration`, `IntegrationMode`, `Permission` e `IntegrationKey`, com `requirePermissionFor(...)` e a recusa de origem igual ao destino.
-- [ ] 2.5 Criar `model/dictionary`: `DictionaryTerm`, `DictionaryCategory`, `TermNormalizer` (formas de comparação e `matchKeys`), a correspondência por `match_keys` e sinônimos (`TermMatcher`), `DictionaryKey` (derivação e formato) e `ControlledValue`.
-- [ ] 2.6 Criar `usecase/validations/ControlledValueResolver` e o resultado `Resolution`, consultando `framework` e `technology` juntas no item de stack.
-- [ ] 2.7 Criar em `model/search` os tipos da porta de busca (`SearchFilters` e `SearchCandidate`), sem regras: a recusa de `version` sem `technology` fica no caso de uso da tarefa 4.0.
-- [ ] 2.8 Criar todas as exceções de `domain/exception` correspondentes aos códigos `404`, `409` e `422` da tabela de `ProblemDetail`, cada uma com o `detail` em português (o que impediu a ação e como resolver) e os dados das extensões.
-- [ ] 2.9 Criar todas as portas de saída de `domain/gateway` listadas em *Principais interfaces*, cada uma em arquivo próprio e com os tipos do domínio.
-- [ ] 2.10 Criar `ApiExceptionHandler` e `ProblemDetails` em `app/entrypoint/handlers`, cobrindo todos os códigos: `400 invalid-request` (JSON malformado, Bean Validation e `IllegalArgumentException` de invariante, com `errors[]`), as recusas do domínio, `503 database-unavailable` (exceção de falha da tarefa 1.0) e `erro_inesperado`. Dividir em classes coesas se passar de 150 linhas. Os tipos de resposta usados nas extensões (`usages`, `pending`, `integrations[]`) ficam em `entrypoint/model` e serão reutilizados pelas tarefas 5.0 e 6.0.
-- [ ] 2.11 Escrever os testes da tarefa e executar `./mvnw verify`, registrando a cobertura por módulo.
+- [x] 2.1 Criar `model/product`: `Product`, com validação da sigla e a regra de produto ativo (`ProductInactiveException`).
+- [x] 2.2 Criar `model/component`: `CatalogComponent`, `ComponentType`, `ComponentKind`, `ComponentInfo` (`ApplicationInfo`, `ResourceInfo` e `ExternalInfo`), `Language`, `StackItem` (`FixedVersion` e `AvailableVersions` com `requireAvailable`) e `ComponentUsages`, com `controlledValues()`, `withResolvedValues(...)`, `stackChanges(...)` e `removedChosenVersions(...)`.
+- [x] 2.3 Criar `model/system`: `ProductSystem`, `SystemComponent`, `ChosenVersion` e `PendingChoice`, com `requireConsistentWith(...)` (regras 1 a 3, incluindo componente repetido), `removedComponents(...)`, `withoutObsoleteChoices(...)`, `pendingChoices(...)` e `requireContains(...)` (regra 4).
+- [x] 2.4 Criar `model/integration`: `Integration`, `IntegrationMode`, `Permission` e `IntegrationKey`, com `requirePermissionFor(...)` e a recusa de origem igual ao destino.
+- [x] 2.5 Criar `model/dictionary`: `DictionaryTerm`, `DictionaryCategory`, `TermNormalizer` (formas de comparação e `matchKeys`), a correspondência por `match_keys` e sinônimos (`TermMatcher`), `DictionaryKey` (derivação e formato) e `ControlledValue`.
+- [x] 2.6 Criar `usecase/validations/ControlledValueResolver` e o resultado `Resolution`, consultando `framework` e `technology` juntas no item de stack.
+- [x] 2.7 Criar em `model/search` os tipos da porta de busca (`SearchFilters` e `SearchCandidate`), sem regras: a recusa de `version` sem `technology` fica no caso de uso da tarefa 4.0.
+- [x] 2.8 Criar todas as exceções de `domain/exception` correspondentes aos códigos `404`, `409` e `422` da tabela de `ProblemDetail`, cada uma com o `detail` em português (o que impediu a ação e como resolver) e os dados das extensões.
+- [x] 2.9 Criar todas as portas de saída de `domain/gateway` listadas em *Principais interfaces*, cada uma em arquivo próprio e com os tipos do domínio.
+- [x] 2.10 Criar `ApiExceptionHandler` e `ProblemDetails` em `app/entrypoint/handlers`, cobrindo todos os códigos: `400 invalid-request` (JSON malformado, Bean Validation e `IllegalArgumentException` de invariante, com `errors[]`), as recusas do domínio, `503 database-unavailable` (exceção de falha da tarefa 1.0) e `erro_inesperado`. Dividir em classes coesas se passar de 150 linhas. Os tipos de resposta usados nas extensões (`usages`, `pending`, `integrations[]`) ficam em `entrypoint/model` e serão reutilizados pelas tarefas 5.0 e 6.0.
+- [x] 2.11 Escrever os testes da tarefa e executar `./mvnw verify`, registrando a cobertura por módulo.
 
 ## Detalhes de implementação
 
@@ -85,18 +85,18 @@ Desvio justificado: as exceções lançadas só pelos casos de uso e pelos gatew
 
 ### Testes de unidade
 
-- [ ] TU-01 — `ProductTest`: aceita sigla `pcr` e recusa sigla com maiúscula, espaço ou vazia.
-- [ ] TU-04 — `AvailableVersionsTest`: aceita versão disponível e recusa a 4 com a mensagem das disponíveis.
-- [ ] TU-05 — `CatalogComponentTest`: aplicação com item fixo e item com `available_versions`; recusa item com as duas formas ou nenhuma, lista vazia ou repetida, e `kind` incompatível com `type`.
-- [ ] TU-09 — `ProductSystemTest`: regras 1 a 3 (componente inexistente, repetido, versão fora, escolha ausente) na ordem definida.
-- [ ] TU-10 — `ProductSystemPendingChoicesTest`: calcula pendências e ignora escolhas obsoletas.
-- [ ] TU-13 — `IntegrationTest`: permissão obrigatória com banco e proibida sem banco; origem diferente do destino.
-- [ ] TU-15 — `TermNormalizerTest` (parametrizado): `postgresDB`, `postgres DB`, `POSTGRES` → `postgres`; `DB2` → `db2`; `log4j` intacto; `db` sozinho não vira vazio.
-- [ ] TU-16 — `TermMatcherTest`: correspondência por `match_keys` e sinônimos; `postgis` não corresponde a `postgres`.
-- [ ] TU-17 — `DictionaryKeyTest`: deriva `spring-boot` de "Spring Boot"; recusa derivação vazia; valida `^[a-z0-9-]+$`.
-- [ ] TU-18 — `ControlledValueResolverTest`: resolve variações, lista sinônimos novos só quando o texto difere, recusa valor sem termo, consulta `framework` e `technology` no item de stack.
-- [ ] TU-26 — `ApiExceptionHandlerTest`: cada exceção do domínio vira o status, o `code`, o `detail` e as extensões da tabela; falha de banco vira `503` sem mensagem do driver.
-- [ ] Complemento sem ID na TechSpec: teste do `detail` e dos dados de contexto de cada exceção que nenhum modelo desta tarefa lança.
+- [x] TU-01 — `ProductTest`: aceita sigla `pcr` e recusa sigla com maiúscula, espaço ou vazia.
+- [x] TU-04 — `AvailableVersionsTest`: aceita versão disponível e recusa a 4 com a mensagem das disponíveis.
+- [x] TU-05 — `CatalogComponentTest`: aplicação com item fixo e item com `available_versions`; recusa item com as duas formas ou nenhuma, lista vazia ou repetida, e `kind` incompatível com `type`.
+- [x] TU-09 — `ProductSystemTest`: regras 1 a 3 (componente inexistente, repetido, versão fora, escolha ausente) na ordem definida.
+- [x] TU-10 — `ProductSystemPendingChoicesTest`: calcula pendências e ignora escolhas obsoletas.
+- [x] TU-13 — `IntegrationTest`: permissão obrigatória com banco e proibida sem banco; origem diferente do destino.
+- [x] TU-15 — `TermNormalizerTest` (parametrizado): `postgresDB`, `postgres DB`, `POSTGRES` → `postgres`; `DB2` → `db2`; `log4j` intacto; `db` sozinho não vira vazio.
+- [x] TU-16 — `TermMatcherTest`: correspondência por `match_keys` e sinônimos; `postgis` não corresponde a `postgres`.
+- [x] TU-17 — `DictionaryKeyTest`: deriva `spring-boot` de "Spring Boot"; recusa derivação vazia; valida `^[a-z0-9-]+$`.
+- [x] TU-18 — `ControlledValueResolverTest`: resolve variações, lista sinônimos novos só quando o texto difere, recusa valor sem termo, consulta `framework` e `technology` no item de stack.
+- [x] TU-26 — `ApiExceptionHandlerTest`: cada exceção do domínio vira o status, o `code`, o `detail` e as extensões da tabela; falha de banco vira `503` sem mensagem do driver.
+- [x] Complemento sem ID na TechSpec: teste do `detail` e dos dados de contexto de cada exceção que nenhum modelo desta tarefa lança.
 
 ## Arquivos relevantes
 
