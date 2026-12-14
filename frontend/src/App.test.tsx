@@ -16,10 +16,18 @@ function renderAt(path: string) {
   );
 }
 
+vi.mock('./views/diagram/DiagramView', () => ({ DiagramView: () => <h1>Desenho simulado</h1> }));
+
 describe('App', () => {
   beforeEach(() => {
     vi.mocked(listProducts).mockResolvedValue([]);
     vi.mocked(searchCatalog).mockResolvedValue({});
+  });
+
+  it('carrega o desenho do produto sob demanda na rota do link direto', async () => {
+    renderAt('/products/pcr/diagram');
+
+    expect(await screen.findByRole('heading', { name: 'Desenho simulado' })).toBeVisible();
   });
 
   it('mostra a navegação principal com os quatro destinos', () => {

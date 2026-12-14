@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { AppLayout } from './components/AppLayout';
 import { IntegrationsView } from './views/integrations/IntegrationsView';
@@ -11,6 +12,8 @@ import { NotFoundView } from './views/NotFoundView';
 import { ProductDetailView } from './views/products/ProductDetailView';
 import { ProductFormView } from './views/products/ProductFormView';
 import { ProductListView } from './views/products/ProductListView';
+
+const DiagramView = lazy(() => import('./views/diagram/DiagramView').then((module) => ({ default: module.DiagramView })));
 
 export function App() {
   return (
@@ -27,6 +30,14 @@ export function App() {
         <Route path="/products/:name/system" element={<SystemView />} />
         <Route path="/products/:name/integrations" element={<IntegrationsView />} />
         <Route path="/search" element={<SearchView />} />
+        <Route
+          path="/products/:name/diagram"
+          element={
+            <Suspense fallback={<p role="status" className="text-ink-muted">Carregando o desenho…</p>}>
+              <DiagramView />
+            </Suspense>
+          }
+        />
         <Route path="*" element={<NotFoundView />} />
       </Route>
     </Routes>
