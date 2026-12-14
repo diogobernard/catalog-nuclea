@@ -70,6 +70,7 @@ Antes de realizar qualquer implementação, correção, refatoração ou revisã
 - Desenvolvimento: `http://localhost:8080` (porta padrão do Spring Boot).
 - Banco: MongoDB, configurado por `spring.mongodb.uri` a partir da variável de ambiente `SPRING_DATA_MONGODB_URI` (padrão `mongodb://localhost:27017/catalog`). O Spring Boot 4 renomeou a propriedade `spring.data.mongodb.uri`, mas a variável de ambiente continua a mesma.
 - CORS: origens liberadas por `CATALOG_CORS_ALLOWED_ORIGINS` (padrão `http://localhost:5173`).
+- Alterações: `PATCH` com JSON Merge Patch (RFC 7396), sem `PUT`. Só os atributos enviados mudam, `null` remove um campo opcional, e o gateway grava só os caminhos alterados (`$set` e `$unset`), nunca o documento inteiro. Uma lista que muda é enviada completa, com todos os elementos; o backend a compara com a gravada para validar os elementos a mais, a menos e alterados, e a grava inteira.
 - Erros: recusas em `ProblemDetail` com a extensão `code`: `400` para forma inválida, `404` para recurso inexistente, `409` para conflito com o estado atual, `422` para regra de domínio violada e `503` para banco indisponível. Os códigos estão na TechSpec.
 - Health check: `/actuator/health`, fora da API do catálogo e sem logs.
 - Não há login nem perfis de usuário nesta versão.
@@ -77,6 +78,8 @@ Antes de realizar qualquer implementação, correção, refatoração ou revisã
 ## Modelo de dados
 
 O MongoDB guarda cinco coleções. Todos os campos usam **snake_case**. Os índices são criados pela aplicação na inicialização, nunca à mão nem pelos testes.
+
+Campos nulos ou vazios são **omitidos** em todo o projeto: nas respostas da API, nos corpos enviados pelo frontend e nos documentos do MongoDB. `false` e `0` são valores e aparecem; uma lista ausente é lida como vazia.
 
 | Coleção | Conteúdo |
 | --- | --- |
@@ -337,7 +340,7 @@ npm test           # sobe backend e frontend e executa o Playwright
 ## Observações para alterações
 
 - Preserve a separação entre `frontend/` e `backend/`; as dependências são instaladas e os scripts são executados por diretório.
-- Mantenha os campos em snake_case e as chaves do dicionário no formato `^[a-z0-9-]+$`.
+- Mantenha os campos em snake_case, sem campos nulos ou vazios, e as chaves do dicionário no formato `^[a-z0-9-]+$`.
 - Toda regra de domínio nova entra no backend, com teste.
 - Antes de concluir alterações no frontend, execute `npm run lint`, `npm run typecheck`, `npm run test` e `npm run build` dentro de `frontend/`.
 - Antes de concluir alterações no backend, execute `./mvnw verify` dentro de `backend/`.

@@ -13,6 +13,9 @@ As principais decisões são estas:
 - O dicionário normaliza termos por uma forma de comparação calculada no `domain` e gravada no campo indexado `match_keys`. Assim, o autocompletar e a normalização viram consultas exatas ou por prefixo no índice, sem carregar categorias inteiras.
 - A edição de um componente em uso é aceita. Uma tecnologia nova com `available_versions` deixa a escolha pendente nos sistemas afetados, e a remoção de uma versão que algum produto escolheu é recusada.
 - Não há transações: as escritas são ordenadas para nunca deixar referências quebradas.
+- Alterações usam `PATCH` com JSON Merge Patch ([RFC 7396](https://www.rfc-editor.org/rfc/rfc7396)): só os atributos enviados mudam, e o gateway grava só os caminhos alterados (`$set` e `$unset`), nunca o documento inteiro. A API não tem `PUT`. Uma lista que muda é enviada completa, e o backend a compara com a gravada para validar os elementos incluídos, retirados e alterados.
+- Campos nulos ou vazios são omitidos em todo o projeto: nas respostas da API, nos corpos enviados pelo frontend e nos documentos do MongoDB.
+- O cadastro segue a ordem dicionário, produto, componentes, sistema e integrações (ver [Ordem de cadastro](#ordem-de-cadastro)).
 
 A implementação segue a ordem de dependência dos dados: fundação, dicionário, produtos, componentes, sistemas, integrações, grafo e busca, frontend e E2E da interface.
 
@@ -36,12 +39,12 @@ Navegador ──► frontend (Vite :5173) ──fetch(VITE_API_URL)──► bac
 | `Product` | `model/product` | Sigla (`name`), `label`, segmentação, subsegmentação e `active`; valida o formato da sigla e exige produto ativo para alterar sistema e integrações. |
 | `CatalogComponent`, `ComponentType`, `ComponentKind`, `ComponentInfo` (`ApplicationInfo`, `ResourceInfo`, `ExternalInfo`), `Language`, `StackItem` (`FixedVersion`, `AvailableVersions`) | `model/component` | Componente e invariantes de forma: `type` × `info.kind`, item de stack com `version` **ou** `available_versions`, versões em texto. |
 | `ComponentUsages` | `model/component` | Produtos e integrações que usam um componente. |
-| `ProductSystem`, `SystemComponent`, `ChosenVersion`, `PendingChoice` | `model/system` | Composição do produto; aplica as regras 1 a 3 e calcula as escolhas pendentes. |
+| `ProductSystem`, `SystemComponent`, `ChosenVersion`, `PendingChoice` | `model/system` | Composição do produto; aplica as regras 1 a 3 na criação e no `PATCH`, compara a lista de componentes com a gravada e calcula as escolhas pendentes. |
 | `Integration`, `IntegrationMode`, `Permission` | `model/integration` | Aresta do produto; aplica a permissão em integrações com banco e exige origem diferente do destino. |
 | `DictionaryTerm`, `DictionaryCategory`, `TermNormalizer`, `DictionaryKey`, `ControlledValue` | `model/dictionary` | Termo, categorias, forma de comparação, `match_keys`, derivação da chave a partir do rótulo. |
 | `ProductGraph`, `GraphNode`, `GraphEdge`, `TechnologyVersion`, `VersionSource`, `ProductGraphAssembler` | `model/graph` | Grafo do produto (nós e arestas) sem lógica de desenho. |
 | `SearchFilters`, `SearchCandidate`, `SearchResult`, `SearchResultItem`, `SearchResultAssembler` | `model/search` | Filtros, candidatos do gateway e resultado com a origem de cada versão. |
-| Casos de uso | `usecase/<funcionalidade>` | Porta de entrada e implementação por operação (ver [Principais interfaces](#principais-interfaces)). |
+| Casos de uso | `usecase/<funcionalidade>` | Porta de entrada e implementação por operação, e as portas de alteração parcial (`ProductPatch`, `ComponentPatch`, `SystemPatch`, `IntegrationPatch`) (ver [Principais interfaces](#principais-interfaces)). |
 | `ControlledValueResolver` | `usecase/validations` | Política compartilhada: resolve valores controlados no dicionário e devolve os sinônimos a registrar. |
 | Gateways | `gateway` | Portas de saída específicas por operação. |
 | Exceções | `exception` | Recusas do negócio, sem `HttpStatus`. |
@@ -58,7 +61,8 @@ Navegador ──► frontend (Vite :5173) ──fetch(VITE_API_URL)──► bac
 | Controllers (`ProductController`, `ComponentController`, `SystemController`, `IntegrationController`, `DictionaryController`, `GraphController`, `SearchController`) | `entrypoint/<recurso>` | Protocolo HTTP; delegam aos casos de uso. |
 | `ApiExceptionHandler`, `ProblemDetails` | `entrypoint/handlers` | Tradução das exceções para `ProblemDetail` com `code` e extensões. |
 | DTOs de requisição e resposta | `entrypoint/model/<recurso>` | Contrato JSON em snake_case, com `toDomain` e `fromDomain`. |
-| Gateways Mongo (`MongoProductGateway`, `MongoComponentGateway`, `MongoComponentUsagesGateway`, `MongoSystemGateway`, `MongoIntegrationGateway`, `MongoDictionaryGateway`, `MongoSearchCatalogGateway`) e documentos (`ProductDocument`, `ComponentDocument`, `StackItemDocument`, `SystemDocument`, `IntegrationDocument`, `DictionaryTermDocument`) | `gateway/mongo` | Implementação das portas com `MongoOperations`; conversões; tradução de `DuplicateKeyException` e registro de falhas. |
+| `JsonMergePatch` e adaptadores `ProductMergePatch`, `ComponentMergePatch`, `SystemMergePatch`, `IntegrationMergePatch` | `entrypoint/model/patch` e `entrypoint/model/<recurso>` | Algoritmo da RFC 7396 sobre a árvore JSON e implementação das portas `*Patch`: aplicam o corpo do `PATCH` à representação atual e devolvem o modelo alterado, validado. |
+| Gateways Mongo (`MongoProductGateway`, `MongoComponentGateway`, `MongoComponentUsagesGateway`, `MongoSystemGateway`, `MongoIntegrationGateway`, `MongoDictionaryGateway`, `MongoSearchCatalogGateway`) e documentos (`ProductDocument`, `ComponentDocument`, `StackItemDocument`, `SystemDocument`, `IntegrationDocument`, `DictionaryTermDocument`) | `gateway/mongo` | Implementação das portas com `MongoOperations`; conversões sem campos nulos ou vazios; `Update` só com os caminhos alterados; tradução de `DuplicateKeyException` e registro de falhas. |
 | `LogSanitizer` | `gateway/mongo` | Remove URIs `mongodb://`/`mongodb+srv://` e credenciais das mensagens do driver antes do log. |
 
 **Frontend** (`frontend/`), conforme [folder-structure.md](../../.agents/rules/folder-structure.md):
@@ -66,7 +70,8 @@ Navegador ──► frontend (Vite :5173) ──fetch(VITE_API_URL)──► bac
 | Componente | Local | Função |
 | --- | --- | --- |
 | Rotas | `src/App.tsx` | Rotas da [tabela de telas](#telas-e-rotas-do-frontend); a tela do desenho é carregada sob demanda (`React.lazy`). |
-| Cliente HTTP | `src/services/httpClient.ts` | Lê `import.meta.env.VITE_API_URL` a cada chamada, envia JSON e converte `ProblemDetail` em `ApiError` (com `status`, `code`, `detail` e extensões). |
+| Cliente HTTP | `src/services/httpClient.ts` | Lê `import.meta.env.VITE_API_URL` a cada chamada, envia JSON (`application/merge-patch+json` no `PATCH`) e converte `ProblemDetail` em `ApiError` (com `status`, `code`, `detail` e extensões). |
+| Corpos das requisições | `src/services/requestBody.ts` | `withoutEmptyFields(body)` retira campos nulos ou vazios dos corpos de criação; `toMergePatch(original, edited)` monta o corpo do `PATCH` só com os campos alterados. |
 | Módulos de recurso | `src/services/{products,components,systems,integrations,dictionary,graph,search}.ts` | Uma função por endpoint. |
 | Hooks | `src/hooks/` | Carregamento, sucesso e erro (`useProducts`, `useProduct`, `useComponent`, `useSystem`, `useIntegrations`, `useDictionarySuggestions`, `useProductGraph`, `useDiagramLayout`, `useSearch`, `useSubmit`). |
 | `DictionaryAutocomplete` | `src/components/` | Combobox acessível (padrão WAI-ARIA *combobox* com *listbox*): sugestões por categoria, teclado, termo final após a normalização e opção "Salvar como termo novo". |
@@ -88,6 +93,15 @@ Navegador ──► frontend (Vite :5173) ──fetch(VITE_API_URL)──► bac
 4. Em seguida, o caso de uso registra os sinônimos novos (`$addToSet`) e devolve o componente normalizado.
 5. O controller responde `201` com `Location`, e a view exibe o componente com `postgres` no lugar de `POSTGRES`.
 
+**Fluxo de uma alteração parcial** (exemplo: rótulo do produto):
+
+1. A view compara o formulário com o produto carregado e envia `PATCH /products/pcr` só com o campo alterado (`{ "label": "Pagamentos" }`), montado por `toMergePatch`.
+2. O controller recebe o corpo como árvore JSON e o entrega à porta `UpdateProduct` dentro de `ProductMergePatch`, que implementa a porta `ProductPatch` do `domain`.
+3. O caso de uso lê o produto atual (`404` se não existir) e chama `patch.applyTo(atual)`. O adaptador serializa o produto atual com o DTO de resposta, aplica o algoritmo da RFC 7396, recusa a troca da sigla e converte o resultado no DTO de requisição, validado por Bean Validation, e então no modelo (`toDomain`).
+4. Se o resultado for igual ao atual, o caso de uso devolve o atual sem gravar. Caso contrário, resolve os valores controlados alterados, aplica as regras de domínio ao resultado e chama `update(anterior, alterado)`.
+5. O gateway monta um `Update` só com os caminhos que mudaram (`$set` para os alterados, `$unset` para os removidos) e executa um `updateOne` filtrado pelo `_id`. Os demais atributos do documento não são reescritos, inclusive os que outra pessoa alterou entre a leitura e a gravação.
+6. O controller responde `200` com o produto completo.
+
 **Fluxo do desenho:**
 
 1. A view do desenho chama `GET /products/{name}/graph`.
@@ -104,25 +118,34 @@ Portas de entrada — produtos, componentes e sistemas (`domain/usecase/...`):
 
 ```text
 CreateProduct          execute(Product) -> Product
-UpdateProduct          execute(Product) -> Product                  // sigla imutável; altera label, segmentações e active
+UpdateProduct          execute(String name, ProductPatch) -> Product  // sigla imutável; altera só os atributos enviados
 FindProduct            execute(String name) -> Optional<Product>
 ListProducts           execute(boolean includeInactive) -> List<Product>
 CreateComponent        execute(CatalogComponent) -> CatalogComponent
-UpdateComponent        execute(CatalogComponent) -> CatalogComponent
+UpdateComponent        execute(String name, ComponentPatch) -> CatalogComponent
 FindComponent          execute(String name) -> Optional<CatalogComponent>
 ListComponents         execute(ComponentType typeOrNull) -> List<CatalogComponent>
 DeleteComponent        execute(String name) -> void
 FindComponentUsages    execute(String name) -> ComponentUsages
 CreateSystem           execute(ProductSystem) -> ProductSystem
-UpdateSystem           execute(ProductSystem) -> ProductSystem
+UpdateSystem           execute(String product, SystemPatch) -> SystemView  // lista completa de componentes, comparada com a gravada
 FindSystem             execute(String product) -> Optional<SystemView> // SystemView = sistema + PendingChoice[]
+```
+
+Portas de alteração parcial, implementadas no `app` a partir do corpo do `PATCH`:
+
+```text
+ProductPatch           applyTo(Product current) -> Product
+ComponentPatch         applyTo(CatalogComponent current) -> CatalogComponent
+SystemPatch            applyTo(ProductSystem current) -> ProductSystem
+IntegrationPatch       applyTo(Integration current) -> Integration
 ```
 
 Portas de entrada — integrações, dicionário, grafo e busca:
 
 ```text
 CreateIntegration      execute(Integration) -> Integration
-UpdateIntegration      execute(Integration) -> Integration          // produto imutável
+UpdateIntegration      execute(String id, IntegrationPatch) -> Integration  // produto imutável
 DeleteIntegration      execute(String id) -> void
 FindIntegration        execute(String id) -> Optional<Integration>
 ListIntegrations       execute(String product) -> List<Integration>
@@ -138,17 +161,18 @@ Portas de saída (`domain/gateway/`):
 
 ```text
 SaveProductGateway          insert(Product) -> Product           // sigla em uso -> ProductNameInUseException
-                            update(Product) -> Product
+                            update(Product previous, Product updated) -> void   // $set/$unset só dos atributos alterados
 FindProductGateway          findByName(String) -> Optional<Product>; list(boolean includeInactive) -> List<Product>
 SaveComponentGateway        insert(CatalogComponent) -> CatalogComponent  // _id duplicado -> ComponentNameInUseException
-                            update(CatalogComponent) -> CatalogComponent
+                            update(CatalogComponent previous, CatalogComponent updated) -> void
 FindComponentsGateway       findByName(String) -> Optional<..>; findByNames(Collection<String>) -> List<..>; list(ComponentType)
 DeleteComponentGateway      delete(String name) -> void
 FindComponentUsagesGateway  findUsages(String name) -> ComponentUsages
 SaveSystemGateway           insert(ProductSystem) -> ProductSystem      // índice único -> SystemAlreadyExistsException
-                            replace(ProductSystem) -> ProductSystem
+                            update(ProductSystem previous, ProductSystem updated) -> void  // $set de components só quando a lista muda
 FindSystemGateway           findByProduct(String) -> Optional<ProductSystem>; findByComponent(String) -> List<ProductSystem>
-SaveIntegrationGateway      exists(IntegrationKey) -> boolean; insert(Integration) -> Integration; update(Integration) -> Integration
+SaveIntegrationGateway      exists(IntegrationKey) -> boolean; insert(Integration) -> Integration
+                            update(Integration previous, Integration updated) -> void  // índice único -> DuplicateIntegrationException
 FindIntegrationsGateway     findById(String) -> Optional<..>; findByProduct(String) -> List<..>; findByProductAndComponent(String, String)
 DeleteIntegrationGateway    delete(String id) -> void
 FindDictionaryTermGateway   findByMatchKey(Set<DictionaryCategory>, String) -> Optional<DictionaryTerm>
@@ -167,7 +191,10 @@ ControlledValueResolver.resolve(List<ControlledValue>) -> Resolution // termos +
 CatalogComponent.controlledValues() -> List<ControlledValue>
 CatalogComponent.withResolvedValues(Resolution) -> CatalogComponent
 CatalogComponent.removedChosenVersions(CatalogComponent previous, List<ProductSystem>) -> List<RemovedChoice>
-ProductSystem.requireConsistentWith(List<CatalogComponent>)       // regras 1, 2 e 3
+ProductSystem.requireConsistentWith(List<CatalogComponent>)       // regras 1, 2 e 3, na criação e no PATCH
+ProductSystem.removedComponents(ProductSystem previous) -> List<String>  // retirados no PATCH, verificados contra a regra 9
+ProductSystem.withoutObsoleteChoices(List<CatalogComponent>) -> ProductSystem
+CatalogComponent.stackChanges(CatalogComponent previous) -> StackChanges // tecnologias e versões incluídas, retiradas e alteradas
 ProductSystem.pendingChoices(List<CatalogComponent>) -> List<PendingChoice>
 ProductSystem.requireContains(String originId, String destinationId) // regra 4
 Integration.requirePermissionFor(CatalogComponent origin, CatalogComponent destination)
@@ -178,10 +205,11 @@ SearchResultAssembler.assemble(SearchFilters, List<SearchCandidate>) -> SearchRe
 Frontend — serviços e lógica do desenho (TypeScript):
 
 ```text
-services/products.ts      listProducts(includeInactive) / getProduct(name) / createProduct(input) / updateProduct(name, input)
-services/components.ts    listComponents(type?) / getComponent / createComponent / updateComponent / deleteComponent / getUsages
-services/systems.ts       getSystem(product) / createSystem(input) / updateSystem(product, input)
-services/integrations.ts  listIntegrations(product) / createIntegration / updateIntegration(id, input) / deleteIntegration(id)
+services/requestBody.ts   withoutEmptyFields(body) / toMergePatch(original, edited) -> MergePatch
+services/products.ts      listProducts(includeInactive) / getProduct(name) / createProduct(input) / updateProduct(name, patch)
+services/components.ts    listComponents(type?) / getComponent / createComponent / updateComponent(name, patch) / deleteComponent / getUsages
+services/systems.ts       getSystem(product) / createSystem(input) / updateSystem(product, patch)
+services/integrations.ts  listIntegrations(product) / createIntegration / updateIntegration(id, patch) / deleteIntegration(id)
 services/dictionary.ts    suggestTerms(query, signal) / createTerm(input) / listTerms(category)
 services/graph.ts         getProductGraph(product) -> Promise<ProductGraph>
 services/search.ts        searchCatalog(filters) -> Promise<SearchResult>
@@ -202,17 +230,59 @@ c4/exportImage.ts         exportPng(viewport, bounds) / exportSvg(viewport, boun
 6. **Sinônimo:** quando o texto digitado corresponde a um termo, mas não é igual à chave, ao rótulo nem a um sinônimo existente, ele é registrado em `synonyms` (`$addToSet`) depois da gravação principal. Isso gera um log `INFO evento=sinonimo_registrado`.
 7. **Sem correspondência:** a gravação de produto, componente ou integração é recusada com `422 unknown-term`. O termo novo é criado explicitamente por `POST /dictionary/terms`.
 
-**Ordem das escritas, sem transações** (o MongoDB de desenvolvimento não é replica set):
+### Alteração parcial (`PATCH`)
+
+A semântica é a mesma em produtos, componentes, sistemas e integrações:
+
+- O corpo segue JSON Merge Patch ([RFC 7396](https://www.rfc-editor.org/rfc/rfc7396)) e é enviado como `application/merge-patch+json`; o controller também aceita `application/json`, com a mesma semântica.
+- Campo ausente: mantém o valor gravado.
+- Campo com valor: substitui o valor gravado. Objetos (`info`, `info.language`) são mesclados campo a campo: só os campos enviados mudam.
+- Listas (`info.stack`, `available_versions`, `components` do sistema e `stack` de cada componente do sistema): a tela mostra todos os elementos e, quando a lista muda, envia a lista completa, inclusive os elementos que não mudaram. O backend compara a lista recebida com a gravada, identifica os elementos a mais, a menos e alterados, aplica as regras de cada caso e grava a lista nova. Cada elemento também vai completo: um campo ausente num elemento significa que ele não tem valor. Lista não enviada fica como está.
+- Campo com `null`: remove um campo opcional (`description`, `permission`). Lista vazia e texto vazio têm o mesmo efeito, porque vazio equivale a ausente: `"stack": []` retira todas as tecnologias. Em campo obrigatório, a resposta é `400 invalid-request`.
+- Identificadores (`name`, `product`, `id`) são imutáveis: se vierem no corpo, precisam ser iguais aos atuais; senão, `400 invalid-request`.
+- O resultado da mescla passa pelas mesmas validações de forma e regras de domínio da criação. Um `PATCH` que não muda nada (`{}` ou valores iguais aos gravados) responde `200` sem gravar.
+- O gateway grava só os caminhos que mudaram, com `$set` e `$unset` num único `updateOne`, que é atômico no documento: um campo simples pelo seu caminho, e uma lista alterada inteira, no caminho dela. Atributos não enviados nunca são reescritos.
+- A resposta é `200` com o recurso completo, já normalizado.
+
+### Ordem das escritas
+
+Dentro de cada operação, sem transações (o MongoDB de desenvolvimento não é replica set). A ordem entre recursos diferentes está em [Ordem de cadastro](#ordem-de-cadastro).
 
 | Operação | Ordem | Efeito de uma falha no meio |
 | --- | --- | --- |
-| Gravar componente, produto ou integração com valores controlados | 1) resolver e validar (só leitura); 2) gravar o documento; 3) registrar os sinônimos | Sem o passo 3, falta só o sinônimo. O valor já foi gravado normalizado, e a variação será registrada na próxima ocorrência. Log `ERROR`. |
+| Criar ou alterar um produto, componente ou integração com valores controlados | 1) resolver e validar (só leitura); 2) gravar o documento (`insert` na criação, `updateOne` com os caminhos alterados no `PATCH`); 3) registrar os sinônimos | Sem o passo 3, falta só o sinônimo. O valor já foi gravado normalizado, e a variação será registrada na próxima ocorrência. Log `ERROR`. |
 | Criar termo | `insert` com índice único `{category, match_keys}` | Uma concorrência gera chave duplicada; o caso de uso refaz a correspondência e devolve o termo existente. |
-| Editar componente em uso | 1) ler os sistemas que usam o componente; 2) recusar se uma versão escolhida for removida; 3) gravar | Uma corrida com a gravação de um sistema é tolerada na leitura: escolhas inválidas aparecem como pendências *(risco aceito)*. |
+| Alterar componente em uso | 1) ler os sistemas que usam o componente; 2) recusar se uma versão escolhida for removida; 3) gravar os caminhos alterados | Uma corrida com a gravação de um sistema é tolerada na leitura: escolhas inválidas aparecem como pendências *(risco aceito)*. |
+| Alterar o sistema | 1) ler o produto, o sistema, os componentes da lista e as integrações dos componentes retirados; 2) comparar a lista recebida com a gravada e validar (regras 1 a 3, 9 e 10); 3) `$set` de `components` | A escrita é um único `updateOne`, atômico no documento: ou a lista nova é gravada inteira, ou nada muda. |
+
+### Ordem de cadastro
+
+O cadastro segue a ordem do fluxo principal do PRD. As telas, as jornadas E2E, as fixtures de teste e qualquer carga inicial de dados seguem esta ordem:
+
+| Passo | Recurso | Depende de | Recusa quando a dependência falta |
+| --- | --- | --- | --- |
+| 1 | Termos do dicionário | — | — |
+| 2 | Produto | Termos de segmentação e subsegmentação (passo 1) | `422 unknown-term` (regra 6). |
+| 3 | Componentes | Termos de linguagem, stack e tecnologia (passo 1) | `422 unknown-term` (regra 6). |
+| 4 | Sistema do produto | Produto existente e ativo (passo 2) e componentes existentes (passo 3) | `422 unknown-product`, `422 unknown-components` (regra 1) e `409 product-inactive` (regra 10). |
+| 5 | Integrações | Sistema com a origem e o destino (passo 4) | `422 unknown-product`, `422 integration-outside-product` (regra 4) e `409 product-inactive`. |
+
+- A API impõe as dependências dos passos 4 e 5. A ordem entre produto e componentes não é imposta, porque o componente não referencia o produto: ele pode ser cadastrado antes e servir a vários produtos (RF9).
+- A remoção segue a ordem inversa: excluir as integrações, retirar o componente do sistema e excluir o componente (regras 7 e 9). Produtos não são excluídos.
 
 ### Modelos de dados
 
-O contrato JSON entre backend e UI usa **snake_case**. Campos opcionais ausentes saem como `null` nas respostas, exceto listas, que saem vazias (`[]`).
+O contrato JSON entre backend e UI usa **snake_case**.
+
+**Campos nulos ou vazios são omitidos**, em todo o projeto:
+
+- Respostas da API: campos `null`, textos vazios, listas vazias e objetos vazios não aparecem. `false` e `0` são valores e aparecem (`"active": false`). A inclusão `NON_EMPTY` é configurada uma vez no `application.yml` (`spring.jackson.default-property-inclusion: non_empty`; confirmar o nome da propriedade na referência do Spring Boot 4.1 ao configurar), sem anotações por DTO.
+- Corpo raiz: uma lista na raiz da resposta continua `[]` quando vazia, porque o corpo não pode ser omitido. Um objeto cujos campos estão todos vazios sai como `{}`.
+- Requisições: na criação, campo `null`, texto vazio ou lista vazia equivale a campo ausente. No `PATCH`, `null` remove o campo (ver [Alteração parcial](#alteração-parcial-patch)).
+- MongoDB: campos nulos ou vazios não são gravados. O Spring Data já omite `null`; os documentos convertem listas vazias em `null` no `fromDomain`, e o `toDomain` lê o campo ausente como lista vazia. No `PATCH`, um campo que fica vazio é removido com `$unset`.
+- Frontend: os tipos de `src/types/` declaram como opcionais (`?:`) os campos que podem ser omitidos, e as telas leem lista ausente como vazia (`?? []`). Os corpos de criação passam por `withoutEmptyFields`, e os de alteração, por `toMergePatch`.
+
+Nas tabelas abaixo, "não" na coluna "Obrigatório" significa que o campo é omitido quando não tem valor.
 
 #### `Product` — produto
 
@@ -222,7 +292,7 @@ O contrato JSON entre backend e UI usa **snake_case**. Campos opcionais ausentes
 | `label` | `string` | sim | Nome de exibição, editável. |
 | `segmentation` | `string` | sim | Chave de termo da categoria `segmentation`. Na entrada, aceita variações, que são normalizadas. |
 | `sub_segmentation` | `string` | sim | Chave de termo da categoria `sub-segmentation`, independente da segmentação. |
-| `active` | `boolean` | não na criação (padrão `true`); sim na edição | `false` desativa o produto (ver variante abaixo). |
+| `active` | `boolean` | não na criação (padrão `true`); sempre presente na resposta | `false` desativa o produto (ver variante abaixo). |
 
 ```text
 {
@@ -251,7 +321,7 @@ O contrato JSON entre backend e UI usa **snake_case**. Campos opcionais ausentes
 | --- | --- | --- | --- |
 | `language.name` | `string` | sim | Termo da categoria `language`. |
 | `language.version` | `string` | sim | Versão em texto (`"8"`, `"21"`). |
-| `stack[]` | `StackItem[]` | não (padrão `[]`) | Tecnologias da aplicação. |
+| `stack[]` | `StackItem[]` | não | Tecnologias da aplicação; omitida quando não há nenhuma. |
 | `stack[].name` | `string` | sim | Termo das categorias `framework` ou `technology`. |
 | `stack[].version` | `string` | uma das duas | Versão fixa, igual em todos os produtos. |
 | `stack[].available_versions` | `string[]` | uma das duas | Versões escolhidas por produto; ao menos uma; sem repetição. |
@@ -294,17 +364,17 @@ O contrato JSON entre backend e UI usa **snake_case**. Campos opcionais ausentes
 }
 ```
 
-> **Normalização na resposta:** a resposta de `POST` e `PUT` devolve os valores controlados já normalizados. Um `"technology": "POSTGRES"` enviado volta como `"postgres"`.
+> **Normalização na resposta:** a resposta de `POST` e `PATCH` devolve os valores controlados já normalizados. Um `"technology": "POSTGRES"` enviado volta como `"postgres"`.
 
-> **Edição de componente em uso:** mudar uma versão fixa reflete direto no desenho e na busca. Acrescentar versões a um item com `available_versions` não afeta os produtos. Acrescentar um item com `available_versions` é aceito, e cada produto que usa o componente passa a ter uma escolha pendente (`pending_choices` em `GET /systems/{product}`), exigida no próximo salvamento do sistema. Remover uma versão disponível que algum produto escolheu é recusado com `409 chosen-version-in-use`, listando os produtos. Remover o item ou convertê-lo em versão fixa torna as escolhas obsoletas: elas são ignoradas na leitura e descartadas no próximo salvamento do sistema.
+> **Edição de componente em uso:** mudar uma versão fixa reflete direto no desenho e na busca. Acrescentar versões a um item com `available_versions` não afeta os produtos. Acrescentar um item com `available_versions` é aceito, e cada produto que usa o componente passa a ter uma escolha pendente (`pending_choices` em `GET /systems/{product}`), exigida no próximo `PATCH` do sistema do produto. Remover uma versão disponível que algum produto escolheu é recusado com `409 chosen-version-in-use`, listando os produtos. Remover o item ou convertê-lo em versão fixa torna as escolhas obsoletas: elas são ignoradas na leitura e descartadas no próximo `PATCH` do sistema.
 
 #### `ComponentUsages` — onde um componente é usado
 
 | Campo | Tipo | Obrigatório | Descrição |
 | --- | --- | --- | --- |
 | `component` | `string` | sim | Nome do componente. |
-| `products[]` | `object[]` | sim | Produtos cujo sistema contém o componente: `name`, `label`, `active`. |
-| `integrations[]` | `object[]` | sim | Integrações em que ele é origem ou destino: `id`, `product`, `origin_id`, `destination_id`. |
+| `products[]` | `object[]` | não | Produtos cujo sistema contém o componente: `name`, `label`, `active`. |
+| `integrations[]` | `object[]` | não | Integrações em que ele é origem ou destino: `id`, `product`, `origin_id`, `destination_id`. |
 
 ```text
 {
@@ -320,27 +390,26 @@ O contrato JSON entre backend e UI usa **snake_case**. Campos opcionais ausentes
 
 | Campo | Tipo | Obrigatório | Descrição |
 | --- | --- | --- | --- |
-| `product` | `string` | sim (só no `POST`) | Sigla do produto; na edição vem do caminho. |
-| `components[]` | `object[]` | sim (pode ser vazio) | Componentes do produto, sem repetição. |
+| `product` | `string` | sim (só no `POST`) | Sigla do produto; no `PATCH`, vem do caminho. |
+| `components[]` | `object[]` | não | Componentes do produto, sem repetição; omitida enquanto o sistema não tem componentes. |
 | `components[].component` | `string` | sim | Nome de um componente existente (regra 1). |
 | `components[].version` | `string` | não | Versão da aplicação neste produto. |
-| `components[].stack[]` | `ChosenVersion[]` | não (padrão `[]`) | Uma escolha por item com `available_versions` (regras 2 e 3). |
+| `components[].stack[]` | `ChosenVersion[]` | não | Uma escolha por item com `available_versions` (regras 2 e 3). |
 | `components[].stack[].name` | `string` | sim | Nome do item de stack do componente. |
 | `components[].stack[].version` | `string` | sim | Uma das `available_versions` do item. |
-| `pending_choices[]` | `PendingChoice[]` | só na resposta | Escolhas pendentes após edição do componente: `component`, `technology`, `available_versions`. |
+| `pending_choices[]` | `PendingChoice[]` | só na resposta, quando há pendências | Escolhas pendentes após edição do componente: `component`, `technology`, `available_versions`. |
 
 ```text
 {
   "product": "pcr",
   "components": [
     { "component": "connector-cd-plugin", "version": "3", "stack": [ { "name": "atlante", "version": "2" } ] },
-    { "component": "db-firp-core", "version": null, "stack": [] }
-  ],
-  "pending_choices": []
+    { "component": "db-firp-core" }
+  ]
 }
 ```
 
-> **Pendência após edição de componente:** quando um item com `available_versions` é acrescentado a um componente já usado, `pending_choices` lista o item. O `PUT` seguinte só é aceito com a escolha.
+> **Pendência após edição de componente:** quando um item com `available_versions` é acrescentado a um componente já usado, `pending_choices` lista o item. O próximo `PATCH` do sistema só é aceito com a escolha.
 
 ```text
 {
@@ -360,7 +429,7 @@ O contrato JSON entre backend e UI usa **snake_case**. Campos opcionais ausentes
 | `destination_id` | `string` | sim | Componente do sistema do produto; diferente da origem. |
 | `mode` | `string` | sim | `sync` ou `async`. |
 | `protocol` | `string` | sim | Termo da categoria `protocol` (`https`, `jdbc`, `amqp`). |
-| `permission` | `string` | condicional | `read` ou `write`, obrigatório quando a origem ou o destino é `database`; deve ser `null` nos demais casos *(premissa)*. |
+| `permission` | `string` | condicional | `read` ou `write`, obrigatório quando a origem ou o destino é `database`; ausente nos demais casos *(premissa)*. |
 | `description` | `string` | não | Rótulo da seta no desenho. |
 
 ```text
@@ -384,7 +453,7 @@ O contrato JSON entre backend e UI usa **snake_case**. Campos opcionais ausentes
 | `category` | `string` | sim | `language`, `framework`, `technology`, `segmentation`, `sub-segmentation` ou `protocol`. |
 | `key` | `string` | não na criação | `^[a-z0-9-]+$`. Derivada de `label` quando ausente. |
 | `label` | `string` | sim | Rótulo de exibição. |
-| `synonyms` | `string[]` | só na resposta | Variações reconhecidas. |
+| `synonyms` | `string[]` | só na resposta, quando há variações | Variações reconhecidas. |
 | `active` | `boolean` | só na resposta | Sempre `true` na v1 *(premissa: não há desativação de termos)*. |
 | `exact` | `boolean` | só na sugestão | `true` quando o texto digitado é uma variação deste termo e será gravado como ele. |
 
@@ -422,26 +491,26 @@ Uso das categorias por campo:
 | Campo | Tipo | Obrigatório | Descrição |
 | --- | --- | --- | --- |
 | `product` | `Product` | sim | Produto completo, incluindo `active`. |
-| `nodes[]` | `GraphNode[]` | sim | Componentes do sistema, ordenados por nome. |
+| `nodes[]` | `GraphNode[]` | não | Componentes do sistema, ordenados por nome; omitida quando o produto não tem componentes. |
 | `nodes[].name` | `string` | sim | Nome do componente. |
 | `nodes[].type` | `string` | sim | Tipo do componente. |
-| `nodes[].kind` | `string` | não | Subtipo; `null` em `application`. |
+| `nodes[].kind` | `string` | não | Subtipo; ausente em `application`. |
 | `nodes[].description` | `string` | não | Descrição do componente. |
 | `nodes[].version` | `string` | não | Versão da aplicação no produto. |
-| `nodes[].technologies[]` | `TechnologyVersion[]` | sim | `name`, `version` (`null` quando pendente) e `source` (`component` ou `product`). |
-| `edges[]` | `GraphEdge[]` | sim | Integrações do produto: `id`, `origin_id`, `destination_id`, `mode`, `protocol`, `permission`, `description`. |
+| `nodes[].technologies[]` | `TechnologyVersion[]` | não | `name`, `version` (ausente quando pendente) e `source` (`component` ou `product`); omitida em elementos externos. |
+| `edges[]` | `GraphEdge[]` | não | Integrações do produto, omitida quando não há nenhuma: `id`, `origin_id`, `destination_id`, `mode`, `protocol`, `permission`, `description`. |
 
 ```text
 {
   "product": { "name": "pcr", "label": "Pagamentos com Cartão", "segmentation": "pagamentos", "sub_segmentation": "cartoes", "active": true },
   "nodes": [
-    { "name": "cliente", "type": "external", "kind": "person", "description": "Portador do cartão", "version": null, "technologies": [] },
-    { "name": "connector-cd-plugin", "type": "application", "kind": null, "description": "Conector de crédito e débito", "version": "3",
+    { "name": "cliente", "type": "external", "kind": "person", "description": "Portador do cartão" },
+    { "name": "connector-cd-plugin", "type": "application", "description": "Conector de crédito e débito", "version": "3",
       "technologies": [
         { "name": "java", "version": "8", "source": "component" },
         { "name": "jboss", "version": "8", "source": "component" },
         { "name": "atlante", "version": "2", "source": "product" } ] },
-    { "name": "db-firp-core", "type": "database", "kind": "relational", "description": "Base transacional do FIRP", "version": null,
+    { "name": "db-firp-core", "type": "database", "kind": "relational", "description": "Base transacional do FIRP",
       "technologies": [ { "name": "postgres", "version": "16", "source": "component" } ] }
   ],
   "edges": [
@@ -451,17 +520,17 @@ Uso das categorias por campo:
 }
 ```
 
-> **Produto sem sistema:** `nodes` e `edges` vazios, com status `200`. O desenho mostra só a fronteira do produto e a mensagem "Este produto ainda não tem componentes".
+> **Produto sem sistema:** só `product`, sem `nodes` nem `edges`, com status `200`. O desenho mostra só a fronteira do produto e a mensagem "Este produto ainda não tem componentes".
 
 #### `SearchResult` — resultado da busca
 
 | Campo | Tipo | Obrigatório | Descrição |
 | --- | --- | --- | --- |
-| `items[]` | `SearchResultItem[]` | sim | Um item por par (produto, componente), ordenado por produto e componente. |
-| `items[].product` | `string` | não | Sigla do produto; `null` para um componente que não está em nenhum sistema. |
+| `items[]` | `SearchResultItem[]` | não | Um item por par (produto, componente), ordenado por produto e componente; omitida quando nada corresponde. |
+| `items[].product` | `string` | não | Sigla do produto; ausente para um componente que não está em nenhum sistema. |
 | `items[].component` | `string` | sim | Nome do componente. |
 | `items[].type` | `string` | sim | Tipo do componente. |
-| `items[].technologies[]` | `TechnologyVersion[]` | sim | Com filtro de tecnologia, só as que casam; sem filtro, todas (linguagem, stack e tecnologia). `source` indica a origem da versão. |
+| `items[].technologies[]` | `TechnologyVersion[]` | não | Com filtro de tecnologia, só as que casam; sem filtro, todas (linguagem, stack e tecnologia). `source` indica a origem da versão. |
 
 ```text
 {
@@ -474,7 +543,7 @@ Uso das categorias por campo:
 }
 ```
 
-> **Item variável sem produto:** um componente fora de qualquer sistema traz `product: null`. Seus itens com `available_versions` aparecem com `version: null` e `source: "product"`, porque a versão só existe quando um produto a escolhe, e não casam com um filtro de versão.
+> **Item variável sem produto:** um componente fora de qualquer sistema vem sem `product`. Seus itens com `available_versions` aparecem sem `version` e com `source: "product"`, porque a versão só existe quando um produto a escolhe, e não casam com um filtro de versão.
 
 #### `ProblemDetail` — envelope de erro
 
@@ -482,7 +551,7 @@ Todas as recusas usam `application/problem+json` ([RFC 9457](https://www.rfc-edi
 
 | Código | HTTP | Significado | Extensões |
 | --- | --- | --- | --- |
-| `invalid-request` | `400` | JSON malformado, campo obrigatório ausente (Bean Validation) ou invariante de forma violada: formato da sigla ou do nome, item de stack com `version` e `available_versions`, `kind` incompatível com `type`, `mode` inválido, `version` sem `technology` na busca. | `errors[]` (`field`, `message`) |
+| `invalid-request` | `400` | JSON malformado, campo obrigatório ausente (Bean Validation) ou invariante de forma violada: formato da sigla ou do nome, item de stack com `version` e `available_versions`, `kind` incompatível com `type`, `mode` inválido, `version` sem `technology` na busca. No `PATCH`, também identificador alterado ou campo obrigatório removido. | `errors[]` (`field`, `message`) |
 | `product-not-found` | `404` | Produto inexistente no caminho. | — |
 | `component-not-found` | `404` | Componente inexistente no caminho. | — |
 | `system-not-found` | `404` | Produto sem sistema. | — |
@@ -493,13 +562,13 @@ Todas as recusas usam `application/problem+json` ([RFC 9457](https://www.rfc-edi
 | `component-in-use` | `409` | Exclusão de componente usado (CA-04). | `usages` (`ComponentUsages`) |
 | `chosen-version-in-use` | `409` | Edição remove versão escolhida por produtos. | `technology`, `version`, `products[]` |
 | `system-already-exists` | `409` | Segundo sistema do produto (CA-05). | — |
-| `component-has-integrations` | `409` | Edição do sistema remove componente com integrações no produto. | `integrations[]` |
+| `component-has-integrations` | `409` | `PATCH` do sistema retira um componente com integrações no produto. | `integrations[]` |
 | `duplicate-integration` | `409` | Mesmo produto, origem e destino (CA-10). | — |
 | `product-inactive` | `409` | Alteração de sistema ou integração de produto desativado. | — |
 | `term-key-in-use` | `409` | Chave derivada ou informada já usada por outro termo da categoria ou da categoria-par (`framework`/`technology`). | `existing_id` |
 | `unknown-product` | `422` | Sistema ou integração referencia produto inexistente. | — |
 | `unknown-components` | `422` | Sistema referencia componentes inexistentes (regra 1). | `components[]` |
-| `duplicate-system-component` | `422` | Componente repetido no sistema. | `components[]` |
+| `duplicate-system-component` | `422` | Componente repetido na lista do sistema, na criação ou no `PATCH`. | `components[]` |
 | `version-not-available` | `422` | Versão escolhida fora das disponíveis (CA-06). | `component`, `technology`, `version`, `available_versions` |
 | `missing-version-choice` | `422` | Item com `available_versions` sem escolha (CA-07). | `pending[]` (`component`, `technology`, `available_versions`) |
 | `integration-outside-product` | `422` | Origem ou destino fora do sistema do produto (CA-09). | `components[]` |
@@ -566,7 +635,7 @@ db.components.createIndex({ "info.technology": 1 })
 
 #### Coleção `systems`
 
-O formato é o do `AGENTS.md`, com `_id` `ObjectId` gerado. Os itens sem `version` ou sem `stack` são gravados sem o campo. Índices:
+O formato é o do `AGENTS.md`, com `_id` `ObjectId` gerado. Como em todas as coleções, campos nulos ou vazios não são gravados: um item sem `version` ou sem escolhas fica sem o campo, e um sistema sem componentes fica sem `components`. O `PATCH` grava a lista `components` inteira com `$set` quando ela muda; `product` não é reescrito. Índices:
 
 ```text
 db.systems.createIndex({ product: 1 }, { unique: true })
@@ -599,7 +668,7 @@ Mesmos campos do `AGENTS.md`, mais `match_keys`, que é derivado e nunca exposto
 | `category` | `string` | sim | Categoria. |
 | `key` | `string` | sim | `^[a-z0-9-]+$`. |
 | `label` | `string` | sim | Rótulo. |
-| `synonyms` | `string[]` | sim | Variações reconhecidas. |
+| `synonyms` | `string[]` | não | Variações reconhecidas; ausente até a primeira variação, quando `$addToSet` cria o campo. |
 | `active` | `bool` | sim | `true`. |
 | `match_keys` | `string[]` | sim | Formas compacta e sem sufixo de `key`, `label` e `synonyms`. |
 
@@ -647,7 +716,7 @@ O índice único multikey impede que dois termos da mesma categoria compartilhem
 
 ### Endpoints da API
 
-A API não tem prefixo de caminho, e o corpo usa `application/json`. As listas não são paginadas, porque o volume do PRD é baixo, e vêm ordenadas pelo identificador. Não há autenticação na v1. Os exemplos de corpo referenciam os [Modelos de dados](#modelos-de-dados).
+A API não tem prefixo de caminho, e o corpo usa `application/json`, ou `application/merge-patch+json` no `PATCH`. Alterações usam `PATCH` (ver [Alteração parcial](#alteração-parcial-patch)); não há `PUT`. As listas não são paginadas, porque o volume do PRD é baixo, e vêm ordenadas pelo identificador. Não há autenticação na v1. Os exemplos de corpo referenciam os [Modelos de dados](#modelos-de-dados).
 
 #### Visão geral
 
@@ -656,21 +725,21 @@ A API não tem prefixo de caminho, e o corpo usa `application/json`. As listas n
 | `GET` | `/products` | Lista produtos. |
 | `POST` | `/products` | Cria produto. |
 | `GET` | `/products/{name}` | Consulta produto. |
-| `PUT` | `/products/{name}` | Edita produto, inclusive `active`. |
+| `PATCH` | `/products/{name}` | Altera atributos do produto, inclusive `active`. |
 | `GET` | `/products/{name}/graph` | Grafo C4 do produto. |
 | `GET` | `/components` | Lista componentes. |
 | `POST` | `/components` | Cria componente. |
 | `GET` | `/components/{name}` | Consulta componente. |
-| `PUT` | `/components/{name}` | Edita componente. |
+| `PATCH` | `/components/{name}` | Altera atributos do componente. |
 | `DELETE` | `/components/{name}` | Exclui componente sem uso. |
 | `GET` | `/components/{name}/usages` | Produtos e integrações que usam o componente. |
 | `POST` | `/systems` | Cria o sistema de um produto. |
 | `GET` | `/systems/{product}` | Consulta o sistema, com pendências. |
-| `PUT` | `/systems/{product}` | Substitui a composição do sistema. |
+| `PATCH` | `/systems/{product}` | Altera a composição do sistema, com a lista completa de componentes. |
 | `GET` | `/integrations` | Lista as integrações de um produto. |
 | `POST` | `/integrations` | Cria integração. |
 | `GET` | `/integrations/{id}` | Consulta integração. |
-| `PUT` | `/integrations/{id}` | Edita integração. |
+| `PATCH` | `/integrations/{id}` | Altera atributos da integração. |
 | `DELETE` | `/integrations/{id}` | Exclui integração. |
 | `GET` | `/dictionary/suggestions` | Sugestões do autocompletar. |
 | `GET` | `/dictionary/terms` | Lista termos de uma categoria. |
@@ -793,18 +862,52 @@ Consulta um produto, ativo ou desativado.
 
 ---
 
-#### `PUT /products/{name}`
+#### `PATCH /products/{name}`
 
-Edita rótulo, segmentações e `active`. A sigla é imutável.
+Altera só os atributos enviados: `label`, `segmentation`, `sub_segmentation` e `active`. Os demais ficam como estão. A sigla é imutável.
 
-**Corpo:** `label`, `segmentation`, `sub_segmentation` e `active`, todos obrigatórios. Se o corpo trouxer `name`, ele precisa ser igual ao do caminho; senão, a resposta é `400`.
+**Corpo** (JSON Merge Patch)
+
+| Parâmetro | Tipo | Padrão | Regras |
+| --- | --- | --- | --- |
+| `label` | `string` | mantém o atual | Não vazio. `null` gera `400`. |
+| `segmentation` | `string` | mantém o atual | Normalizado na categoria `segmentation`. `null` gera `400`. |
+| `sub_segmentation` | `string` | mantém o atual | Normalizado na categoria `sub-segmentation`. `null` gera `400`. |
+| `active` | `boolean` | mantém o atual | `false` desativa, e `true` reativa. `null` gera `400`. |
+| `name` | `string` | — | Opcional; se vier, precisa ser igual ao do caminho. |
 
 | Status | Corpo | Quando |
 | --- | --- | --- |
-| `200` | `Product` | Editado. |
-| `400` | `ProblemDetail` `invalid-request` | Campo ausente ou `name` divergente. |
+| `200` | `Product` | Alterado, ou sem mudança (nada é gravado). |
+| `400` | `ProblemDetail` `invalid-request` | `name` divergente ou campo obrigatório com `null` ou vazio. |
 | `404` | `ProblemDetail` `product-not-found` | Inexistente. |
 | `422` | `ProblemDetail` `unknown-term` | Segmentação sem termo. |
+| `503` | `ProblemDetail` `database-unavailable` | Banco indisponível. |
+
+**Exemplo — só o rótulo**
+
+```http
+PATCH /products/pcr
+Content-Type: application/merge-patch+json
+```
+
+```text
+{ "label": "Pagamentos" }
+```
+
+```text
+HTTP/1.1 200 OK
+
+{ "name": "pcr", "label": "Pagamentos", "segmentation": "pagamentos", "sub_segmentation": "cartoes", "active": true }
+```
+
+O documento recebe só `$set: { label: "Pagamentos" }`; `segmentation`, `sub_segmentation` e `active` não são reescritos.
+
+**Exemplo — desativação**
+
+```text
+{ "active": false }
+```
 
 > Enviar `active: false` desativa o produto, e `active: true`, reativa. Não há outra forma de remover produtos.
 
@@ -825,10 +928,10 @@ Devolve o grafo do produto para o desenho C4 (CA-15, CA-18).
 **Exemplo — produto sem sistema**
 
 ```text
-{ "product": { "name": "sgr", "label": "Seguros", "segmentation": "seguros", "sub_segmentation": "vida", "active": true }, "nodes": [], "edges": [] }
+{ "product": { "name": "sgr", "label": "Seguros", "segmentation": "seguros", "sub_segmentation": "vida", "active": true } }
 ```
 
-> O grafo é montado no `domain` com quatro leituras: produto, sistema, componentes por nome (`$in`) e integrações do produto. Escolhas pendentes saem com `version: null`.
+> O grafo é montado no `domain` com quatro leituras: produto, sistema, componentes por nome (`$in`) e integrações do produto. Escolhas pendentes saem sem `version`.
 
 ---
 
@@ -872,7 +975,7 @@ POST /components
 HTTP/1.1 201 Created
 Location: /components/db-firp-core
 
-{ "name": "db-firp-core", "type": "database", "description": null, "info": { "technology": "postgres", "kind": "relational", "version": "16" } }
+{ "name": "db-firp-core", "type": "database", "info": { "technology": "postgres", "kind": "relational", "version": "16" } }
 ```
 
 **Exemplo — nome em uso (CA-03)**
@@ -893,17 +996,55 @@ Location: /components/db-firp-core
 
 ---
 
-#### `PUT /components/{name}`
+#### `PATCH /components/{name}`
 
-Edita descrição, `type` e `info`. O nome é imutável: renomear é criar outro componente (RF6).
+Altera só os atributos enviados: `description`, `type` e `info`. O nome é imutável: renomear é criar outro componente (RF6).
+
+- `info` e `info.language` são mesclados campo a campo: `{ "info": { "language": { "version": "11" } } }` muda só a versão da linguagem e preserva `language.name` e `stack`.
+- `info.stack` é uma lista: quando muda, é enviada completa, com todas as tecnologias, e cada item com todas as suas `available_versions`. O backend compara com a stack gravada:
+  - tecnologia a mais com `available_versions`: aceita, e cada produto que usa o componente passa a ter uma escolha pendente;
+  - versão a mais em `available_versions`: aceita, sem efeito nos produtos;
+  - versão a menos que algum produto escolheu: recusada com `409 chosen-version-in-use`;
+  - tecnologia a menos, ou convertida em versão fixa: aceita, e as escolhas dos produtos ficam obsoletas;
+  - versão fixa alterada: aceita, e reflete em todos os produtos.
+- `description: null` remove a descrição.
+- Trocar o `type` exige que o `info` resultante seja válido para o novo tipo: os campos do tipo anterior são removidos com `null` no mesmo corpo (`toMergePatch` faz isso no frontend). Um `info` misturado gera `400`.
 
 | Status | Corpo | Quando |
 | --- | --- | --- |
-| `200` | `CatalogComponent` | Editado. |
-| `400` | `ProblemDetail` `invalid-request` | Mesmas regras do `POST`; `name` no corpo diferente do caminho. |
+| `200` | `CatalogComponent` | Alterado, ou sem mudança (nada é gravado). |
+| `400` | `ProblemDetail` `invalid-request` | O resultado viola as regras de forma do `POST`; `name` no corpo diferente do caminho; campo obrigatório removido. |
 | `404` | `ProblemDetail` `component-not-found` | Inexistente. |
 | `409` | `ProblemDetail` `chosen-version-in-use` | Remove uma versão disponível escolhida por produtos. |
 | `422` | `ProblemDetail` `unknown-term` | Valor controlado sem termo. |
+
+**Exemplo — só a descrição**
+
+```http
+PATCH /components/db-firp-core
+Content-Type: application/merge-patch+json
+```
+
+```text
+{ "description": "Base transacional do FIRP" }
+```
+
+```text
+HTTP/1.1 200 OK
+
+{ "name": "db-firp-core", "type": "database", "description": "Base transacional do FIRP",
+  "info": { "technology": "postgres", "kind": "relational", "version": "16" } }
+```
+
+**Exemplo — uma versão a mais no atlante**
+
+A stack vai completa: o `jboss`, que não mudou, também é enviado.
+
+```text
+{ "info": { "stack": [
+  { "name": "jboss", "version": "8" },
+  { "name": "atlante", "available_versions": ["1", "2", "3", "4"] } ] } }
+```
 
 **Exemplo — versão escolhida em uso**
 
@@ -937,14 +1078,14 @@ Navegação do componente para os produtos que o usam (PRD, fluxo de cadastro).
 
 | Status | Corpo | Quando |
 | --- | --- | --- |
-| `200` | `ComponentUsages` | Componente existente, inclusive sem usos (listas vazias). |
+| `200` | `ComponentUsages` | Componente existente. Sem usos, a resposta traz só `component`. |
 | `404` | `ProblemDetail` `component-not-found` | Inexistente. |
 
 ---
 
 #### `POST /systems`
 
-Cria o sistema de um produto (CA-05 a CA-08).
+Cria o sistema de um produto (CA-05 a CA-08), com os componentes iniciais, se houver. Depois de criado, o sistema é alterado por `PATCH /systems/{product}`.
 
 **Corpo:** ver `ProductSystem`, sem `pending_choices`.
 
@@ -971,7 +1112,7 @@ Cria o sistema de um produto (CA-05 a CA-08).
   "detail": "O produto pcr já tem um sistema. Edite o sistema existente em vez de criar outro." }
 ```
 
-> Quando há várias violações, a ordem de verificação é fixa: produto, componentes inexistentes, componentes repetidos, versões fora das disponíveis e escolhas pendentes. A primeira encontrada é devolvida com todos os itens dela.
+> Quando há várias violações, a ordem de verificação é fixa: produto, componentes inexistentes, componentes repetidos, versões fora das disponíveis e escolhas pendentes. A primeira encontrada é devolvida com todos os itens dela. O `PATCH` segue a mesma ordem, com a retirada de componentes com integrações (regra 9) verificada depois dos componentes repetidos.
 
 ---
 
@@ -984,17 +1125,50 @@ Cria o sistema de um produto (CA-05 a CA-08).
 
 ---
 
-#### `PUT /systems/{product}`
+#### `PATCH /systems/{product}`
 
-Substitui a lista de componentes do sistema.
+Altera a composição do sistema. O único atributo alterável é `components`, uma lista: a tela mostra todos os componentes do sistema e envia a lista completa, inclusive os componentes que não mudaram.
+
+O backend compara a lista recebida com a gravada:
+
+- componente a mais: precisa existir (regra 1) e ter as escolhas de versão (regras 2 e 3);
+- componente a menos: não pode ser origem nem destino de integrações do produto (regra 9);
+- componente alterado (`version` ou `stack`): as escolhas são validadas (regras 2 e 3);
+- pendências: toda escolha pendente da lista precisa vir preenchida (regra 3), e as escolhas obsoletas são descartadas.
+
+Cada componente da lista vai completo: enviado sem `version`, ele fica sem versão no produto. O `stack` de cada componente segue a mesma regra das listas.
 
 | Status | Corpo | Quando |
 | --- | --- | --- |
-| `200` | `ProductSystem` | Editado; escolhas obsoletas descartadas. |
-| `404` | `ProblemDetail` `system-not-found` | Produto sem sistema. |
+| `200` | `ProductSystem` | Alterado, ou sem mudança (nada é gravado). |
+| `400` | `ProblemDetail` `invalid-request` | `product` no corpo diferente do caminho; campo obrigatório de um componente ausente. |
+| `404` | `ProblemDetail` `product-not-found` ou `system-not-found` | Produto inexistente ou sem sistema. |
 | `409` | `ProblemDetail` `product-inactive` | Produto desativado. |
-| `409` | `ProblemDetail` `component-has-integrations` | A edição retira um componente que é origem ou destino de integrações do produto. |
-| `422` | Mesmos códigos do `POST` | Regras 1 a 3. |
+| `409` | `ProblemDetail` `component-has-integrations` | A lista retira um componente que é origem ou destino de integrações do produto. |
+| `422` | `ProblemDetail` `unknown-components`, `duplicate-system-component`, `version-not-available` ou `missing-version-choice` | Regras 1 a 3. |
+
+**Exemplo — só a versão de um componente**
+
+A lista vai completa: o `db-firp-core`, que não mudou, também é enviado.
+
+```http
+PATCH /systems/pcr
+Content-Type: application/merge-patch+json
+```
+
+```text
+{ "components": [
+  { "component": "connector-cd-plugin", "version": "4", "stack": [ { "name": "atlante", "version": "2" } ] },
+  { "component": "db-firp-core" } ] }
+```
+
+```text
+HTTP/1.1 200 OK
+
+{ "product": "pcr", "components": [
+  { "component": "connector-cd-plugin", "version": "4", "stack": [ { "name": "atlante", "version": "2" } ] },
+  { "component": "db-firp-core" } ] }
+```
 
 **Exemplo — componente com integrações**
 
@@ -1051,15 +1225,49 @@ Cria uma integração (CA-09, CA-10).
 
 ---
 
-#### `GET /integrations/{id}`, `PUT /integrations/{id}` e `DELETE /integrations/{id}`
+#### `GET /integrations/{id}` e `DELETE /integrations/{id}`
 
 | Método | Status | Corpo | Quando |
 | --- | --- | --- | --- |
 | `GET` | `200` | `Integration` | Encontrada. |
-| `GET`/`PUT`/`DELETE` | `404` | `ProblemDetail` `integration-not-found` | Inexistente ou `id` em formato inválido. |
-| `PUT` | `200` | `Integration` | Editada. Reaplica as validações do `POST`, ignorando a própria integração na verificação de repetição. `product` divergente gera `400`. |
-| `PUT`/`DELETE` | `409` | `ProblemDetail` `product-inactive` ou `duplicate-integration` | Produto desativado; a edição gera uma repetição. |
+| `GET`/`DELETE` | `404` | `ProblemDetail` `integration-not-found` | Inexistente ou `id` em formato inválido. |
+| `DELETE` | `409` | `ProblemDetail` `product-inactive` | Produto desativado. |
 | `DELETE` | `204` | — | Excluída. |
+
+---
+
+#### `PATCH /integrations/{id}`
+
+Altera só os atributos enviados: `origin_id`, `destination_id`, `mode`, `protocol`, `permission` e `description`. O produto é imutável.
+
+- `description: null` remove a descrição, e `permission: null` remove a permissão.
+- O resultado passa pelas validações do `POST`: origem e destino no sistema (regra 4), origem diferente do destino e permissão coerente com os tipos. A verificação de repetição ignora a própria integração; trocar a origem ou o destino para uma ligação já existente é recusado, inclusive sob concorrência (índice único).
+
+| Status | Corpo | Quando |
+| --- | --- | --- |
+| `200` | `Integration` | Alterada, ou sem mudança (nada é gravado). |
+| `400` | `ProblemDetail` `invalid-request` | `product` ou `id` no corpo diferente do atual; `mode` ou `permission` fora do conjunto; origem igual ao destino; campo obrigatório removido. |
+| `404` | `ProblemDetail` `integration-not-found` | Inexistente ou `id` em formato inválido. |
+| `409` | `ProblemDetail` `product-inactive` ou `duplicate-integration` | Produto desativado; a alteração gera uma repetição. |
+| `422` | `ProblemDetail` `integration-outside-product`, `invalid-permission` ou `unknown-term` | Regras 4 e 6 e permissão. |
+
+**Exemplo — só a descrição**
+
+```http
+PATCH /integrations/6763a1f0c2b4e91a5d0f1a20
+Content-Type: application/merge-patch+json
+```
+
+```text
+{ "description": "Grava e consulta as transações" }
+```
+
+```text
+HTTP/1.1 200 OK
+
+{ "id": "6763a1f0c2b4e91a5d0f1a20", "product": "pcr", "origin_id": "connector-cd-plugin", "destination_id": "db-firp-core",
+  "mode": "sync", "protocol": "jdbc", "permission": "write", "description": "Grava e consulta as transações" }
+```
 
 ---
 
@@ -1164,7 +1372,7 @@ POST /dictionary/terms
 HTTP/1.1 201 Created
 Location: /dictionary/terms/technology:kafka
 
-{ "id": "technology:kafka", "category": "technology", "key": "kafka", "label": "Kafka", "synonyms": [], "active": true }
+{ "id": "technology:kafka", "category": "technology", "key": "kafka", "label": "Kafka", "active": true }
 ```
 
 ---
@@ -1198,7 +1406,7 @@ Nenhum filtro é obrigatório. Sem filtros, a busca lista todos os pares (produt
 
 | Status | Corpo | Quando |
 | --- | --- | --- |
-| `200` | `SearchResult` | Sempre, inclusive vazio. |
+| `200` | `SearchResult` | Sempre. Sem correspondência, `{}`. |
 | `400` | `ProblemDetail` `invalid-request` | `version` sem `technology`. |
 | `503` | `ProblemDetail` | Banco indisponível. |
 
@@ -1222,7 +1430,7 @@ GET /search?technology=cobol
 ```
 
 ```text
-{ "items": [] }
+{}
 ```
 
 > **Execução:** `MongoSearchCatalogGateway` faz uma agregação a partir de `components`.
@@ -1251,9 +1459,9 @@ O único sistema externo do backend é o **MongoDB**, pelo Spring Data MongoDB. 
   - Falha de conexão, seleção de servidor ou timeout: `ERROR` no adaptador, com recurso, operação, identificadores e mensagem original sanitizada, e resposta `503 database-unavailable`. Não há retry na aplicação; os retries de leitura e escrita do driver ficam ativos (padrão).
   - Chave duplicada: tratada como recusa do domínio, não como falha.
   - Timeout após o envio de uma escrita: resposta `503` com orientação para consultar antes de repetir, nunca como gravação confirmada.
-- **Idempotência:** `POST` não é idempotente, e a repetição é barrada pelos índices únicos. `PUT` e `DELETE` são idempotentes no efeito; um `DELETE` repetido responde `404`. O registro de sinônimos usa `$addToSet`, idempotente.
+- **Idempotência:** `POST` não é idempotente, e a repetição é barrada pelos índices únicos. `PATCH` com JSON Merge Patch é idempotente: repetir o mesmo corpo não muda mais nada, e a repetição não grava. `DELETE` é idempotente no efeito; um `DELETE` repetido responde `404`. O registro de sinônimos usa `$addToSet`, idempotente.
 - **Índices:** são criados pela aplicação na inicialização (`MongoIndexConfiguration`, com `IndexOperations.ensureIndex`), nunca pelos testes. Uma falha na criação impede a subida, com log `ERROR`.
-- **CORS:** `CorsProperties` (`catalog.cors.allowed-origins`, variável `CATALOG_CORS_ALLOWED_ORIGINS`, padrão `http://localhost:5173`) libera `GET`, `POST`, `PUT` e `DELETE` e expõe o header `Location`. Os E2E da interface informam a origem `http://localhost:15173`.
+- **CORS:** `CorsProperties` (`catalog.cors.allowed-origins`, variável `CATALOG_CORS_ALLOWED_ORIGINS`, padrão `http://localhost:5173`) libera `GET`, `POST`, `PATCH` e `DELETE`, aceita o header `Content-Type` com `application/merge-patch+json` e expõe o header `Location`. Os E2E da interface informam a origem `http://localhost:15173`.
 - **Navegador:** as exportações usam a API de download do navegador (`URL.createObjectURL` com `<a download>`); o link direto é a rota `/products/{name}/diagram` do frontend.
 
 ### Telas e rotas do frontend
@@ -1263,12 +1471,12 @@ O único sistema externo do backend é o **MongoDB**, pelo Spring Data MongoDB. 
 | `/` | — | Redireciona para `/products`. |
 | `/products` | `views/products/ProductListView` | Lista, filtro "incluir desativados" e botão "Novo produto". |
 | `/products/new` | `views/products/ProductFormView` | Sigla, rótulo e segmentações com autocompletar. |
-| `/products/:name` | `views/products/ProductDetailView` | Dados do produto, edição, ativar/desativar (com confirmação) e links para sistema, integrações e desenho. |
-| `/products/:name/system` | `views/systems/SystemView` | Composição: adicionar componentes, versão no produto e escolha de versões restrita às disponíveis; pendências destacadas. Somente leitura quando o produto está desativado. |
+| `/products/:name` | `views/products/ProductDetailView` | Dados do produto, edição (envia só os campos alterados), ativar/desativar (com confirmação) e links para sistema, integrações e desenho. |
+| `/products/:name/system` | `views/systems/SystemView` | Composição: lista todos os componentes do sistema, com a versão no produto e a escolha de versões restrita às disponíveis; ao salvar, envia a lista completa quando ela mudou; pendências destacadas. Somente leitura quando o produto está desativado. |
 | `/products/:name/integrations` | `views/integrations/IntegrationsView` | Lista e formulário (origem e destino entre os componentes do sistema, modo, protocolo, permissão e descrição). |
 | `/products/:name/diagram` | `views/diagram/DiagramView` | Link direto (RF27). Desenho interativo, menu de exportação, aviso de produto desativado e alternativa textual (tabelas de componentes e integrações). Clicar em um nó abre `/components/:name`. |
 | `/components` | `views/components/ComponentListView` | Lista com filtro por tipo. |
-| `/components/new` e `/components/:name` | `views/components/ComponentFormView` e `ComponentDetailView` | Formulário por tipo, editor de stack com as duas formas, usos e exclusão com a lista de usos em caso de recusa. |
+| `/components/new` e `/components/:name` | `views/components/ComponentFormView` e `ComponentDetailView` | Formulário por tipo, editor de stack com as duas formas, edição que envia só os campos alterados (a stack, quando muda, vai completa), usos e exclusão com a lista de usos em caso de recusa. |
 | `/dictionary` | `views/dictionary/DictionaryView` | Termos por categoria e criação de termo. |
 | `/search` | `views/search/SearchView` | Filtros sincronizados com a query string, para a URL ser compartilhável, e resultado com `VersionSourceBadge` ("fixa no componente" / "escolhida no produto"). |
 
@@ -1306,16 +1514,16 @@ Comandos, executados em `backend/`:
 | --- | --- | --- | --- |
 | TU-01 | `ProductTest`: aceita sigla `pcr` e recusa sigla com maiúscula, espaço ou vazia | CA-01 | `IllegalArgumentException` com mensagem do formato; sigla válida construída. |
 | TU-02 | `CreateProductUseCaseTest`: grava produto com segmentações normalizadas e recusa sigla em uso | CA-01 | Fake com o produto gravado com `pagamentos`; `ProductNameInUseException` sem gravação. |
-| TU-03 | `UpdateProductUseCaseTest`: desativa e reativa; recusa produto inexistente | CA-01, CA-21 | `active` alterado; `ProductNotFoundException`. |
+| TU-03 | `UpdateProductUseCaseTest`: altera só o `label`; `PATCH` sem mudança não grava; desativa e reativa; recusa produto inexistente | CA-01, CA-21 | Gateway recebe o anterior e o alterado, que diferem só no `label`; gateway não chamado sem mudança; `active` alterado; `ProductNotFoundException`. |
 | TU-04 | `AvailableVersionsTest`: aceita versão disponível e recusa a 4 com a mensagem das disponíveis | CA-06 | Mensagem exata "A versão 4 do atlante não está entre as disponíveis: 1, 2, 3". |
 | TU-05 | `CatalogComponentTest`: aplicação com item fixo e item com `available_versions`; recusa item com as duas formas ou nenhuma, lista vazia ou repetida, e `kind` incompatível com `type` | CA-02 | Formas preservadas; `IllegalArgumentException` em cada recusa. |
 | TU-06 | `CreateComponentUseCaseTest`: recusa nome em uso e resolve valores controlados antes de gravar | CA-03, CA-12 | `ComponentNameInUseException` sem gravação; componente gravado com `postgres` e sinônimo registrado após a gravação. |
 | TU-07 | `DeleteComponentUseCaseTest`: recusa componente em sistema ou integração, informando os usos; exclui componente livre | CA-04 | `ComponentInUseException` com produtos e integrações; exclusão chamada uma vez. |
-| TU-08 | `UpdateComponentUseCaseTest`: recusa remover versão escolhida; aceita acrescentar item com `available_versions`; aceita mudar versão fixa | CA-22, CA-23 | `ChosenVersionInUseException` com `["pcr"]`; gravações aceitas. |
+| TU-08 | `UpdateComponentUseCaseTest`: altera só a `description`; stack completa com uma versão a mais no atlante preserva o `jboss`; recusa stack sem uma versão escolhida; aceita tecnologia a mais com `available_versions`; aceita mudar versão fixa | CA-22, CA-23 | Anterior e alterado diferem só no atributo ou no elemento alterado; `ChosenVersionInUseException` com `["pcr"]`; gravações aceitas. |
 | TU-09 | `ProductSystemTest`: regras 1 a 3 (componente inexistente, repetido, versão fora, escolha ausente) na ordem definida | CA-06, CA-07 | Exceção correspondente com todos os itens da violação. |
 | TU-10 | `ProductSystemPendingChoicesTest`: calcula pendências e ignora escolhas obsoletas | CA-07, CA-22 | Lista de `PendingChoice` esperada; escolha de item fixo ignorada. |
 | TU-11 | `CreateSystemUseCaseTest`: recusa segundo sistema, produto inexistente e produto desativado | CA-05, CA-21 | `SystemAlreadyExistsException`, `UnknownProductException`, `ProductInactiveException`, sem gravação. |
-| TU-12 | `UpdateSystemUseCaseTest`: recusa retirar componente com integrações; descarta escolhas obsoletas | CA-22 (RF33, D-04) | `ComponentHasIntegrationsException` com as integrações; sistema gravado sem a escolha obsoleta. |
+| TU-12 | `UpdateSystemUseCaseTest`: compara a lista recebida com a gravada; componente a mais inexistente ou sem a escolha recusado; componente a menos com integrações recusado; versão alterada de um componente preserva as escolhas dele e os demais componentes; pendência exigida; escolhas obsoletas descartadas; lista igual à gravada não grava; produto desativado | CA-06, CA-07, CA-21, CA-22 (RF33, D-04) | `UnknownComponentsException`, `MissingVersionChoiceException`, `ComponentHasIntegrationsException` com as integrações; anterior e alterado diferem só na `version` alterada; gateway não chamado sem mudança; `ProductInactiveException`. |
 | TU-13 | `IntegrationTest`: permissão obrigatória com banco e proibida sem banco; origem diferente do destino | CA-09 | Exceções de permissão e de mesma origem e destino. |
 | TU-14 | `CreateIntegrationUseCaseTest`: recusa destino fora do sistema, integração repetida e produto desativado; propaga falha do gateway sem gravar | CA-09, CA-10 | `IntegrationOutsideProductException` com o componente; `DuplicateIntegrationException`; falha propagada e `insert` nunca chamado. |
 | TU-15 | `TermNormalizerTest` (parametrizado): `postgresDB`, `postgres DB`, `POSTGRES` → `postgres`; `DB2` → `db2`; `log4j` intacto; `db` sozinho não vira vazio | CA-12, CA-13 | Formas compacta e sem sufixo esperadas. |
@@ -1328,7 +1536,7 @@ Comandos, executados em `backend/`:
 | TU-22 | `SearchResultAssemblerTest`: atlante 1 só nos produtos com 1; jboss fixo com `source=component`; filtros combinados; componente sem produto; produto desativado excluído por padrão | CA-19, CA-20 | Itens esperados. |
 | TU-23 | `SearchCatalogUseCaseTest`: `version` sem `technology` recusado; tecnologia sem termo devolve vazio sem consultar candidatos | CA-19 | `IllegalArgumentException`; resultado vazio e gateway não chamado. |
 | TU-24 | DTOs (`ComponentRequest`/`Response`, `ProductRequest`/`Response`, `SystemRequest`/`Response`, `IntegrationRequest`/`Response`, `SearchResponse`, `GraphResponse`): `toDomain`/`fromDomain` preservam formas e nulabilidade | CA-01, CA-02, CA-15, CA-20 | Igualdade com o modelo de referência. |
-| TU-25 | Documentos (`ComponentDocument`, `StackItemDocument`, `SystemDocument`, `ProductDocument`, `DictionaryTermDocument`): conversões, item de sistema sem `stack`, `active` ausente lido como `true` | CA-02, CA-08 | Igualdade com o modelo de referência. |
+| TU-25 | Documentos (`ComponentDocument`, `StackItemDocument`, `SystemDocument`, `ProductDocument`, `DictionaryTermDocument`): conversões, item de sistema sem `stack`, `active` ausente lido como `true`, lista vazia convertida em campo ausente e campo ausente lido como lista vazia | CA-02, CA-08 | Igualdade com o modelo de referência; nenhum campo `null` ou lista vazia no documento. |
 | TU-26 | `ApiExceptionHandlerTest`: cada exceção do domínio vira o status, o `code`, o `detail` e as extensões da tabela; falha de banco vira `503` sem mensagem do driver | CA-03 a CA-10 | `ProblemDetail` esperado por caso. |
 | TU-27 | `LogSanitizerTest`: remove URIs `mongodb://usuario:<DB_PASSWORD_FICTICIA>@...` e `mongodb+srv://` e neutraliza quebras de linha | — (logs.md) | Texto com `[REMOVIDO]`, sem fragmentos. |
 | TU-28 | `shapes.test.ts`: cada `type`/`kind` mapeia para a forma C4 | CA-15 | Forma esperada por caso. |
@@ -1337,63 +1545,71 @@ Comandos, executados em `backend/`:
 | TU-31 | `identifiers.test.ts`: aliases seguros e únicos (`atl.client.batch.01`, colisões, início numérico) | CA-17 | Aliases esperados. |
 | TU-32 | `exporters/*.test.ts` (um por formato): grafo pequeno com container, banco, fila, pessoa e sistema externo comparado ao texto esperado | CA-17 | Mermaid C4, flowchart, draw.io, JSON, Structurizr e C4-PlantUML iguais ao esperado. |
 | TU-33 | `exportImage.test.ts`: calcula limites e viewport e chama o html-to-image com dimensões e fundo | CA-17 | Chamadas com os parâmetros esperados (html-to-image simulado). |
-| TU-34 | `services/*.test.ts`: URL a partir de `VITE_API_URL`, método, corpo e conversão; `ApiError` com `code`, `detail` e extensões do `ProblemDetail` | CA-03 a CA-10 | Chamadas e erros esperados. |
+| TU-34 | `services/*.test.ts`: URL a partir de `VITE_API_URL`, método, corpo e conversão; `PATCH` com `application/merge-patch+json`; `ApiError` com `code`, `detail` e extensões do `ProblemDetail` | CA-03 a CA-10 | Chamadas e erros esperados. |
 | TU-35 | `useDictionarySuggestions.test.ts`: busca a cada tecla, cancela a requisição anterior e ignora resposta obsoleta | CA-11 | Sugestões da última digitação; `abort` chamado. |
 | TU-36 | `DictionaryAutocomplete.test.tsx`: seleção por teclado, "Será gravado como postgres" com `exact`, opção "Salvar como termo novo" sem correspondência, `Escape` fecha | CA-11, CA-12, CA-14 | Callbacks e textos visíveis esperados. |
 | TU-37 | `VersionChoiceSelect.test.tsx` e `VersionSourceBadge.test.tsx`: só versões disponíveis; campo pendente com `aria-invalid`; rótulos de origem | CA-06, CA-07, CA-20 | Opções e textos esperados. |
+| TU-38 | `UpdateIntegrationUseCaseTest`: altera só a `description`; `permission: null` em integração com banco recusada; troca do destino para fora do sistema recusada; repetição ignora a própria integração; produto desativado | CA-09, CA-10, CA-21 | Anterior e alterado diferem só na `description`; `InvalidPermissionException`, `IntegrationOutsideProductException`, `DuplicateIntegrationException` e `ProductInactiveException`, sem gravação. |
+| TU-39 | `JsonMergePatchTest`: os casos do apêndice A da RFC 7396 (campo ausente preserva, valor substitui, objeto mescla, lista substitui, `null` remove) e lista ou texto vazio removendo o campo | — (D-22) | Árvore resultante igual à esperada em cada caso. |
+| TU-40 | `ProductMergePatchTest`, `ComponentMergePatchTest`, `SystemMergePatchTest` e `IntegrationMergePatchTest`: aplicam o corpo ao recurso atual; `{ "label": ... }` muda só o rótulo; `info.language.version` muda só a versão e preserva `language.name` e `stack`; identificador divergente e `null` em campo obrigatório são recusados | CA-01, CA-02 | Modelo alterado igual ao atual exceto no atributo enviado; exceção de validação nas recusas. |
+| TU-41 | `changes(anterior, alterado)` de `ProductDocument`, `ComponentDocument`, `SystemDocument` e `IntegrationDocument`: só os caminhos alterados entram no `Update` | — (D-22) | `$set` só do atributo alterado; lista alterada inteira no caminho dela, e lista igual fora do `Update`; `$unset` do campo removido ou da lista que ficou vazia; `Update` vazio sem mudança. |
+| TU-42 | `requestBody.test.ts`: `toMergePatch` só com o campo alterado; objeto aninhado só com o subcampo alterado; lista alterada enviada completa, com os elementos que não mudaram; lista sem mudança fora do corpo; campo removido como `null`; troca de tipo remove os campos do tipo anterior; sem alteração, `{}`; `withoutEmptyFields` retira `null`, `undefined`, texto vazio e lista vazia e mantém `false` e `0` | CA-01, CA-02 | Corpos esperados por caso. |
 
 - **Backend:** os casos de uso são testados com fakes em memória fiéis aos contratos dos gateways (Liskov). Mockito é usado só para verificar ausência de gravação e propagação de falha. Não há Spring nem Docker no `domain`. Os nomes dos métodos ficam em português, em `snake_case`, com Arrange/Act/Assert.
 - **Frontend:** as funções de `c4/` são testadas sem renderizar; `fetch` é simulado só nos testes de `services/`, e o módulo de `services/`, nos de hooks e views. O canvas do React Flow não é renderizado no `jsdom`.
-- **Cenários críticos:** regras de domínio 1 a 6, normalização com valores de referência, origem da versão e conversores de exportação.
+- **Cenários críticos:** regras de domínio 1 a 6, normalização com valores de referência, origem da versão, conversores de exportação e alterações parciais.
+- **Alterações parciais:** cada recurso com `PATCH` (produto, componente, sistema e integração) tem, em cada camada, ao menos um teste que altera um único atributo e compara o recurso inteiro antes e depois: só aquele atributo mudou, e os demais continuam como estavam gravados. Nas listas, o teste envia a lista completa com um único elemento alterado e comprova que os demais elementos ficaram iguais; outros testes enviam um elemento a mais e um a menos e comprovam que o backend detecta e valida cada caso. Os testes de gateway comprovam também que a gravação não reescreve o documento: um atributo alterado no banco entre a leitura e a gravação é preservado.
+- **Omissão de campos vazios:** respostas e documentos não trazem campos nulos nem listas vazias, e `active: false` continua presente.
 
 ### Testes de integração
 
 | ID | Nome do caso de teste | Critérios de aceitação | Resultado esperado |
 | --- | --- | --- | --- |
-| TI-01 | `MongoProductGatewayIT`: insere, consulta e edita; sigla duplicada vira `ProductNameInUseException`; lista sem desativados por padrão | CA-01 | Documento em snake_case; exceção do domínio; filtro aplicado. |
-| TI-02 | `MongoComponentGatewayIT`: grava e lê as duas formas de stack e os três formatos de `info`; `_id` duplicado vira `ComponentNameInUseException` | CA-02, CA-03 | Ida e volta sem perda; exceção do domínio. |
+| TI-01 | `MongoProductGatewayIT`: insere, consulta e altera; `update` só do `label` preserva uma `segmentation` alterada direto no banco entre a leitura e a gravação; sigla duplicada vira `ProductNameInUseException`; lista sem desativados por padrão | CA-01 | Documento em snake_case, sem campos nulos; só o `label` reescrito; exceção do domínio; filtro aplicado. |
+| TI-02 | `MongoComponentGatewayIT`: grava e lê as duas formas de stack e os três formatos de `info`; `update` só de `info.language.version` preserva o restante do documento; `$unset` de `description`; stack vazia não gravada; `_id` duplicado vira `ComponentNameInUseException` | CA-02, CA-03 | Ida e volta sem perda; só o caminho alterado reescrito; documento sem o campo removido; exceção do domínio. |
 | TI-03 | `MongoComponentUsagesGatewayIT`: encontra sistemas e integrações (origem e destino) que usam o componente | CA-04 | `ComponentUsages` completo. |
 | TI-04 | `MongoSystemGatewayIT`: duas inserções concorrentes para o mesmo produto, uma gravada e outra recusada; item sem `stack` gravado sem o campo | CA-05 | Exatamente uma `SystemAlreadyExistsException`. |
 | TI-05 | `MongoSystemGatewayIT`: o mesmo componente em dois produtos com versões de atlante diferentes | CA-08 | Cada sistema lido com a sua escolha. |
-| TI-06 | `MongoIntegrationGatewayIT`: duas inserções concorrentes da mesma integração; `findByProductAndComponent` | CA-10 | Exatamente uma `DuplicateIntegrationException`. |
+| TI-06 | `MongoIntegrationGatewayIT`: duas inserções concorrentes da mesma integração; `findByProductAndComponent`; `update` só da `description` preserva o restante; trocar o destino para uma ligação existente | CA-10 | Exatamente uma `DuplicateIntegrationException` na concorrência; só a `description` reescrita; `DuplicateIntegrationException` na troca. |
 | TI-07 | `MongoDictionaryGatewayIT`: busca exata por `match_keys`, prefixo escapado (`c++`), `addSynonym` idempotente com atualização de `match_keys`, índice único entre termos | CA-11, CA-12, CA-14 | Termos esperados; sem duplicata. |
 | TI-08 | `MongoSearchCatalogGatewayIT`: `$elemMatch` não casa nome de um item com versão de outro; candidatos de atlante 1 e de jboss; componente sem sistema | CA-19, CA-20 | Candidatos esperados. |
 | TI-09 | `MongoIndexConfigurationIT`: os índices da seção de coleções são criados na subida | CA-05, CA-10, CA-12 | `listIndexes` contém os índices, com `unique` onde especificado. |
 | TI-10 | `MongoFailureIT`: com o container pausado, uma operação gera `ERROR` sanitizado e lança a exceção de falha, sem virar vazio ou `404` | — (logs.md) | Log com `recurso`, `operacao` e sem URI; exceção preservando a causa. |
 | TI-11 | `HealthLoggingIT`: `GET /actuator/health` (com e sem query string) não gera log | — (logs.md) | Nenhuma linha de log capturada. |
-| TI-12 | `ProductControllerDocumentationTest`: listar, criar (`201` com `Location`), consultar, editar, desativar, `404` e `409` | CA-01 | Snippets `products/*` gerados; status e campos verificados. |
-| TI-13 | `ComponentControllerDocumentationTest`: as duas formas de stack, cada `info`, nome em uso, exclusão em uso, usos e `chosen-version-in-use` | CA-02, CA-03, CA-04, CA-23 | Snippets `components/*`. |
-| TI-14 | `SystemControllerDocumentationTest`: criar, consultar com pendências, editar, segundo sistema, versão indisponível, escolha pendente, componente com integrações | CA-05, CA-06, CA-07, CA-22 | Snippets `systems/*`. |
-| TI-15 | `IntegrationControllerDocumentationTest`: CRUD, fora do produto, repetida, permissão, produto desativado | CA-09, CA-10 | Snippets `integrations/*`. |
+| TI-12 | `ProductControllerDocumentationTest`: listar, criar (`201` com `Location`), consultar, alterar só o rótulo (`PATCH`), desativar, `404` e `409` | CA-01 | Snippets `products/*` gerados; status e campos verificados; `active: false` presente na resposta. |
+| TI-13 | `ComponentControllerDocumentationTest`: as duas formas de stack, cada `info`, `PATCH` só da descrição, nome em uso, exclusão em uso, usos e `chosen-version-in-use` | CA-02, CA-03, CA-04, CA-23 | Snippets `components/*`; resposta sem `description` quando ela não existe. |
+| TI-14 | `SystemControllerDocumentationTest`: criar, consultar com pendências, `PATCH` com a lista completa (componente a mais, a menos e com a versão alterada), segundo sistema, versão indisponível, escolha pendente, componente repetido, componente com integrações | CA-05, CA-06, CA-07, CA-22 | Snippets `systems/*`. |
+| TI-15 | `IntegrationControllerDocumentationTest`: criar, listar, consultar, `PATCH` só da descrição, excluir, fora do produto, repetida, permissão, produto desativado | CA-09, CA-10 | Snippets `integrations/*`. |
 | TI-16 | `DictionaryControllerDocumentationTest`: sugestões (prefixo, exato, vazio), listar, criar (`201`, `200` variação, `409`) | CA-11, CA-12, CA-14 | Snippets `dictionary/*`. |
 | TI-17 | `GraphControllerDocumentationTest`: grafo completo, produto sem sistema e `404` | CA-15 | Snippets `graph/*`. |
-| TI-18 | `SearchControllerDocumentationTest`: filtros combinados, origem da versão, vazio e `400` | CA-19, CA-20 | Snippets `search/*`. |
-| TI-19 | `ProductFormView.test.tsx` e `ProductDetailView.test.tsx`: preenche com autocompletar, envia e navega para o produto; exibe o `detail` de um `409`; desativar pede confirmação e mostra o produto como desativado | CA-01, CA-21 | Navegação e mensagem visíveis. |
-| TI-20 | `ComponentFormView.test.tsx`: aplicação com item fixo e item variável enviada corretamente; exibe nome em uso | CA-02, CA-03 | Corpo enviado e mensagem visíveis. |
+| TI-18 | `SearchControllerDocumentationTest`: filtros combinados, origem da versão, vazio e `400` | CA-19, CA-20 | Snippets `search/*`; resultado vazio como `{}`. |
+| TI-19 | `ProductFormView.test.tsx` e `ProductDetailView.test.tsx`: preenche com autocompletar, envia e navega para o produto; exibe o `detail` de um `409`; editar só o rótulo envia `PATCH` com `{ "label": ... }`; desativar pede confirmação e mostra o produto como desativado | CA-01, CA-21 | Navegação, corpo enviado e mensagem visíveis. |
+| TI-20 | `ComponentFormView.test.tsx`: aplicação com item fixo e item variável enviada corretamente; edição envia só os campos alterados; exibe nome em uso | CA-02, CA-03 | Corpo enviado e mensagem visíveis. |
 | TI-21 | `ComponentDetailView.test.tsx`: exclusão recusada mostra produtos e integrações | CA-04 | Lista de usos visível. |
-| TI-22 | `SystemView.test.tsx`: escolha restrita às disponíveis; `422 missing-version-choice` marca o campo; `422 version-not-available` mostra as disponíveis; somente leitura com produto desativado; pendência após edição do componente destacada | CA-06, CA-07, CA-08, CA-21, CA-22 | Campos e mensagens esperados. |
-| TI-23 | `IntegrationsView.test.tsx`: origem e destino listam só componentes do sistema; recusas exibidas | CA-09, CA-10 | Opções e mensagens esperadas. |
+| TI-22 | `SystemView.test.tsx`: mostra todos os componentes; escolha restrita às disponíveis; salvar envia `PATCH` com a lista completa, inclusive os componentes não alterados; `422 missing-version-choice` marca o campo; `422 version-not-available` mostra as disponíveis; somente leitura com produto desativado; pendência após edição do componente destacada | CA-06, CA-07, CA-08, CA-21, CA-22 | Corpo enviado, campos e mensagens esperados. |
+| TI-23 | `IntegrationsView.test.tsx`: origem e destino listam só componentes do sistema; edição envia só os campos alterados; recusas exibidas | CA-09, CA-10 | Opções, corpo enviado e mensagens esperados. |
 | TI-24 | `DiagramView.test.tsx`: alternativa textual lista componentes e integrações; aviso de produto desativado; menu de exportação aciona cada conversor | CA-15, CA-17, CA-18 | Tabelas e downloads simulados. |
 | TI-25 | `SearchView.test.tsx`: filtros na query string, resultado com origem da versão e estado vazio | CA-19, CA-20 | URL, linhas e badges esperados. |
+| TI-26 | `MongoSystemGatewayIT`: `update` com a lista de componentes alterada; `update` com lista igual | CA-06, CA-08 | `$set` só de `components`, sem reescrever `product`; documento intacto quando a lista não muda. |
 
 - Os testes do MongoDB usam um único `MongoDBContainer` por suíte, com a mesma imagem e tag do `compose.yaml`, e limpam as coleções entre os testes. Os índices são criados pela configuração da aplicação.
-- Os testes de documentação usam `@WebMvcTest` com dublês dos casos de uso, `@AutoConfigureRestDocs`, modo estrito de campos e dados sintéticos (`pcr`, `connector-cd-plugin`, `db-firp-core`, `atlante`, `jboss`).
+- Os testes de documentação usam `@WebMvcTest` com dublês dos casos de uso, `@AutoConfigureRestDocs`, modo estrito de campos e dados sintéticos (`pcr`, `connector-cd-plugin`, `db-firp-core`, `atlante`, `jboss`). Os campos que podem ser omitidos são documentados com `.optional()`, e as respostas sem esses valores são verificadas com `jsonPath(...).doesNotExist()`. Os corpos de `PATCH` são documentados com `requestFields` só dos campos enviados.
 - `TI-19` a `TI-25` rodam no Vitest, com hooks e componentes reais e só `services/` simulado.
 
 ### Testes E2E
 
 | ID | Nome do caso de teste | Critérios de aceitação | Resultado esperado |
 | --- | --- | --- | --- |
-| E2E-01 | API — jornada de produto: criar (`201` + `Location`), consultar, listar, editar, desativar e ocultar da lista, reativar | CA-01 | Respostas e listas refletem cada passo. |
-| E2E-02 | API — componentes: aplicação com as duas formas, banco e fila com `technology`, `kind` e `version`, `_id` exposto como `name`, nome em uso `409` | CA-02, CA-03 | Corpos esperados; documento em snake_case. |
+| E2E-01 | API — jornada de produto: criar (`201` + `Location`), consultar, listar, `PATCH` só do `label`, `PATCH {}`, `null` em campo obrigatório, desativar e ocultar da lista, reativar | CA-01 | Respostas e listas refletem cada passo; depois do `PATCH` do `label`, o `GET` é igual ao anterior exceto pelo `label`; `PATCH {}` não muda nada; `400` no `null`. |
+| E2E-02 | API — componentes: aplicação com as duas formas, banco e fila com `technology`, `kind` e `version`, `_id` exposto como `name`, nome em uso `409`; `PATCH` só da `description`, só de `info.language.version` e da stack completa com uma versão a mais no atlante; `description: null` | CA-02, CA-03 | Corpos esperados; documento em snake_case, sem campos nulos ou vazios; cada `PATCH` muda só o atributo enviado; a descrição removida some da resposta e do documento. |
 | E2E-03 | API — exclusão de componente em uso recusada com produtos e integrações | CA-04 | `409 component-in-use` com `usages`. |
-| E2E-04 | API — sistemas: segundo sistema `409`; atlante 4 `422` com disponíveis; sem escolha `422` com pendência; mesmo componente em dois produtos com versões distintas; nova tecnologia variável no componente gera `pending_choices`; remover versão escolhida `409 chosen-version-in-use` | CA-05, CA-06, CA-07, CA-08, CA-22, CA-23 | Status, códigos e versões por produto. |
-| E2E-05 | API — integrações: destino fora `422`; repetida `409`; banco só com `read`/`write`; gravações simultâneas, uma aceita | CA-09, CA-10 | Status e códigos esperados. |
+| E2E-04 | API — sistemas: segundo sistema `409`; atlante 4 `422` com disponíveis; sem escolha `422` com pendência; mesmo componente em dois produtos com versões distintas; `PATCH` com a lista completa incluindo um componente, retirando outro e alterando a versão de um terceiro; componente repetido na lista `422`; retirada de componente com integrações `409`; nova tecnologia variável no componente gera `pending_choices`, exigida no `PATCH` seguinte do sistema; remover versão escolhida `409 chosen-version-in-use` | CA-05, CA-06, CA-07, CA-08, CA-22, CA-23 | Status, códigos e versões por produto; o componente com a versão alterada mantém as suas escolhas, e os não alterados ficam iguais. |
+| E2E-05 | API — integrações: destino fora `422`; repetida `409`; banco só com `read`/`write`; gravações simultâneas, uma aceita; `PATCH` só da `description`; troca do destino para fora do sistema `422` | CA-09, CA-10 | Status e códigos esperados; o `PATCH` da descrição preserva os demais atributos. |
 | E2E-06 | API — dicionário: `post` sugere `postgres`; `postgresDB`, `postgres DB` e `POSTGRES` gravam `postgres` e viram sinônimos; `DB2` grava `db2`; `postgis` não corresponde; termo novo passa a ser sugerido | CA-11, CA-12, CA-13, CA-14 | Respostas e documento do termo esperados. |
 | E2E-07 | API — grafo com nós (`type`, `kind`) e arestas (`description`, `mode`, `protocol`); produto inexistente `404` | CA-15, CA-18 | Grafo esperado. |
 | E2E-08 | API — busca: atlante 1 só produtos com 1; jboss com `source=component`; filtros combinados | CA-19, CA-20 | Itens esperados. |
 | E2E-09 | API — produto desativado: sistema e integrações `409 product-inactive`; fora da busca por padrão e presente com `include_inactive`; grafo com `product.active: false` | CA-21 | Status e resultados esperados. |
-| E2E-10 | UI `registration.spec.ts` — cadastra produto, componentes, sistema e integração pela interface e navega do produto ao sistema; a escolha de atlante mostra só as disponíveis, e salvar sem escolher indica o campo; nome em uso exibe a mensagem | CA-01, CA-02, CA-03, CA-07 | Elementos visíveis nas listas; campo pendente e mensagem anunciados. |
+| E2E-10 | UI `registration.spec.ts` — cadastra produto, componentes, sistema e integração pela interface, nessa ordem, e navega do produto ao sistema; a escolha de atlante mostra só as disponíveis, e salvar sem escolher indica o campo; nome em uso exibe a mensagem; editar só o rótulo do produto mantém as segmentações | CA-01, CA-02, CA-03, CA-07 | Elementos visíveis nas listas; campo pendente e mensagem anunciados; segmentações inalteradas após a edição. |
 | E2E-11 | UI `registration.spec.ts` — exclusão de componente em uso exibe produtos e integrações | CA-04 | Lista de usos visível. |
 | E2E-12 | UI `dictionary.spec.ts` — `post` sugere `postgres`; `POSTGRES` grava e exibe `postgres`; termo novo salvo passa a ser sugerido; uma jornada só pelo teclado | CA-11, CA-12, CA-14 | Sugestões e valores exibidos. |
 | E2E-13 | UI `c4-diagram.spec.ts` — cada elemento com a forma C4 do tipo (nome acessível "nome (Forma)"); integração mostra descrição, modo e protocolo; clique abre o cadastro; link do produto abre o desenho; alternativa textual | CA-15, CA-16, CA-18 | Elementos e navegação esperados. |
@@ -1418,18 +1634,19 @@ Comandos, executados em `backend/`:
    - Maven Wrapper (`mvnw`, `mvnw.cmd`, `.mvn/wrapper/maven-wrapper.properties`, tipo `only-script`, Maven 3.10.3 com `distributionSha256Sum`) e `maven-enforcer-plugin` exigindo JDK 25 e Maven 3.10.x;
    - Surefire e Failsafe separados por tag, Mockito como agente Java, JaCoCo com 100% por módulo, Asciidoctor e REST Docs;
    - `compose.yaml`, `application.yml`, propriedades tipadas, timeouts, `MongoIndexConfiguration`, CORS e Actuator `health`;
-   - `ApiExceptionHandler`, `LogSanitizer` e o `.gitignore` atualizado.
+   - `ApiExceptionHandler`, `LogSanitizer` e o `.gitignore` atualizado;
+   - omissão de campos vazios (`spring.jackson.default-property-inclusion: non_empty`) e `JsonMergePatch`, com o `PATCH` aceitando `application/merge-patch+json`.
 
    É a base de todas as demais tarefas.
 2. **Dicionário:** normalização, `match_keys`, sugestões, criação de termo e `ControlledValueResolver`. Todos os cadastros dependem dos valores controlados.
-3. **Produtos:** CRUD sem exclusão, `active` e o produto desativado.
-4. **Componentes:** cadastro com formas de stack, usos, exclusão bloqueada e edição em uso (`chosen-version-in-use`).
-5. **Sistemas:** regras 1 a 3, pendências, unicidade por produto e retirada de componente com integrações.
-6. **Integrações:** regras 4 e 5, permissão e unicidade.
+3. **Produtos:** criação, consulta, listagem e `PATCH`, sem exclusão; `active` e o produto desativado.
+4. **Componentes:** cadastro com formas de stack, `PATCH`, usos, exclusão bloqueada e edição em uso (`chosen-version-in-use`).
+5. **Sistemas:** regras 1 a 3, pendências, unicidade por produto e `PATCH` com a lista completa, que compara com a gravada e recusa a retirada de componente com integrações.
+6. **Integrações:** regras 4 e 5, permissão, unicidade e `PATCH`.
 7. **Grafo e busca:** `ProductGraphAssembler`, agregação de busca e `SearchResultAssembler`. Fecham as suítes `E2E-01` a `E2E-09`.
 8. **Fundação do frontend:**
    - Vite, React, TypeScript, Tailwind, React Router, ESLint e Vitest com cobertura;
-   - `httpClient`, `ApiError`, `ProblemAlert` e o layout com navegação;
+   - `httpClient`, `ApiError`, `requestBody` (`withoutEmptyFields` e `toMergePatch`), `ProblemAlert` e o layout com navegação;
    - `DictionaryAutocomplete` com `useDictionarySuggestions`.
 9. **Telas de cadastro:** produtos, componentes, sistema, integrações e dicionário.
 10. **Desenho C4:** `c4/` (formas, layout ELK, aliases e conversores), `components/c4/`, `DiagramView` com link direto, alternativa textual e exportações.
@@ -1478,7 +1695,7 @@ As etapas 2 a 7 podem avançar em paralelo com a 8, que depende só do contrato 
 | --- | --- | --- | --- |
 | D-01 | O produto é identificado pela sigla imutável no `_id`, exposta como `name` no JSON, com `label` editável e `active`. | Pedido do usuário. Mantém `systems.product` e `integrations.product` estáveis e o link direto legível. | `_id` igual ao nome editável (exigiria refazer referências); `ObjectId` (links ilegíveis). |
 | D-02 | Produtos não são excluídos. Um produto desativado fica fora das listas e da busca por padrão, o desenho e o link continuam abrindo com aviso, e sistema e integrações ficam somente leitura. | Pedido do usuário, registrado no PRD como RF31 e CA-21. Preserva o histórico sem exclusão em cascata. | Exclusão em cascata; marcador apenas visual. |
-| D-03 | A edição de componente em uso é aceita. Um item novo com `available_versions` gera pendência nos sistemas. Remover uma versão escolhida é recusado. Escolhas obsoletas são ignoradas na leitura e descartadas no próximo salvamento. | Confirmado com o usuário, registrado no PRD como RF32, CA-22 e CA-23. Evita o impasse de não poder acrescentar tecnologia variável a um componente em uso, sem aceitar referência quebrada. | Recusar toda edição que afete sistemas; gravar uma versão inicial em todos os sistemas (escrita em vários documentos sem transação). |
+| D-03 | A edição de componente em uso é aceita. Um item novo com `available_versions` gera pendência nos sistemas. Remover uma versão escolhida é recusado. Escolhas obsoletas são ignoradas na leitura e descartadas na próxima alteração do componente no sistema. | Confirmado com o usuário, registrado no PRD como RF32, CA-22 e CA-23. Evita o impasse de não poder acrescentar tecnologia variável a um componente em uso, sem aceitar referência quebrada. | Recusar toda edição que afete sistemas; gravar uma versão inicial em todos os sistemas (escrita em vários documentos sem transação). |
 | D-04 | Retirar do sistema um componente com integrações no produto é recusado, listando as integrações. | Registrado no PRD como RF33 *(premissa)*. Coerente com RF7 e RF13 e com a preferência do usuário por não apagar dados em cascata. | Apagar as integrações em cascata. |
 | D-05 | As categorias são `language`, `framework`, `technology`, `segmentation`, `sub-segmentation` e `protocol`. A stack usa `framework` e `technology`, com chaves exclusivas entre as duas, e a subsegmentação é independente. | Escolha do usuário. Cobre jboss, atlante e spring-boot sem forçar uma classificação única. | Subsegmentação ligada à segmentação; stack só com `framework`. |
 | D-06 | A normalização usa a forma compacta e a sem sufixo, gravadas em `match_keys` com índice único por categoria. A comparação é sempre exata ou por prefixo; nunca por similaridade. | Atende RF16 a RF18 com consultas indexadas, sem carregar categorias em memória (code-standards), e garante "nenhum termo duplicado" sob concorrência. | Carregar a categoria e comparar em Java; similaridade de texto (proibida no `AGENTS.md`). |
@@ -1492,10 +1709,14 @@ As etapas 2 a 7 podem avançar em paralelo com a 8, que depende só do contrato 
 | D-14 | Os testes de documentação (`@WebMvcTest`) e os de gateway rodam no Failsafe com a tag `integration`, e os E2E da API, com a tag `e2e`; o Surefire exclui as duas tags. `./mvnw verify` executa todas as suítes, a cobertura e o Asciidoctor (fase `verify`). | Testes com contexto Spring não são unitários (unit-tests.md); maven.md manda separar Surefire e Failsafe por tag; o build precisa executar todas as suítes. | Rodar os testes de documentação no Surefire; perfis Maven para cada suíte. |
 | D-15 | O nome do componente segue `^[a-z0-9][a-z0-9._-]*$` *(premissa)*. | Evita duplicatas que diferem só por caixa (`Firp-Core` e `firp-core`) e permite os nomes reais com ponto. | Nome livre. |
 | D-16 | Na integração, `protocol` é obrigatório (dicionário), `description` é opcional e `permission` é obrigatória só com banco; origem e destino são diferentes, e o produto é imutável na edição *(premissa)*. | O rótulo C4 precisa de modo e protocolo (RF22), e a permissão só tem sentido com banco. | Protocolo opcional. |
-| D-17 | Os tipos do frontend espelham o contrato snake_case, sem conversão para camelCase. | Evita uma camada de mapeamento e as divergências que ela traz; os services só tipam e tratam erros. | Converter cada resposta para camelCase. |
+| D-17 | Os tipos do frontend espelham o contrato snake_case, sem conversão para camelCase, com os campos omissíveis declarados como opcionais. | Evita uma camada de mapeamento e as divergências que ela traz; os services só tipam, montam os corpos e tratam erros. | Converter cada resposta para camelCase. |
 | D-18 | A implantação fora do ambiente local fica fora do escopo da v1 *(premissa)*. | O PRD não define o ambiente de produção; a configuração por variáveis de ambiente já permite implantar depois. | Dockerfiles e compose de produção agora. |
 | D-19 | O backend é construído com **Maven**: Maven Wrapper (Maven 3.10.3, tipo `only-script`), POM agregador com parent `spring-boot-starter-parent` e `java.version=25`, e módulos `domain` e `app`. O JDK 25 compila o código e executa o Maven, e o `maven-enforcer-plugin` falha cedo com outro JDK. | Decisão explícita do usuário. [maven.md](../../.agents/rules/maven.md) passa a valer para o backend, e [gradle.md](../../.agents/rules/gradle.md) deixa de valer. O repositório ainda não tem build, então não há migração. | Gradle Kotlin DSL, previsto antes no `AGENTS.md` e nas rules. |
 | D-20 | Spring Boot **4.1.2**, a versão de correção mais recente da linha 4.1, em vez da 4.2. | Decisão do usuário: a linha 4.1 é a estável mais madura, e a 4.1.2 é a indicada como estável na documentação oficial. Ela é compatível com o JDK 25 e já usa `spring.mongodb.uri`. | Spring Boot 4.2.x, recém-lançado e sem confirmação oficial da versão final na pesquisa. |
+| D-21 | Campos nulos ou vazios são omitidos em todo o projeto: respostas da API (`NON_EMPTY` global no Jackson), corpos enviados pelo frontend e documentos do MongoDB. `false` e `0` continuam presentes. | Pedido do usuário, válido para todo o projeto. Uma só representação de "sem valor" e payloads e documentos menores. | `null` explícito e listas vazias (`[]`) nas respostas, versão anterior desta TechSpec. |
+| D-22 | Alterações usam `PATCH` com JSON Merge Patch (RFC 7396), e não há `PUT`. O caso de uso aplica o corpo ao estado atual por uma porta `*Patch`, valida o resultado e entrega ao gateway o anterior e o alterado; o gateway grava só os caminhos que mudaram, com `$set` e `$unset`. | Pedido do usuário: as alterações atingem atributos específicos, e não o documento inteiro. Os atributos não enviados ficam como estão, inclusive os alterados por outra pessoa entre a leitura e a gravação. A mescla em JSON fica no `app`, e o `domain` só conhece a porta. | `PUT` com o documento inteiro (versão anterior); JSON Patch (RFC 6902), mais verboso e frágil com índices de lista; substituir o documento depois da mescla, que perde alterações concorrentes de outros atributos. |
+| D-23 | Uma lista que muda é enviada completa, com todos os elementos e cada elemento completo; a tela sempre mostra todos os elementos. O backend compara a lista recebida com a gravada, valida os elementos a mais, a menos e alterados e grava a lista inteira. Vale para `info.stack`, `available_versions`, `components` do sistema e `stack` de cada componente do sistema; o sistema é alterado por `PATCH /systems/{product}`. | Decisão do usuário. Mantém a regra do JSON Merge Patch para listas, dispensa endpoints e marcadores de remoção e grava cada alteração numa única escrita atômica. | Mesclar as listas pela chave, com endpoints `DELETE` para retirar elementos; sistema alterado componente a componente em `/systems/{product}/components/{component}` (revisão anterior desta TechSpec). |
+| D-24 | O cadastro segue a ordem dicionário, produto, componentes, sistema e integrações. A API impõe só as dependências do sistema e das integrações. | Fluxo principal de cadastro do PRD e pedido do usuário. O componente não referencia o produto e pode servir a vários produtos, então exigir o produto antes dele não protege nenhuma referência. | Recusar a criação de componente antes de existir algum produto. |
 
 ### Riscos conhecidos
 
@@ -1505,6 +1726,9 @@ As etapas 2 a 7 podem avançar em paralelo com a 8, que depende só do contrato 
 | O html-to-image tem problemas conhecidos de exportação em versões após a 1.11.11 e com estilos externos. | Fixar a `1.11.11`; renderizar as formas só com Tailwind e SVG inline; `E2E-14` valida PNG e SVG reais no Chromium. |
 | O bundle do `elkjs` é grande. | Carregar a rota do desenho sob demanda (`React.lazy`); usar o `elk.bundled.js` só nessa rota. |
 | Sem transações, uma falha entre a gravação e o registro do sinônimo deixa o sinônimo faltando. | Ordem de escrita documentada; o sinônimo é registrado na próxima ocorrência; log `ERROR`. |
+| Dois `PATCH` concorrentes no mesmo recurso. | Atributos diferentes são preservados, porque cada gravação reescreve só os seus caminhos. No mesmo atributo, ou na mesma lista (`info.stack`, `components` do sistema), prevalece a última gravação, porque a lista é gravada inteira. Uma troca de `type` concorrente com a alteração de um campo de `info` pode deixar o documento misturado, o que a leitura registra como `WARN documento_inesperado`. Volume e concorrência baixos (PRD); risco aceito. |
+| Corrida entre retirar um componente do sistema e criar uma integração com ele. | Mesma tolerância das demais corridas sem transação: volume baixo; a integração aparece nos usos do componente e pode ser excluída. Risco aceito. |
+| O frontend precisa tratar campo ausente como valor vazio em todas as telas. | Tipos com campos opcionais e `?? []` na leitura; o modo `strict` do TypeScript faz o `typecheck` apontar acessos a campos opcionais sem tratamento; testes de views com respostas sem listas. |
 | Corrida entre editar um componente (removendo uma versão) e salvar um sistema com essa versão. | Volume e concorrência baixos (PRD); a leitura tolera e expõe a inconsistência como pendência; risco aceito. |
 | Um sufixo ignorado pode unir termos diferentes (por exemplo, `couchdb` e `couch`). | Lista mínima (`db`, `database`) em constante documentada; testes com valores de referência; um termo novo só é criado quando não há correspondência, e o termo final aparece para a pessoa antes de salvar. |
 | O MongoDB 8.0 pode falhar ao iniciar em kernel Linux 6.19 (aviso oficial da MongoDB), o que afeta CI e runners. | Fixar a tag e validar o ambiente de CI; o Docker Desktop no macOS usa kernel próprio. |
@@ -1556,6 +1780,12 @@ Alterações aplicadas em 14/12/2026 para alinhar os documentos a esta TechSpec:
   - casos de borda, categorias do dicionário, restrição de Java 25 e Maven e itens fora do escopo.
 - **Rules:** `folder-structure.md`, `spring-rest-docs.md`, `unit-tests.md`, `e2e-tests.md`, `e2e-tests-frontend.md`, `code-standards.md`, `clean-architecture.md` e `java.md` passaram a descrever o Maven (D-19), e `maven.md` passou a excluir do Surefire também a tag `integration`.
 
+Revisão de 14/12/2026, após a leitura da TechSpec pelo usuário:
+
+- **TechSpec:** `PATCH` com JSON Merge Patch no lugar de `PUT` e gravação só dos caminhos alterados (D-22); listas enviadas completas e comparadas pelo backend, inclusive a de componentes do sistema (D-23); omissão de campos nulos ou vazios (D-21); ordem de cadastro (D-24) e ordem das escritas dentro de cada operação; testes que alteram um único atributo e comprovam a preservação dos demais.
+- **`AGENTS.md`:** omissão de campos vazios e alterações por `PATCH`, com listas enviadas completas.
+- **PRD:** sem mudanças; RF32 e CA-22 continuam exigindo a escolha pendente no próximo salvamento do sistema.
+
 ### Conformidade com skills
 
 - **`criar-tasks`:** próximo passo. Decompõe esta TechSpec em tarefas usando os IDs `TU-*`, `TI-*` e `E2E-*` como fonte dos testes.
@@ -1569,7 +1799,7 @@ Alterações aplicadas em 14/12/2026 para alinhar os documentos a esta TechSpec:
 
 Existentes, atualizados ou a atualizar:
 
-- `AGENTS.md`: atualizado em 14/12/2026 (ver a seção anterior).
+- `AGENTS.md`: atualizado em 14/12/2026 (ver a seção anterior), inclusive na revisão de `PATCH` e omissão de campos vazios.
 - `tasks/prd-catalogo-app-init/prd.md`: atualizado em 14/12/2026 (RF31 a RF33, CA-21 a CA-23).
 - `.agents/rules/`: alinhadas ao Maven em 14/12/2026 (D-19).
 - `.gitignore`: acrescentar `target/`, `node_modules/`, `dist/` (hoje só `/dist/` na raiz), `coverage/`, `test-results/`, `playwright-report/` e `e2e/.env`.
@@ -1593,7 +1823,7 @@ Frontend (novos):
 
 - `frontend/package.json`, `package-lock.json`, `vite.config.ts`, `tsconfig.json`, `eslint.config.js`, `index.html` e `.env.example` (`VITE_API_URL=http://localhost:8080`)
 - `frontend/src/{App.tsx,main.tsx,index.css}`
-- `frontend/src/{services,hooks,types,components,components/c4,c4,c4/exporters,views/*,test}/`
+- `frontend/src/{services,hooks,types,components,components/c4,c4,c4/exporters,views/*,test}/`, incluindo `src/services/requestBody.ts`
 
 E2E da interface (novos):
 
