@@ -84,5 +84,15 @@ class ControlledValueResolverTest {
         public List<DictionaryTerm> suggest(Set<DictionaryCategory> categories, MatchPrefix prefix, int limit) {
             return List.of();
         }
+
+        @Override
+        public Optional<DictionaryTerm> findById(String id) {
+            return Optional.empty();
+        }
+
+        @Override
+        public List<DictionaryTerm> list(DictionaryCategory category) {
+            return List.of();
+        }
     }
 }

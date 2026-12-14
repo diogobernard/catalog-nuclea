@@ -11,4 +11,8 @@ public interface FindDictionaryTermGateway {
     Optional<DictionaryTerm> findByMatchKey(Set<DictionaryCategory> categories, String matchKey);
 
     List<DictionaryTerm> suggest(Set<DictionaryCategory> categories, MatchPrefix prefix, int limit);
+
+    Optional<DictionaryTerm> findById(String id);
+
+    List<DictionaryTerm> list(DictionaryCategory category);
 }
