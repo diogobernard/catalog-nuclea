@@ -1,0 +1,3 @@
+= Produtos
+
+Um produto é identificado pela sigla, que não muda depois do cadastro. Produtos não são excluídos: um produto desativado sai das listas e da busca, e o seu sistema e as suas integrações passam a ser somente leitura.

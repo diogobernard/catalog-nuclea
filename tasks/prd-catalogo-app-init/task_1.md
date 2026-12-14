@@ -43,19 +43,19 @@ Desvios: nenhum.
 
 ## Subtarefas
 
-- [ ] 1.1 Criar o `backend/pom.xml` agregador (parent `spring-boot-starter-parent` 4.1.2, `java.version=25`, módulos `domain` e `app`, `spring-boot.run.skip` em `true` na raiz e `false` no `app`), `domain/pom.xml` (biblioteca, sem `spring-boot-maven-plugin`) e `app/pom.xml` (executável, dependência do `domain` por `${project.version}`).
-- [ ] 1.2 Gerar o Maven Wrapper (`mvnw`, `mvnw.cmd`, `.mvn/wrapper/maven-wrapper.properties`, tipo `only-script`, Maven 3.10.3 com `distributionSha256Sum`), criar `.mvn/maven.config` e configurar o `maven-enforcer-plugin` (JDK 25, Maven 3.10.x).
-- [ ] 1.3 Configurar as suítes: Surefire excluindo `integration,e2e`; Failsafe com `**/*IT.java` e `**/*Test.java` e grupos pela propriedade `it.groups` (padrão `integration,e2e`); Mockito como agente pelo goal `properties` do `maven-dependency-plugin`; JaCoCo por módulo (`prepare-agent`, `prepare-agent-integration` na fase `package`, `merge`, `report` e `check` na fase `verify`, com `COVEREDRATIO` 1.00 para `LINE` e `BRANCH`); `junit-platform.properties` nos dois módulos.
-- [ ] 1.4 Configurar REST Docs e Asciidoctor: `spring-restdocs-mockmvc` em `test`, `asciidoctor-maven-plugin` com `spring-restdocs-asciidoctor` e `process-asciidoc` na fase `verify`. Criar `app/src/docs/asciidoc/index.adoc` incluindo um arquivo por recurso (`products.adoc`, `components.adoc`, `systems.adoc`, `integrations.adoc`, `dictionary.adoc`, `graph.adoc`, `search.adoc` e `errors.adoc`), cada um só com o título e o texto introdutório escrito à mão. As tarefas 5.0 e 6.0 preenchem esses arquivos, sem editar o índice.
-- [ ] 1.5 Criar `backend/compose.yaml` (`mongo:8.0.<patch>` com a tag de patch vigente conferida no Docker Hub, porta 27017 e volume `catalog-mongo-data`), `Application.java` e `application.yml` (`spring.mongodb.uri: ${SPRING_DATA_MONGODB_URI:mongodb://localhost:27017/catalog}`, inclusão `non_empty` do Jackson com o nome da propriedade conferido na referência do Spring Boot 4.1, Actuator só com `health`, formato de log com timestamp e fuso, `DEBUG` do driver desligado).
-- [ ] 1.6 Criar as propriedades tipadas (`CatalogProperties`, `MongoClientProperties` com `connect-timeout`, `server-selection-timeout` e `socket-timeout`, e `CorsProperties`), `MongoClientConfiguration` (timeouts por `MongoClientSettingsBuilderCustomizer` e log `INFO configuracao_mongo` sanitizado) e `WebConfiguration` (CORS para `GET`, `POST`, `PATCH` e `DELETE`, `Content-Type` com `application/merge-patch+json` e `Location` exposto).
-- [ ] 1.7 Criar `MongoIndexConfiguration` com todos os índices de `components`, `systems`, `integrations` e `dictionary` (com `unique` onde especificado), log `INFO indices_confirmados` e `ERROR falha_indices` interrompendo a subida.
-- [ ] 1.8 Criar `LogSanitizer` e o tratamento comum de falhas do driver para os gateways das tarefas 3.0 e 4.0: registra `ERROR falha_banco` uma vez, com recurso, operação, identificadores, `tipoErro`, `duracaoMs` e a mensagem original sanitizada, e lança a exceção de falha de banco preservando a causa. `DuplicateKeyException` fica fora desse tratamento: cada gateway a traduz para a exceção do domínio.
-- [ ] 1.9 Garantir que chamadas a `/actuator/health` e aos seus subcaminhos, com ou sem query string, não gerem log em nenhum nível.
-- [ ] 1.10 Criar `JsonMergePatch` (RFC 7396 sobre a árvore JSON; lista ou texto vazio remove o campo) em `entrypoint/model/patch` e registrar o tipo `application/merge-patch+json` na conversão de mensagens.
-- [ ] 1.11 Criar o suporte de testes compartilhado no `app`: `MongoDBContainer` único por suíte, com a mesma imagem e tag do `compose.yaml` e `@ServiceConnection`; limpeza das coleções entre testes; configuração comum do REST Docs (`prettyPrint` e remoção de headers sem valor documental); descritores reutilizáveis do `ProblemDetail`.
-- [ ] 1.12 Atualizar o `.gitignore` (`target/`, `node_modules/`, `dist/`, `coverage/`, `test-results/`, `playwright-report/` e `e2e/.env`) e conferir se os comandos e caminhos do `AGENTS.md` correspondem ao build criado.
-- [ ] 1.13 Executar `./mvnw validate` (sem avisos), `./mvnw -pl app -am verify -Dit.groups=integration -Djacoco.haltOnFailure=false` e `./mvnw verify`, registrando os percentuais de cobertura por módulo.
+- [x] 1.1 Criar o `backend/pom.xml` agregador (parent `spring-boot-starter-parent` 4.1.2, `java.version=25`, módulos `domain` e `app`, `spring-boot.run.skip` em `true` na raiz e `false` no `app`), `domain/pom.xml` (biblioteca, sem `spring-boot-maven-plugin`) e `app/pom.xml` (executável, dependência do `domain` por `${project.version}`).
+- [x] 1.2 Gerar o Maven Wrapper (`mvnw`, `mvnw.cmd`, `.mvn/wrapper/maven-wrapper.properties`, tipo `only-script`, Maven 3.10.3 com `distributionSha256Sum`), criar `.mvn/maven.config` e configurar o `maven-enforcer-plugin` (JDK 25, Maven 3.10.x).
+- [x] 1.3 Configurar as suítes: Surefire excluindo `integration,e2e`; Failsafe com `**/*IT.java` e `**/*Test.java` e grupos pela propriedade `it.groups` (padrão `integration,e2e`); Mockito como agente pelo goal `properties` do `maven-dependency-plugin`; JaCoCo por módulo (`prepare-agent`, `prepare-agent-integration` na fase `package`, `merge`, `report` e `check` na fase `verify`, com `COVEREDRATIO` 1.00 para `LINE` e `BRANCH`); `junit-platform.properties` nos dois módulos.
+- [x] 1.4 Configurar REST Docs e Asciidoctor: `spring-restdocs-mockmvc` em `test`, `asciidoctor-maven-plugin` com `spring-restdocs-asciidoctor` e `process-asciidoc` na fase `verify`. Criar `app/src/docs/asciidoc/index.adoc` incluindo um arquivo por recurso (`products.adoc`, `components.adoc`, `systems.adoc`, `integrations.adoc`, `dictionary.adoc`, `graph.adoc`, `search.adoc` e `errors.adoc`), cada um só com o título e o texto introdutório escrito à mão. As tarefas 5.0 e 6.0 preenchem esses arquivos, sem editar o índice.
+- [x] 1.5 Criar `backend/compose.yaml` (`mongo:8.0.<patch>` com a tag de patch vigente conferida no Docker Hub, porta 27017 e volume `catalog-mongo-data`), `Application.java` e `application.yml` (`spring.mongodb.uri: ${SPRING_DATA_MONGODB_URI:mongodb://localhost:27017/catalog}`, inclusão `non_empty` do Jackson com o nome da propriedade conferido na referência do Spring Boot 4.1, Actuator só com `health`, formato de log com timestamp e fuso, `DEBUG` do driver desligado).
+- [x] 1.6 Criar as propriedades tipadas (`CatalogProperties`, `MongoClientProperties` com `connect-timeout`, `server-selection-timeout` e `socket-timeout`, e `CorsProperties`), `MongoClientConfiguration` (timeouts por `MongoClientSettingsBuilderCustomizer` e log `INFO configuracao_mongo` sanitizado) e `WebConfiguration` (CORS para `GET`, `POST`, `PATCH` e `DELETE`, `Content-Type` com `application/merge-patch+json` e `Location` exposto).
+- [x] 1.7 Criar `MongoIndexConfiguration` com todos os índices de `components`, `systems`, `integrations` e `dictionary` (com `unique` onde especificado), log `INFO indices_confirmados` e `ERROR falha_indices` interrompendo a subida.
+- [x] 1.8 Criar `LogSanitizer` e o tratamento comum de falhas do driver para os gateways das tarefas 3.0 e 4.0: registra `ERROR falha_banco` uma vez, com recurso, operação, identificadores, `tipoErro`, `duracaoMs` e a mensagem original sanitizada, e lança a exceção de falha de banco preservando a causa. `DuplicateKeyException` fica fora desse tratamento: cada gateway a traduz para a exceção do domínio.
+- [x] 1.9 Garantir que chamadas a `/actuator/health` e aos seus subcaminhos, com ou sem query string, não gerem log em nenhum nível.
+- [x] 1.10 Criar `JsonMergePatch` (RFC 7396 sobre a árvore JSON; lista ou texto vazio remove o campo) em `entrypoint/model/patch` e registrar o tipo `application/merge-patch+json` na conversão de mensagens.
+- [x] 1.11 Criar o suporte de testes compartilhado no `app`: `MongoDBContainer` único por suíte, com a mesma imagem e tag do `compose.yaml` e `@ServiceConnection`; limpeza das coleções entre testes; configuração comum do REST Docs (`prettyPrint` e remoção de headers sem valor documental); descritores reutilizáveis do `ProblemDetail`.
+- [x] 1.12 Atualizar o `.gitignore` (`target/`, `node_modules/`, `dist/`, `coverage/`, `test-results/`, `playwright-report/` e `e2e/.env`) e conferir se os comandos e caminhos do `AGENTS.md` correspondem ao build criado.
+- [x] 1.13 Executar `./mvnw validate` (sem avisos), `./mvnw -pl app -am verify -Dit.groups=integration -Djacoco.haltOnFailure=false` e `./mvnw verify`, registrando os percentuais de cobertura por módulo.
 
 ## Detalhes de implementação
 
@@ -75,14 +75,14 @@ Desvios: nenhum.
 
 ### Testes de unidade
 
-- [ ] TU-27 — `LogSanitizerTest`: remove URIs `mongodb://usuario:<DB_PASSWORD_FICTICIA>@...` e `mongodb+srv://` e neutraliza quebras de linha.
-- [ ] TU-39 — `JsonMergePatchTest`: os casos do apêndice A da RFC 7396 (campo ausente preserva, valor substitui, objeto mescla, lista substitui, `null` remove) e lista ou texto vazio removendo o campo.
+- [x] TU-27 — `LogSanitizerTest`: remove URIs `mongodb://usuario:<DB_PASSWORD_FICTICIA>@...` e `mongodb+srv://` e neutraliza quebras de linha.
+- [x] TU-39 — `JsonMergePatchTest`: os casos do apêndice A da RFC 7396 (campo ausente preserva, valor substitui, objeto mescla, lista substitui, `null` remove) e lista ou texto vazio removendo o campo.
 
 ### Testes de integração
 
-- [ ] TI-09 — `MongoIndexConfigurationIT`: os índices da seção de coleções são criados na subida, com `unique` onde especificado.
-- [ ] TI-10 — `MongoFailureIT`: com o container pausado, uma operação feita pelo tratamento comum de falhas gera `ERROR` sanitizado e lança a exceção de falha, sem virar vazio ou `404`.
-- [ ] TI-11 — `HealthLoggingIT`: `GET /actuator/health`, com e sem query string, não gera log.
+- [x] TI-09 — `MongoIndexConfigurationIT`: os índices da seção de coleções são criados na subida, com `unique` onde especificado.
+- [x] TI-10 — `MongoFailureIT`: com o container pausado, uma operação feita pelo tratamento comum de falhas gera `ERROR` sanitizado e lança a exceção de falha, sem virar vazio ou `404`.
+- [x] TI-11 — `HealthLoggingIT`: `GET /actuator/health`, com e sem query string, não gera log.
 
 ## Arquivos relevantes
 

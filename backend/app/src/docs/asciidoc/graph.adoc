@@ -1,0 +1,3 @@
+= Grafo do produto
+
+O grafo devolve os componentes do sistema de um produto como nós e as integrações como arestas. O desenho da arquitetura no modelo C4 é feito pelo frontend a partir dele.

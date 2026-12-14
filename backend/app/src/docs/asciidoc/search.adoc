@@ -1,0 +1,3 @@
+= Busca
+
+A busca combina filtros por produto, componente, tecnologia e versão. O resultado indica se cada versão é fixa no componente ou foi escolhida no produto.
