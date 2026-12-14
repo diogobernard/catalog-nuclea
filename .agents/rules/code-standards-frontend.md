@@ -1,6 +1,8 @@
-# Padrões de codificação
+# Padrões de codificação do frontend
 
-Estas regras se aplicam ao frontend e ao backend, salvo quando houver uma restrição técnica específica documentada no próprio projeto.
+Estas regras se aplicam ao código TypeScript do frontend (`frontend/`) e dos testes E2E da interface (`e2e/`), salvo quando houver uma restrição técnica específica documentada no próprio projeto. Seguir também [javascript-typescript.md](javascript-typescript.md) e [react.md](react.md).
+
+O backend é Java e segue [code-standards.md](code-standards.md).
 
 ## Não inserir comentários
 
@@ -140,6 +142,8 @@ O objeto parâmetro deve representar um conceito do domínio, e não ser apenas 
 ## Evitar linhas em branco dentro de métodos e funções
 
 Evite linhas em branco dentro de métodos e funções. A organização visual deve ser feita pela extração de funções e por nomes claros. Linhas em branco são permitidas entre membros de uma classe e entre funções de um arquivo.
+
+Em testes, mantenha a separação entre preparação, ação e verificação com linhas em branco, conforme [unit-tests-frontend.md](unit-tests-frontend.md) e [e2e-tests-frontend.md](e2e-tests-frontend.md).
 
 Evite:
 

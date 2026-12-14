@@ -2,9 +2,9 @@
 
 ## Escopo
 
-Aplicar ao criar, revisar ou alterar arquivos `*.java` de produção e testes. Para scripts de build, consultar também `gradle.md` (Gradle Kotlin DSL) ou `maven.md` (Maven), conforme a ferramenta do módulo.
+Aplicar ao criar, revisar ou alterar arquivos `*.java` de produção e testes do backend. Para scripts de build, consultar também `gradle.md` (Gradle Kotlin DSL) ou `maven.md` (Maven), conforme a ferramenta do módulo.
 
-Os exemplos são ilustrativos e usam o domínio de pagamentos do benchmark. Adaptar nomes e contratos ao código real; cada bloco pode representar um arquivo ou trecho independente.
+Os exemplos são ilustrativos e usam o domínio do catálogo: produtos, componentes, sistemas, integrações e dicionário. Adaptar nomes e contratos ao código real; cada bloco pode representar um arquivo ou trecho independente.
 
 ## Versão da linguagem
 
@@ -16,27 +16,32 @@ Os exemplos são ilustrativos e usam o domínio de pagamentos do benchmark. Adap
 ## Estilo e nomenclatura
 
 - Usar `PascalCase` para classes, interfaces, records e enums, `camelCase` para métodos, campos, parâmetros e variáveis e `SCREAMING_SNAKE_CASE` para constantes `static final`, conforme as [convenções de nomes da JLS](https://docs.oracle.com/javase/specs/jls/se25/html/jls-6.html#jls-6.1).
-- Usar nomes descritivos e manter o vocabulário já adotado pelo projeto e pela [especificação](../../docs/plano_benchmark_bancos.md): `Payment`, `PaymentId`, `SellerId`, `amountMinor`, `createdAt`, `bucket`, `cursor`, `runId`, `datasetId`.
-- Nomear em inglês pacotes, classes, interfaces, records, métodos, campos, parâmetros e variáveis (`Payment`, `ListPaymentsQuery`, `execute`, `findById`, `sortKey`).
-- O contrato externo também é em inglês e deve ser fixado explicitamente na borda quando o nome Java puder divergir: `@JsonProperty("paymentId")` nos DTOs, nomes de colunas e tabelas (`payment_id`, `payments_by_seller_period`), atributos e índices do DynamoDB Local (`Payments`, `PaymentsBySeller`), campos do MongoDB (`_id`, `sellerId`), valores de enum (`APPROVED`) e nomes de métricas e relatórios. Não renomear esses contratos por refatoração incidental: isso invalida datasets e relatórios já gerados.
+- Usar nomes descritivos e manter o vocabulário do [AGENTS.md](../../AGENTS.md), do [PRD](../../tasks/prd-catalogo-app-init/prd.md) e de [folder-structure.md](folder-structure.md): `Product`, `CatalogComponent`, `ProductSystem`, `Integration`, `DictionaryTerm`, `StackItem`, `availableVersions`, `originId`, `destinationId`, `segmentation`. Usar "aplicação" (`application`), nunca "microsserviço".
+- Nomear em inglês pacotes, classes, interfaces, records, métodos, campos, parâmetros e variáveis (`CatalogComponent`, `SaveIntegrationUseCase`, `execute`, `findByName`, `availableVersions`).
+- O contrato externo usa **snake_case**, conforme o AGENTS.md, e deve ser fixado explicitamente na borda quando o nome Java divergir: `@JsonProperty("origin_id")` nos DTOs e `@Field("available_versions")` nos documentos do Spring Data MongoDB. Também são contrato os nomes das coleções (`products`, `components`, `systems`, `integrations`, `dictionary`), o `_id` do componente exposto como `name`, os valores de `type` e `info.kind` (`application`, `non-relational`) e os identificadores do dicionário (`framework:spring-boot`). Não renomear esses contratos por refatoração incidental: isso quebra os documentos já gravados e o frontend.
 - Exceções em português: os nomes de métodos de teste em `snake_case`, conforme [unit-tests.md](unit-tests.md), e as mensagens exibidas ao cliente, como o `detail` de um `ProblemDetail`.
-- Nomear pacotes com letras minúsculas, sem underscores, a partir de `com.db.databasecompare`. Preservar os pacotes existentes; não renomeá-los incidentalmente.
+- Nomear pacotes com letras minúsculas, sem underscores, a partir de `com.nuclea.catalog`. Preservar os pacotes existentes; não renomeá-los incidentalmente.
 - Seguir a formatação configurada no repositório (`.editorconfig` ou formatador do build, quando existirem). Na ausência de configuração, adotar quatro espaços, sem tabs, chave de abertura na mesma linha da declaração e chaves em todo `if`, `else`, `for`, `while` e `do`, mesmo com uma única instrução. Evitar reformatar arquivos sem relação com a tarefa.
 - Manter um tipo de nível superior por arquivo `.java`, com o mesmo nome do tipo.
 - Usar `var` somente quando o tipo for evidente na própria expressão, como em `new`, em fábricas que nomeiam o tipo ou em literais. Declarar o tipo quando ele não estiver visível na linha.
 - Usar a menor visibilidade possível: detalhes de implementação ficam `private` ou no pacote. Declarar `final` as classes que não foram projetadas para herança, exceto as que o Spring precisa estender por proxy, como classes `@Configuration` e beans com `@Transactional` ou outros aspectos.
 - Escrever métodos pequenos, com responsabilidades claras. Comentários e Javadoc devem explicar decisões ou restrições relevantes.
 
-Exemplo de nomenclatura, constante e record:
+Exemplo de nomenclatura e constante, em `domain/usecase/validations`:
 
 ```java
-package com.db.databasecompare.model.payment;
+package com.nuclea.catalog.usecase.validations;
 
-public record PageRequest(int limit) {
-    public static final int MAX_PAGE_LIMIT = 100;
+import java.util.regex.Pattern;
 
-    public boolean isWithinPageLimit() {
-        return limit >= 1 && limit <= MAX_PAGE_LIMIT;
+public final class DictionaryKeyFormat {
+    private static final Pattern KEY_FORMAT = Pattern.compile("^[a-z0-9-]+$");
+
+    private DictionaryKeyFormat() {
+    }
+
+    public static boolean isValid(String key) {
+        return KEY_FORMAT.matcher(key).matches();
     }
 }
 ```
@@ -45,57 +50,53 @@ public record PageRequest(int limit) {
 
 - Preferir estado imutável: campos `private final`, records para valores e parâmetros nunca reatribuídos. Usar variáveis mutáveis apenas quando a reatribuição fizer parte do comportamento esperado.
 - Expor coleções por interfaces de leitura (`List`, `Set`, `Map`). Retornar coleções não modificáveis com `List.copyOf`, `List.of` ou `Stream.toList()`. Uma referência `final` e uma coleção não modificável não garantem imutabilidade profunda; controlar referências mutáveis compartilhadas.
-- Records são imutáveis apenas na superfície: copiar componentes de coleção no construtor compacto (`items = List.copyOf(items);`) e não usar arrays como componentes, pois `equals` compara arrays por referência.
-- Usar `Optional<T>` somente como tipo de retorno quando a ausência fizer parte do contrato, como um pagamento não encontrado. Não usar `Optional` em campos, componentes de record, parâmetros ou elementos de coleção, conforme a [API Note de `Optional`](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html).
+- Records são imutáveis apenas na superfície: copiar componentes de coleção no construtor compacto (`versions = List.copyOf(versions);`) e não usar arrays como componentes, pois `equals` compara arrays por referência.
+- Usar `Optional<T>` somente como tipo de retorno quando a ausência fizer parte do contrato, como um componente não encontrado. Não usar `Optional` em campos, componentes de record, parâmetros ou elementos de coleção, conforme a [API Note de `Optional`](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html).
 - Nunca retornar `null` em métodos que devolvem `Optional` ou coleções; usar `Optional.empty()` e `List.of()`.
-- Quando um dado anulável fizer parte do contrato, como o `cursor` da primeira página, documentar a nulabilidade e tratá-la explicitamente na borda. Se o build adotar anotações de nulabilidade, como JSpecify, aplicá-las de forma consistente.
+- Quando um dado anulável fizer parte do contrato, documentar a nulabilidade e tratá-la explicitamente na borda. No modelo de dados, por exemplo, um item de `systems` pode não ter `version` nem `stack` (`{ component: "atl.client.batch.01" }`). Se o build adotar anotações de nulabilidade, como JSpecify, aplicá-las de forma consistente.
 - Não chamar `Optional.get()` ou `orElseThrow()` sem garantir a presença do valor. Preferir `map`, `orElse`, `orElseGet`, `ifPresentOrElse` ou `orElseThrow(Supplier)` com a exceção do contrato.
 - Validar pré-condições com `Objects.requireNonNull` e `IllegalArgumentException`, e invariantes violadas com `IllegalStateException`, sempre com mensagem clara.
-- Usar tipos primitivos (`long`, `int`, `boolean`) para valores obrigatórios e wrappers (`Long`, `Integer`) somente quando a ausência for possível. Comparar wrappers com `equals`, nunca com `==`, e evitar o desempacotamento automático de um valor que pode ser `null`.
-- Ao consumir os drivers de MongoDB e Cassandra, o SDK do DynamoDB e o JDBC, verificar contratos de nulabilidade na borda: `first()` do MongoDB pode retornar `null`, e `ResultSet.getLong` retorna `0` para `NULL` (usar `getObject(coluna, Long.class)` quando a coluna for anulável).
+- Usar tipos primitivos (`long`, `int`, `boolean`) para valores obrigatórios e wrappers (`Long`, `Integer`, `Boolean`) somente quando a ausência for possível. Comparar wrappers com `equals`, nunca com `==`, e evitar o desempacotamento automático de um valor que pode ser `null`.
+- Ao consumir o Spring Data MongoDB, verificar contratos de nulabilidade na borda: `MongoOperations.findById` e `findOne` retornam `null` quando não há documento, e um campo ausente no documento chega como `null` no objeto mapeado, como `version` e `stack` de um item de `systems`.
 
-Exemplo de nulabilidade: evitar o desempacotamento de um valor ausente quando existe um valor padrão no contrato.
+Exemplo de nulabilidade: o item do sistema trata a ausência de `stack` com o valor padrão do contrato e recusa a ausência do componente.
 
 ```java
-final class PageLimits {
-    private static final int DEFAULT_PAGE_LIMIT = 50;
+package com.nuclea.catalog.model.system;
 
-    private PageLimits() {
-    }
-
-    // Evitar: lança NullPointerException quando o limite está ausente.
-    static int pageLimitUnsafe(Integer limit) {
-        return limit;
-    }
-
-    // Preferir: a ausência tem tratamento explícito e definido pelo contrato.
-    static int pageLimit(Integer limit) {
-        return Objects.requireNonNullElse(limit, DEFAULT_PAGE_LIMIT);
-    }
-
-    // Quando a ausência viola uma pré-condição, falhar com mensagem clara.
-    static long requireAmount(Long amountMinor) {
-        long amount = Objects.requireNonNull(amountMinor, "O valor é obrigatório");
-        if (amount <= 0) {
-            throw new IllegalArgumentException("O valor deve ser positivo");
+public record SystemComponent(String component, String version, List<ChosenVersion> stack) {
+    public SystemComponent {
+        Objects.requireNonNull(component, "O componente é obrigatório");
+        if (component.isBlank()) {
+            throw new IllegalArgumentException("O nome do componente não pode ficar em branco");
         }
-        return amount;
+        stack = List.copyOf(Objects.requireNonNullElse(stack, List.of()));
     }
 }
 ```
 
+Evitar, fora do construtor, consumir o valor ausente sem tratamento:
+
+```java
+static boolean choosesVersions(SystemComponentDocument document) {
+    return !document.stack().isEmpty();
+}
+```
+
+O método acima lança `NullPointerException` para um item gravado sem `stack`. A conversão para `SystemComponent` resolve a ausência uma única vez, na borda.
+
 Exemplo de coleção: retornar uma cópia não modificável para não expor a lista interna. Os elementos deste exemplo também são valores imutáveis.
 
 ```java
-final class InternalQueryLog {
-    private final List<String> queries = new ArrayList<>();
+final class RecognizedVariations {
+    private final List<String> variations = new ArrayList<>();
 
-    void register(String query) {
-        queries.add(query);
+    void register(String variation) {
+        variations.add(variation);
     }
 
     List<String> list() {
-        return List.copyOf(queries);
+        return List.copyOf(variations);
     }
 }
 ```
@@ -103,67 +104,61 @@ final class InternalQueryLog {
 ## Código idiomático e modelagem
 
 - Preferir expressões `switch` com `->` para produzir valores a partir de múltiplas alternativas. Não usar a forma com `:` e `break`, sujeita a fall-through.
-- Modelar alternativas fechadas com `sealed interface` e records, e conjuntos fixos de constantes com `enum`. Manter `switch` exaustivo sem `default`, para que o compilador aponte um novo caso não tratado. Exemplos: resultado de gravação (`Created`, `AlreadyExists`, `Conflict`), banco (`MONGO`, `CASSANDRA`, `DYNAMODB`, `POSTGRES`) e estado de uma execução (`VALID`, `INVALID`, `INCONCLUSIVE`).
-- Usar `record` para objetos com semântica de valor, como DTOs, identificadores e consultas. Validar invariantes no construtor compacto e avaliar quais componentes participam de `equals`, `hashCode` e `toString`, que são gerados a partir de todos eles.
-- Java não tem argumentos nomeados nem valores padrão. Usar fábricas estáticas com nomes expressivos (`ListOptions.firstPage(100)`), objetos de valor para parâmetros do mesmo tipo (`Period(from, to)` em vez de dois `Instant`) e `enum` ou métodos distintos em vez de parâmetros `boolean`. Evitar cadeias de sobrecargas telescópicas.
-- Java 25 não possui string templates. Usar concatenação para textos simples, `formatted` para modelos com vários valores e text blocks para textos de várias linhas, como CQL, SQL e JSON de teste.
-- Usar `Locale.ROOT` em `toLowerCase`, `toUpperCase` e `formatted` aplicados a dados de contrato, para não depender da localidade da máquina.
-- Colocar comportamentos pequenos e específicos no próprio tipo de valor (`SellerId.normalized()`), em vez de classes utilitárias genéricas.
-- Escolher entre streams e laços pela clareza. Streams são preguiçosos e úteis em pipelines, como o merge de resultados de vários buckets; não usar efeitos colaterais dentro das operações nem `parallelStream()`, cuja concorrência não é controlada pelo adaptador.
+- Modelar alternativas fechadas com `sealed interface` e records, e conjuntos fixos de constantes com `enum`. Manter `switch` exaustivo sem `default`, para que o compilador aponte um novo caso não tratado. Exemplos: forma de um item de stack (`FixedVersion`, `AvailableVersions`), tipo do componente (`APPLICATION`, `DATABASE`, `MESSAGING`, `EXTERNAL`), modo da integração (`SYNC`, `ASYNC`) e origem da versão na busca (`FIXED_IN_COMPONENT`, `CHOSEN_IN_PRODUCT`).
+- Usar `record` para objetos com semântica de valor, como DTOs, identificadores, filtros e itens de stack. Validar invariantes no construtor compacto e avaliar quais componentes participam de `equals`, `hashCode` e `toString`, que são gerados a partir de todos eles.
+- Java não tem argumentos nomeados nem valores padrão. Usar fábricas estáticas com nomes expressivos (`DictionaryTerm.newTerm(...)`), objetos de valor para parâmetros do mesmo tipo (`ChosenVersion(name, version)` em vez de duas `String`) e `enum` ou métodos distintos em vez de parâmetros `boolean`. Evitar cadeias de sobrecargas telescópicas.
+- Java 25 não possui string templates. Usar concatenação para textos simples, `formatted` para modelos com vários valores, como a mensagem com as versões disponíveis, e text blocks para textos de várias linhas, como consultas JSON do MongoDB e JSON de teste.
+- Usar `Locale.ROOT` em `toLowerCase`, `toUpperCase` e `formatted` aplicados a dados de contrato, como na normalização do dicionário, para não depender da localidade da máquina.
+- Colocar comportamentos pequenos e específicos no próprio tipo de valor (`AvailableVersions.requireAvailable(version)`), em vez de classes utilitárias genéricas.
+- Escolher entre streams e laços pela clareza. Streams são preguiçosos e úteis em pipelines, como a combinação das versões fixas dos componentes com as escolhidas nos sistemas; não usar efeitos colaterais dentro das operações nem `parallelStream()`.
 - Não usar `Optional.ofNullable(...).ifPresent(...)` ou encadeamentos de lambdas apenas para evitar um `if`; preferir cláusulas de guarda.
 - Capturar exceções específicas e preservar sua causa (`new MinhaException("mensagem", causa)`); não transformar falhas inesperadas em resultados de sucesso nem em lista vazia. Fechar recursos com `try-with-resources`.
 
-Exemplo de DTO, alternativas fechadas e `switch` exaustivo:
+Exemplo de alternativas fechadas e `switch` exaustivo. Cada item de stack tem `version` **ou** `available_versions`, conforme o AGENTS.md:
 
 ```java
-public record PaymentResponse(String paymentId, String sellerId) {
+public sealed interface StackItem {
+    String name();
+
+    record FixedVersion(String name, String version) implements StackItem {
+    }
+
+    record AvailableVersions(String name, List<String> versions) implements StackItem {
+        public AvailableVersions {
+            versions = List.copyOf(versions);
+        }
+    }
 }
 
-public sealed interface SaveResult {
-    record Created(PaymentResponse payment) implements SaveResult {
-    }
-
-    record AlreadyExists(PaymentResponse payment) implements SaveResult {
-    }
-
-    record Conflict() implements SaveResult {
-    }
-}
-
-static int httpStatusOf(SaveResult result) {
-    return switch (result) {
-        case SaveResult.Created _ -> 201;
-        case SaveResult.AlreadyExists _ -> 200;
-        case SaveResult.Conflict _ -> 409;
+static VersionSource versionSourceOf(StackItem item) {
+    return switch (item) {
+        case StackItem.FixedVersion _ -> VersionSource.FIXED_IN_COMPONENT;
+        case StackItem.AvailableVersions _ -> VersionSource.CHOSEN_IN_PRODUCT;
     };
 }
 ```
 
-O exemplo usa números apenas para mostrar o `switch`; no código real, usar `HttpStatus`, conforme [code-standards.md](code-standards.md).
+Sem `default`, uma nova forma de item de stack faz o compilador apontar cada `switch` que precisa tratá-la.
 
 Exemplo de fábrica estática no lugar de valores padrão e de comportamento no próprio tipo de valor:
 
 ```java
-public record ListOptions(int limit, String cursor) {
-    private static final int DEFAULT_LIMIT = 50;
-
-    public static ListOptions firstPage() {
-        return firstPage(DEFAULT_LIMIT);
+public record DictionaryTerm(String category, String key, String label, List<String> synonyms, boolean active) {
+    public DictionaryTerm {
+        synonyms = List.copyOf(synonyms);
     }
 
-    public static ListOptions firstPage(int limit) {
-        return new ListOptions(limit, null);
+    public static DictionaryTerm newTerm(String category, String key, String label) {
+        return new DictionaryTerm(category, key, label, List.of(), true);
     }
-}
 
-public record SellerId(String value) {
-    public SellerId normalized() {
-        return new SellerId(value.strip().toLowerCase(Locale.ROOT));
+    public String id() {
+        return category + ":" + key;
     }
 }
 
-ListOptions options = ListOptions.firstPage(100);
-SellerId sellerId = new SellerId("  Seller-0001 ").normalized();
+DictionaryTerm term = DictionaryTerm.newTerm("framework", "spring-boot", "Spring Boot");
+String id = term.id();
 ```
 
 Exemplo de cláusula de guarda e fábrica imutável, sem estado intermediário:
@@ -182,81 +177,83 @@ Exemplo de `var`: para melhorar a legibilidade do código, sempre declarar o tip
 Evitar
 
 ```java
-var page = listPayments.execute(query);
+var result = searchCatalog.execute(filters);
 var problem = problem(error, request);
-var rows = session.execute(statement);
+var documents = mongo.find(query, SystemDocument.class);
 ```
 
 Preferir
 
 ```java
-PaymentPage page = listPayments.execute(query);
+SearchResult result = searchCatalog.execute(filters);
 ResponseEntity<ProblemDetail> problem = problem(error, request);
-var payments = new ArrayList<Payment>();
-var entity = PaymentEntity.fromDomain(payment, sortKey);
+var components = new ArrayList<CatalogComponent>();
+var document = ComponentDocument.fromDomain(component);
 ```
 
-**NUNCA** usar o nome totalmente qualificado de um tipo no código; importar o tipo. Java não tem alias de import, e homônimos são comuns neste projeto, pois os drivers expõem tipos com nomes iguais (`Document`, `Row`, `Filter`, `Query`). Manter cada conversão no tipo de borda do respectivo banco, para que cada arquivo importe apenas um dos homônimos.
+**NUNCA** usar o nome totalmente qualificado de um tipo no código; importar o tipo. Java não tem alias de import, e homônimos são comuns neste projeto: o Spring Data e o driver expõem `Document` (a anotação `org.springframework.data.mongodb.core.mapping.Document` e a classe `org.bson.Document`) e `Query`, e os nomes `Component` e `System` colidiriam com `org.springframework.stereotype.Component` e `java.lang.System`, por isso o domínio usa `CatalogComponent` e `ProductSystem`. Manter cada conversão no tipo de borda correspondente, para que cada arquivo importe apenas um dos homônimos.
 
 Evitar
 
 ```java
-private Payment fromCassandra(com.datastax.oss.driver.api.core.cql.Row row) { ... }
+@org.springframework.data.mongodb.core.mapping.Document("components")
+record ComponentDocument(@Id String name, String type) { ... }
 
-private org.bson.Document toDocument(com.db.databasecompare.model.payment.Payment payment) { ... }
+private SearchResultItem fromBson(org.bson.Document row) { ... }
 ```
 
 Preferir
 
 ```java
-// app/gateway/cassandra/CassandraPaymentRow.java
-import com.datastax.oss.driver.api.core.cql.Row;
+// app/gateway/mongo/ComponentDocument.java
+import org.springframework.data.mongodb.core.mapping.Document;
 
-static CassandraPaymentRow fromRow(Row row) { ... }
+@Document("components")
+record ComponentDocument(@Id String name, String type) { ... }
 
-// app/gateway/mongo/MongoPaymentDocument.java
+// app/gateway/mongo/SearchResultRow.java
 import org.bson.Document;
 
-Document toBson() { ... }
+static SearchResultRow fromBson(Document row) { ... }
 ```
 
 - Não usar imports curinga (`import pacote.*`) nem declarações `import module` (JEP 511) em código de produção; elas escondem a origem dos tipos.
-- Restringir imports estáticos a asserções, matchers e builders de testes e de documentação, constantes amplamente usadas e fábricas de DSL das bibliotecas, como `Filters.eq` do MongoDB.
+- Restringir imports estáticos a asserções, matchers e builders de testes e de documentação, constantes amplamente usadas e fábricas de DSL das bibliotecas, como `Criteria.where` do Spring Data MongoDB.
 
 ## Aplicação neste projeto
 
 - Em componentes Spring, usar injeção por construtor com dependências em campos `private final`. Com um único construtor, não anotar `@Autowired`. Não usar injeção por campo em código de produção.
-- Clientes de banco (`MongoClient`, `CqlSession`, `DynamoDbClient`, `DataSource`) são beans únicos, criados em `app/config` e reutilizados; nunca criar cliente por requisição.
-- Não aplicar `record` automaticamente a entidades de persistência mapeadas por framework. Records são `final` e imutáveis; considerar construtor sem argumentos, identidade persistente, proxies, associações e efeitos de `equals`, `hashCode` e `toString`.
-- Usar `long` para `amountMinor` e `Instant` com precisão de milissegundos para `createdAt`; nunca `double`/`float` para dinheiro nem `LocalDateTime` sem fuso.
-- Em DTOs de entrada, usar wrappers (`Long`, `Integer`) e Bean Validation para detectar campos obrigatórios ausentes. Com tipos primitivos, um campo ausente no JSON vira `0` silenciosamente.
-- O `toString` gerado de um record inclui todos os componentes. Não colocar credenciais em records, como propriedades de configuração, sem sobrescrever `toString`, conforme [logs.md](logs.md).
+- O cliente do MongoDB (`MongoClient`) e o `MongoTemplate` são beans únicos, configurados pelo Spring Boot e ajustados em `app/config/mongo`; nunca criar cliente por requisição. Os adaptadores dependem da interface `MongoOperations`, implementada pelo `MongoTemplate`.
+- Records podem representar documentos do Spring Data MongoDB, que os instancia pelo construtor canônico. Anotar o componente que guarda o `_id` com `@Id` (no componente, `name`), fixar com `@Field` os nomes em snake_case e avaliar os efeitos de `equals`, `hashCode` e `toString` gerados.
+- Versões são texto, como no modelo de dados do AGENTS.md (`"8"`, `"16"`, `["1", "2", "3"]`). Não convertê-las para número nem ordená-las sem uma regra explícita: `"8"` e `"8.0"` são versões diferentes. Comparar a versão escolhida com as disponíveis por igualdade de texto.
+- Em DTOs de entrada, usar Bean Validation (`@NotBlank`, `@NotNull`, `@Valid` em objetos aninhados) para detectar campos obrigatórios ausentes, e wrappers para números e booleanos opcionais. Com `boolean`, um `active` ausente no JSON vira `false` silenciosamente.
+- O `toString` gerado de um record inclui todos os componentes. Não colocar credenciais em records, como propriedades de configuração com a URI do MongoDB, sem sobrescrever `toString`, conforme [logs.md](logs.md).
 - Preservar o argumento `-parameters` do compilador, configurado pelo plugin Spring Boot, do qual o Spring depende para resolver nomes de parâmetros como `@PathVariable` sem nome explícito.
-- O modelo de concorrência dos adaptadores (pool de threads de plataforma, threads virtuais ou `CompletableFuture`) faz parte da configuração comparada: aplicá-lo igualmente aos quatro bancos e registrá-lo na execução.
+- Regras de unicidade (um sistema por produto, integração não repetida, nome de componente em uso) são verificadas no caso de uso, para devolver uma mensagem clara, e reforçadas por índice único no MongoDB, pois a verificação prévia não basta sob concorrência. O adaptador traduz `DuplicateKeyException` para a exceção do domínio, conforme [clean-architecture.md](clean-architecture.md).
 
-Exemplo de injeção por construtor. `PaymentResponse` é o DTO definido no exemplo de modelagem; uma implementação do gateway deve ser registrada como bean Spring.
+Exemplo de injeção por construtor. `CatalogComponent` é o modelo do domínio; uma implementação do gateway deve ser registrada como bean Spring.
 
 ```java
 import java.util.Optional;
 import org.springframework.stereotype.Service;
 
-public interface FindPaymentGateway {
-    Optional<PaymentResponse> findById(String paymentId);
+public interface FindComponentGateway {
+    Optional<CatalogComponent> findByName(String name);
 }
 
 @Service
-public class FindPayment {
-    private final FindPaymentGateway gateway;
+public class FindComponent {
+    private final FindComponentGateway gateway;
 
-    public FindPayment(FindPaymentGateway gateway) {
+    public FindComponent(FindComponentGateway gateway) {
         this.gateway = gateway;
     }
 
-    public Optional<PaymentResponse> execute(String paymentId) {
-        if (paymentId == null || paymentId.isBlank()) {
-            throw new IllegalArgumentException("O identificador do pagamento é obrigatório");
+    public Optional<CatalogComponent> execute(String name) {
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException("O nome do componente é obrigatório");
         }
-        return gateway.findById(paymentId);
+        return gateway.findByName(name);
     }
 }
 ```
@@ -265,27 +262,28 @@ Neste projeto, o caso de uso real fica no `domain` sem `@Service` e é composto 
 
 ## Verificação
 
-- Cobrir mudanças de comportamento com testes focados, incluindo limites e ausência de valores quando relevantes, como `from` inclusivo, `to` exclusivo e empates de `createdAt`.
-- Executar os testes afetados pelo Wrapper, por exemplo `./gradlew test --tests 'com.db.databasecompare.ClasseDeTeste'` ou, em Maven, `./mvnw test -Dtest=ClasseDeTeste`.
+- Cobrir mudanças de comportamento com testes focados, incluindo limites e ausência de valores quando relevantes, como versão fora das disponíveis, item de stack sem versão escolhida, item de sistema sem `stack` e termos com números (`db2`, `log4j`).
+- Executar os testes afetados pelo Wrapper, por exemplo `./gradlew :domain:test --tests 'com.nuclea.catalog.usecase.validations.DictionaryKeyFormatTest'` ou, em Maven, `./mvnw test -Dtest=DictionaryKeyFormatTest`.
 - Compilar sem introduzir novos avisos do `javac`.
 - Executar Checkstyle, PMD, SpotBugs, Error Prone ou Spotless quando estiverem configurados. Conferir as tarefas disponíveis antes de invocá-las; este projeto ainda não declara esses plugins.
 
-Exemplo de teste unitário para o contrato de `pageLimit`, sem carregar o contexto Spring:
+Exemplo de teste unitário para o formato das chaves do dicionário, sem carregar o contexto Spring:
 
 ```java
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-class PageLimitsTest {
+class DictionaryKeyFormatTest {
     @Test
-    void usa_limite_padrao_quando_o_limite_esta_ausente() {
-        assertEquals(50, PageLimits.pageLimit(null));
+    void aceita_chave_com_letras_minusculas_numeros_e_hifen() {
+        assertTrue(DictionaryKeyFormat.isValid("spring-boot-3"));
     }
 
     @Test
-    void preserva_o_limite_informado() {
-        assertEquals(100, PageLimits.pageLimit(100));
+    void recusa_chave_com_letra_maiuscula() {
+        assertFalse(DictionaryKeyFormat.isValid("Postgres"));
     }
 }
 ```

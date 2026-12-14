@@ -1,22 +1,24 @@
-# Padrões de codificação
+# Padrões de codificação do backend
 
 ## Escopo
 
-Aplicar ao código Java dos módulos `app` e `domain`, ao gerador de datasets e às simulações Gatling, em conjunto com [java.md](java.md), [folder-structure.md](folder-structure.md), [logs.md](logs.md) e as rules de testes. Para os scripts Gradle Kotlin DSL, seguir também [gradle.md](gradle.md); para POMs e builds Maven, [maven.md](maven.md). Para documentar a API HTTP, seguir [spring-rest-docs.md](spring-rest-docs.md); nunca usar anotações do Swagger/OpenAPI no código.
+Aplicar ao código Java do backend (módulos `app` e `domain`), em conjunto com [java.md](java.md), [folder-structure.md](folder-structure.md), [clean-architecture.md](clean-architecture.md), [logs.md](logs.md) e as rules de testes. Para os scripts Gradle Kotlin DSL, seguir também [gradle.md](gradle.md); para POMs e builds Maven, [maven.md](maven.md). Para documentar a API HTTP, seguir [spring-rest-docs.md](spring-rest-docs.md); nunca usar anotações do Swagger/OpenAPI no código.
 
-Preservar o pacote-base `com.db.databasecompare` e a dependência `app → domain`. Os exemplos são ilustrativos; cada trecho representa o arquivo e a camada indicados, sem exigir a criação dos recursos exemplificados.
+O frontend e os testes E2E da interface seguem [code-standards-frontend.md](code-standards-frontend.md).
+
+Preservar o pacote-base `com.nuclea.catalog`, definido em [folder-structure.md](folder-structure.md), e a dependência `app → domain`. Os exemplos são ilustrativos e usam o domínio do catálogo; cada trecho representa o arquivo e a camada indicados, sem exigir a criação dos recursos exemplificados.
 
 ## Não inserir comentários desnecessários
 
-Escrever código que explique sua intenção com nomes expressivos, contratos claros e métodos pequenos. Não inserir comentários que repitam o código. Comentários são permitidos somente quando absolutamente necessários para explicar uma restrição, uma expressão complexa ou uma decisão técnica que não possa ser expressa pelos nomes, como a escolha do algoritmo de hash do bucket ou o motivo de não usar `BETWEEN` no DynamoDB Local.
+Escrever código que explique sua intenção com nomes expressivos, contratos claros e métodos pequenos. Não inserir comentários que repitam o código. Comentários são permitidos somente quando absolutamente necessários para explicar uma restrição, uma expressão complexa ou uma decisão técnica que não possa ser expressa pelos nomes, como a lista de sufixos ignorados na normalização do dicionário ou o motivo de usar `$elemMatch` em vez de critérios separados.
 
 ```java
-static boolean isValidLimit(int limit) {
-    return limit >= 1 && limit <= MAX_PAGE_LIMIT;
+static boolean isValidKey(String key) {
+    return DICTIONARY_KEY_FORMAT.matcher(key).matches();
 }
 
-static boolean hasSeller(String sellerId) {
-    return !sellerId.isBlank();
+static boolean choosesVersionPerProduct(StackItem item) {
+    return item instanceof StackItem.AvailableVersions;
 }
 ```
 
@@ -26,29 +28,29 @@ Documentação de contratos, em Javadoc, deve explicar comportamento, pré-condi
 
 Classes e arquivos `.java` devem ter, no máximo, 150 linhas; para testes, até 200 linhas. Ao atingir o limite, extrair responsabilidades coesas para classes, métodos ou arquivos próprios. O limite considera o arquivo completo, incluindo imports e linhas em branco; não se aplica a arquivos Markdown.
 
-Não dividir uma responsabilidade arbitrariamente para satisfazer o número de linhas. Separar, por exemplo, o gateway de gravação do Cassandra, sua reconciliação, seus registros de persistência e a consulta com fan-out, respeitando as camadas do projeto.
+Não dividir uma responsabilidade arbitrariamente para satisfazer o número de linhas. Separar, por exemplo, a política de normalização do dicionário, a validação das versões escolhidas no sistema, a consulta de usos de um componente e a busca com filtros, respeitando as camadas do projeto.
 
 Exemplo de caso de uso pequeno no `domain`, dependente de contratos:
 
 ```java
-public interface FindPayment {
-    Optional<Payment> execute(PaymentId paymentId);
+public interface FindComponent {
+    Optional<CatalogComponent> execute(String name);
 }
 
-public interface FindPaymentGateway {
-    Optional<Payment> findById(PaymentId paymentId);
+public interface FindComponentGateway {
+    Optional<CatalogComponent> findByName(String name);
 }
 
-public final class FindPaymentUseCase implements FindPayment {
-    private final FindPaymentGateway payments;
+public final class FindComponentUseCase implements FindComponent {
+    private final FindComponentGateway components;
 
-    public FindPaymentUseCase(FindPaymentGateway payments) {
-        this.payments = payments;
+    public FindComponentUseCase(FindComponentGateway components) {
+        this.components = components;
     }
 
     @Override
-    public Optional<Payment> execute(PaymentId paymentId) {
-        return payments.findById(paymentId);
+    public Optional<CatalogComponent> execute(String name) {
+        return components.findByName(name);
     }
 }
 ```
@@ -60,11 +62,11 @@ Os três tipos do exemplo pertencem a arquivos próprios, como exige o Java para
 Métodos devem ter, no máximo, 30 linhas, incluindo a assinatura. Extrair comportamentos maiores em métodos com uma responsabilidade clara. Não esconder um fluxo extenso em uma única expressão, lambda ou linha.
 
 ```java
-static int requireLimit(int limit) {
-    if (limit < 1 || limit > MAX_PAGE_LIMIT) {
-        throw new IllegalArgumentException("O limite deve estar entre 1 e " + MAX_PAGE_LIMIT);
+static String requireKind(ComponentType type, String kind) {
+    if (!type.acceptsKind(kind)) {
+        throw new IllegalArgumentException("O subtipo " + kind + " não é válido para " + type.value());
     }
-    return limit;
+    return kind;
 }
 ```
 
@@ -75,22 +77,22 @@ Os métodos extraídos também devem respeitar esse limite. Não criar helpers g
 Evitar:
 
 ```java
-List<Payment> page =
-            listPayments
+List<SearchResultItem> items =
+            searchCatalog
                 .execute(
-                    new ListPaymentsQuery(
-                        new SellerId(sellerId),
-                        new Period(from, to),
-                        limit,
-                        cursor))
+                    new SearchFilters(
+                        product,
+                        component,
+                        technology,
+                        version))
                 .items();
 ```
 
 Preferir:
 
 ```java
-var query = new ListPaymentsQuery(new SellerId(sellerId), new Period(from, to), limit, cursor);
-List<Payment> page = listPayments.execute(query).items();
+var filters = new SearchFilters(product, component, technology, version);
+List<SearchResultItem> items = searchCatalog.execute(filters).items();
 ```
 
 ## Formatar código para linhas muito extensas
@@ -99,52 +101,46 @@ Evitar:
 
 ```java
 @Override
-public SaveResult save(Payment payment) {
-    int bucket = bucketPolicy.bucketOf(payment.id());
-    var bySeller = PaymentBySellerRow.fromDomain(payment, MonthKey.of(payment.createdAt()), bucket, payment.sortKey());
-    IdReservation reserved = reserveId(payment);
-    if (!reserved.applied()) {
-        return compareExisting(payment, reserved);
+public ProductSystem insert(ProductSystem system) {
+    try {
+        return mongo.insert(SystemDocument.fromDomain(system), SYSTEMS_COLLECTION).toDomain();
+    } catch (DuplicateKeyException duplicate) {
+        throw new ProductAlreadyHasSystemException(system.product(), duplicate);
     }
-    writeProjection(bySeller, payment.id());
-    return new SaveResult.Created(payment);
 }
 
-new Payment(PaymentId.parse(input.paymentId()), new SellerId(input.sellerId()), new Money(input.amountMinor(), input.currency()),
-    PaymentStatus.valueOf(input.status()), ContractInstant.parse(input.createdAt()));
+new Integration(input.product(), input.originId(), input.destinationId(), IntegrationMode.fromValue(input.mode()),
+    input.protocol(), input.permission(), input.description());
 
 @Bean
-CqlSession cassandraSession(CassandraProperties properties) { return sessionBuilder(properties.contactPoint(), properties.localDatacenter()).build(); }
+SaveSystem saveSystem(FindComponentsGateway components, SaveSystemGateway systems) { return new SaveSystemUseCase(components, systems); }
 ```
 
 Preferir:
 
 ```java
 @Override
-public SaveResult save(Payment payment) {
-    int bucket = bucketPolicy.bucketOf(payment.id());
-    var bySeller = PaymentBySellerRow.fromDomain(
-        payment,
-        MonthKey.of(payment.createdAt()),
-        bucket);
-    IdReservation reserved = reserveId(payment);
-    if (!reserved.applied()) {
-        return compareExisting(payment, reserved);
+public ProductSystem insert(ProductSystem system) {
+    var document = SystemDocument.fromDomain(system);
+    try {
+        return mongo.insert(document, SYSTEMS_COLLECTION).toDomain();
+    } catch (DuplicateKeyException duplicate) {
+        throw new ProductAlreadyHasSystemException(system.product(), duplicate);
     }
-    writeProjection(bySeller, payment.id());
-    return new SaveResult.Created(payment);
 }
 
-new Payment(
-    PaymentId.parse(input.paymentId()),
-    new SellerId(input.sellerId()),
-    new Money(input.amountMinor(), input.currency()),
-    PaymentStatus.valueOf(input.status()),
-    ContractInstant.parse(input.createdAt()));
+new Integration(
+    input.product(),
+    input.originId(),
+    input.destinationId(),
+    IntegrationMode.fromValue(input.mode()),
+    input.protocol(),
+    input.permission(),
+    input.description());
 
 @Bean
-CqlSession cassandraSession(CassandraProperties properties) {
-    return sessionBuilder(properties.contactPoint(), properties.localDatacenter()).build();
+SaveSystem saveSystem(FindComponentsGateway components, SaveSystemGateway systems) {
+    return new SaveSystemUseCase(components, systems);
 }
 ```
 
@@ -155,10 +151,10 @@ Não aninhar mais de três níveis de `if`/`else`. Usar validações de pré-con
 Evitar:
 
 ```java
-public Optional<Cursor> decodeCursor(String raw) {
-    if (raw != null) {
-        if (!raw.isBlank()) {
-            return Optional.of(Cursor.decode(raw));
+public Optional<String> normalizedTerm(String typed) {
+    if (typed != null) {
+        if (!typed.isBlank()) {
+            return Optional.of(TermNormalizer.normalize(typed));
         }
     }
     return Optional.empty();
@@ -168,11 +164,11 @@ public Optional<Cursor> decodeCursor(String raw) {
 Preferir:
 
 ```java
-public Optional<Cursor> decodeCursor(String raw) {
-    if (raw == null || raw.isBlank()) {
+public Optional<String> normalizedTerm(String typed) {
+    if (typed == null || typed.isBlank()) {
         return Optional.empty();
     }
-    return Optional.of(Cursor.decode(raw));
+    return Optional.of(TermNormalizer.normalize(typed));
 }
 ```
 
@@ -183,29 +179,28 @@ Não usar um retorno antecipado para transformar falhas de banco em sucesso, `40
 Evitar métodos e construtores com mais de três parâmetros. Agrupar informações do mesmo contexto em um objeto nomeado, sem reunir dados sem relação apenas para esconder a assinatura. Em construtores de serviços, muitas dependências indicam uma possível mistura de responsabilidades.
 
 ```java
-public record ListPaymentsQuery(SellerId sellerId, Period period, int limit, Cursor cursor) {
+public record SearchFilters(String product, String component, String technology, String version) {
 }
 
-public interface ListPayments {
-    PaymentPage execute(ListPaymentsQuery query);
+public interface SearchCatalog {
+    SearchResult execute(SearchFilters filters);
 }
 ```
 
-No exemplo, `cursor` é `null` na primeira página, conforme as regras de nulabilidade de [java.md](java.md).
+No exemplo, um filtro não informado é `null`, conforme as regras de nulabilidade de [java.md](java.md).
 
-Componentes de um `record` que representa um contrato HTTP, um modelo ou um registro persistido seguem a estrutura real desse contrato; não criar agrupamentos artificiais para limitar seu construtor canônico a três componentes.
+Componentes de um `record` que representa um contrato HTTP, um modelo ou um documento persistido seguem a estrutura real desse contrato, como os sete campos de uma integração; não criar agrupamentos artificiais para limitar seu construtor canônico a três componentes.
 
 ## Evitar linhas em branco dentro de métodos
 
 Organizar métodos de produção pela extração de responsabilidades e por nomes claros, evitando linhas em branco dentro do corpo. Manter linhas em branco entre membros de classes.
 
 ```java
-static List<Payment> mergePages(List<List<Payment>> pages, int limit) {
-    return pages.stream()
-        .flatMap(List::stream)
-        .sorted(PAYMENT_ORDER)
-        .distinct()
-        .limit(limit)
+static List<String> productsUsing(List<ProductSystem> systems, String component) {
+    return systems.stream()
+        .filter(system -> system.contains(component))
+        .map(ProductSystem::product)
+        .sorted()
         .toList();
 }
 ```
@@ -214,31 +209,32 @@ Em testes, manter a separação entre preparação, ação e verificação com l
 
 ## Extrair números e strings mágicos
 
-Extrair regras de contrato, limites, códigos, nomes de tabelas, índices e chaves para constantes com nomes que expliquem seu significado. Usar o escopo mais próximo da responsabilidade: constantes `private static final` na classe que as utiliza, inclusive para objetos imutáveis como formatadores.
+Extrair regras de contrato, limites, códigos, nomes de coleções e campos, índices e chaves para constantes com nomes que expliquem seu significado. Usar o escopo mais próximo da responsabilidade: constantes `private static final` na classe que as utiliza, inclusive para objetos imutáveis como padrões de expressão regular.
 
 ```java
-private static final int DEFAULT_PAGE_LIMIT = 50;
-private static final int MAX_PAGE_LIMIT = 100;
-private static final String GSI_PAYMENTS_BY_SELLER = "PaymentsBySeller";
-private static final DateTimeFormatter CONTRACT_INSTANT_FORMAT =
-    DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSXXX").withZone(ZoneOffset.ofHours(-3));
+private static final String SYSTEMS_COLLECTION = "systems";
+private static final String PRODUCT_FIELD = "product";
+private static final Pattern DICTIONARY_KEY_FORMAT = Pattern.compile("^[a-z0-9-]+$");
+private static final List<String> IGNORED_SUFFIXES = List.of("db");
 ```
 
-Usar enums e constantes de bibliotecas quando já representarem o conceito, como `HttpStatus.NOT_FOUND`. Valores que variam por execução do benchmark (`N` de buckets, tamanho de pool, timeouts, consistência, variante PostgreSQL) são propriedades tipadas, registradas no relatório, não constantes.
+Usar enums e constantes de bibliotecas quando já representarem o conceito, como `HttpStatus.NOT_FOUND`. Valores que variam por ambiente, como a URI do MongoDB e os timeouts do cliente, são propriedades tipadas em `app/config/properties`, não constantes.
 
 ## Declarar variáveis perto do uso
 
 Declarar variáveis no menor escopo possível e próximas da operação que as utiliza. Preferir valores não reatribuídos; usar variáveis mutáveis somente quando a mudança de estado for necessária. Evitar preparar dados que uma cláusula de guarda pode tornar dispensáveis.
 
 ```java
-static List<Payment> mergePages(List<List<Payment>> pages, int limit) {
-    if (pages.isEmpty()) {
+static List<String> pendingChoices(CatalogComponent component, SystemComponent item) {
+    if (component.availableVersionItems().isEmpty()) {
         return List.of();
     }
-    var merged = new ArrayList<Payment>();
-    pages.forEach(merged::addAll);
-    merged.sort(PAYMENT_ORDER);
-    return merged.stream().distinct().limit(limit).toList();
+    var chosen = new HashSet<String>();
+    item.stack().forEach(choice -> chosen.add(choice.name()));
+    return component.availableVersionItems().stream()
+        .map(StackItem::name)
+        .filter(name -> !chosen.contains(name))
+        .toList();
 }
 ```
 
@@ -248,13 +244,13 @@ Aplicar os cinco princípios a responsabilidades e contratos concretos do projet
 
 | Princípio | Diretriz | Exemplo no projeto |
 | --- | --- | --- |
-| **S — responsabilidade única** | Cada classe tem uma responsabilidade e um motivo principal para mudar. | Controller cuida do protocolo; caso de uso coordena regras; gateway acessa um banco; reconciliador repara projeções do Cassandra. |
-| **O — aberto para extensão** | Acrescentar comportamentos por novos contratos ou implementações, sem espalhar condicionais por consumidores. | Uma variante PostgreSQL particionada implementa as mesmas portas que a baseline, selecionada na composição. |
-| **L — substituição de Liskov** | Implementações da mesma interface preservam pré-condições, resultados, ausência e falhas do contrato. | Os gateways dos quatro bancos devolvem a mesma página para a mesma consulta e distinguem igualmente ausência, conflito e falha. |
-| **I — segregação de interfaces** | Expor contratos pequenos para as operações de que cada consumidor precisa. | `FindPaymentGateway` não carrega métodos de gravação ou listagem que o caso de uso de busca não utiliza. |
-| **D — inversão de dependências** | Casos de uso dependem de abstrações do domínio; detalhes de infraestrutura implementam essas abstrações no `app`. | O gateway DynamoDB Local é fornecido ao caso de uso por composição, sem importar o SDK no `domain`. |
+| **S — responsabilidade única** | Cada classe tem uma responsabilidade e um motivo principal para mudar. | O controller cuida do protocolo; o caso de uso coordena regras; o gateway acessa o MongoDB; a política do dicionário normaliza termos. |
+| **O — aberto para extensão** | Acrescentar comportamentos por novos contratos ou implementações, sem espalhar condicionais por consumidores. | Um novo filtro da busca entra como um novo critério combinado pelo gateway, sem alterar os critérios existentes nem acrescentar `if` no controller. |
+| **L — substituição de Liskov** | Implementações da mesma interface preservam pré-condições, resultados, ausência e falhas do contrato. | O gateway MongoDB e os fakes dos testes do `domain` devolvem `Optional.empty()` para componente inexistente e lançam a mesma exceção do domínio para integração repetida. |
+| **I — segregação de interfaces** | Expor contratos pequenos para as operações de que cada consumidor precisa. | `FindComponentUsagesGateway` não carrega métodos de gravação ou de busca que o caso de uso de exclusão não utiliza. |
+| **D — inversão de dependências** | Casos de uso dependem de abstrações do domínio; detalhes de infraestrutura implementam essas abstrações no `app`. | O gateway MongoDB é fornecido ao caso de uso por composição, sem importar o Spring Data no `domain`. |
 
-Para o princípio aberto/fechado, selecionar a implementação pela composição da aplicação. Para substituição, proteger o comportamento comum com testes de contrato executados contra os quatro gateways. Não implementar uma interface lançando `UnsupportedOperationException` porque um banco não suporta a operação.
+Para o princípio aberto/fechado, selecionar a implementação pela composição da aplicação. Para substituição, comprovar o contrato de cada gateway contra um MongoDB real em `:app:integrationTest` e manter os fakes dos testes do `domain` fiéis a esse contrato. Não implementar uma interface lançando `UnsupportedOperationException`.
 
 ## Sempre usar interfaces nas assinaturas e na injeção de dependências
 
@@ -265,138 +261,151 @@ Expor também coleções pelas interfaces `List`, `Set`, `Map` ou `Collection`, 
 Evitar:
 
 ```java
-public final class FindPaymentUseCase {
-    private final CassandraPaymentGateway payments;
+public final class SaveIntegrationUseCase {
+    private final MongoIntegrationGateway integrations;
 
-    public FindPaymentUseCase(CassandraPaymentGateway payments) {
-        this.payments = payments;
+    public SaveIntegrationUseCase(MongoIntegrationGateway integrations) {
+        this.integrations = integrations;
     }
 }
 
-public interface MergePages {
-    ArrayList<Payment> merge(ArrayList<ArrayList<Payment>> pages);
+public interface ListProductComponents {
+    ArrayList<CatalogComponent> list(ArrayList<String> names);
 }
 ```
 
 Preferir:
 
 ```java
-public final class FindPaymentUseCase implements FindPayment {
-    private final FindPaymentGateway payments;
+public final class SaveIntegrationUseCase implements SaveIntegration {
+    private final SaveIntegrationGateway integrations;
 
-    public FindPaymentUseCase(FindPaymentGateway payments) {
-        this.payments = payments;
+    public SaveIntegrationUseCase(SaveIntegrationGateway integrations) {
+        this.integrations = integrations;
     }
 
     @Override
-    public Optional<Payment> execute(PaymentId paymentId) {
-        return payments.findById(paymentId);
+    public void execute(Integration integration) {
+        integrations.insert(integration);
     }
 }
 
-static List<Payment> sortForContract(List<Payment> payments) {
-    return payments.stream()
-        .sorted(Comparator.comparing(Payment::createdAt).thenComparing(Payment::sortKey).reversed())
+static List<CatalogComponent> sortByName(List<CatalogComponent> components) {
+    return components.stream()
+        .sorted(Comparator.comparing(CatalogComponent::name))
         .toList();
 }
 ```
 
-Essa regra trata contratos de comportamento e coleções. Tipos de valor e dados, como `long`, `String`, `Instant`, modelos, DTOs e registros persistidos, continuam sendo tipos concretos nas assinaturas; não criar interfaces para cada componente de um `record`. Fábricas e configuração podem construir classes concretas e devem expor o contrato disponível da biblioteca, como `CqlSession`, `MongoClient` e `DynamoDbClient`, que já são interfaces.
+O caso de uso real também verifica a integração repetida e a origem e o destino no sistema do produto, conforme [unit-tests.md](unit-tests.md); o exemplo mostra apenas a dependência por interface.
+
+Essa regra trata contratos de comportamento e coleções. Tipos de valor e dados, como `String`, `boolean`, modelos, DTOs e documentos persistidos, continuam sendo tipos concretos nas assinaturas; não criar interfaces para cada componente de um `record`. Fábricas e configuração podem construir classes concretas e devem expor o contrato disponível da biblioteca, como `MongoOperations`, implementada pelo `MongoTemplate`, e `MongoClient`, que já é interface.
 
 ## Usar generics somente quando extremamente necessário
 
 **SOMENTE QUANDO FOR EXTREMAMENTE NECESSÁRIO** criar métodos, classes ou interfaces próprias com parâmetros de tipo (`<T>`, `<R>` etc.). Preferir contratos específicos, com entradas e saídas que expressem a operação real.
 
-Não criar um gateway, repositório, conversor ou adaptador base genérico para reutilizar código entre os quatro bancos. Evitar `Object`, casts não verificados, `@SuppressWarnings("unchecked")`, `Class<T>`, tipos brutos (raw types), múltiplos parâmetros de tipo e abstrações que transfiram ao consumidor a escolha do tipo de resposta.
+Não criar um gateway, repositório, conversor ou adaptador base genérico para reutilizar código entre as coleções. Evitar `Object`, casts não verificados, `@SuppressWarnings("unchecked")`, `Class<T>`, tipos brutos (raw types), múltiplos parâmetros de tipo e abstrações que transfiram ao consumidor a escolha do tipo de resposta.
 
 Evitar:
 
 ```java
-public interface DatabaseGateway<R> {
-    <T> List<T> query(String statement, Function<R, T> mapper);
+public interface CatalogGateway<T> {
+    <R> List<R> find(Query query, Class<R> type);
+
+    T save(T document);
 }
 ```
 
 Preferir:
 
 ```java
-public interface ListPaymentsGateway {
-    List<Payment> listPartition(ListingPartition partition, int limit);
+public interface FindComponentUsagesGateway {
+    ComponentUsages findUsages(String componentName);
 }
 ```
 
-O uso de tipos parametrizados exigidos por coleções e bibliotecas, como `List<Payment>` ou `MongoCollection<Document>`, é permitido. Isso não autoriza criar novas abstrações genéricas.
+O uso de tipos parametrizados exigidos por coleções e bibliotecas, como `List<CatalogComponent>` ou `MongoRepository<ComponentDocument, String>`, é permitido. Isso não autoriza criar novas abstrações genéricas.
 
 ## Converter com toDomain e fromDomain no próprio tipo de borda
 
-**Não criar classes ou componentes Mapper.** Colocar as conversões nos `record` que representam requests, responses e registros de persistência de cada banco.
+**Não criar classes ou componentes Mapper.** Colocar as conversões nos `record` que representam requests, responses e documentos persistidos.
 
 - `toDomain()`: método de instância que converte o objeto de borda para o domínio.
 - `fromDomain(...)`: método de fábrica `static` no próprio tipo, que constrói o objeto de borda a partir do domínio.
 - Implementar somente as direções necessárias; um request não precisa de uma fábrica de response artificial.
-- Passar explicitamente o contexto necessário, como `bucket` ou `month`; não consultar banco ou relógio dentro da conversão.
+- Passar explicitamente o contexto necessário; não consultar banco ou relógio dentro da conversão.
 - Conversões de objetos aninhados usam os métodos desses próprios tipos.
 
 Usar `toDomain` e `fromDomain` em camelCase, sem criar interfaces genéricas `ToDomain<T>` ou `FromDomain<T>`.
 
-Exemplo de request HTTP em `app/entrypoint/model`. Os wrappers permitem que a Bean Validation detecte campos ausentes, conforme [java.md](java.md):
+Exemplo de request HTTP em `app/entrypoint/model`. Os nomes em snake_case do contrato são fixados com `@JsonProperty`, e a Bean Validation detecta campos obrigatórios ausentes, conforme [java.md](java.md):
 
 ```java
-package com.db.databasecompare.entrypoint.model;
+package com.nuclea.catalog.entrypoint.model;
 
-public record CreatePaymentRequest(
-        String paymentId,
-        String sellerId,
-        Long amountMinor,
-        String currency,
-        String status,
-        String createdAt) {
+public record CreateIntegrationRequest(
+        @NotBlank String product,
+        @NotBlank @JsonProperty("origin_id") String originId,
+        @NotBlank @JsonProperty("destination_id") String destinationId,
+        @NotBlank String mode,
+        String protocol,
+        String permission,
+        String description) {
 
-    public Payment toDomain() {
-        return new Payment(
-            PaymentId.parse(paymentId),
-            new SellerId(sellerId),
-            new Money(amountMinor, currency),
-            PaymentStatus.valueOf(status),
-            ContractInstant.parse(createdAt));
+    public Integration toDomain() {
+        return new Integration(
+            product,
+            originId,
+            destinationId,
+            IntegrationMode.fromValue(mode),
+            protocol,
+            permission,
+            description);
     }
 }
 ```
 
-Exemplo de item do DynamoDB Local em `app/gateway/dynamodb`:
+Exemplo de item de stack embutido no documento de `components`, em `app/gateway/mongo`. Cada item tem `version` **ou** `available_versions`, conforme o AGENTS.md:
 
 ```java
-package com.db.databasecompare.gateway.dynamodb;
+package com.nuclea.catalog.gateway.mongo;
 
-public record PaymentItem(
-        String paymentId,
-        String sellerBucket,
-        String createdAtPaymentId,
-        long amountMinor) {
+public record StackItemDocument(
+        String name,
+        String version,
+        @Field("available_versions") List<String> availableVersions) {
 
-    public static PaymentItem fromDomain(Payment payment, int bucket) {
-        return new PaymentItem(
-            payment.id().value(),
-            payment.sellerId().value() + "#" + bucket,
-            payment.createdAt().toContractString() + "#" + payment.sortKey(),
-            payment.amount().minor());
+    public static StackItemDocument fromDomain(StackItem item) {
+        return switch (item) {
+            case StackItem.FixedVersion fixed -> new StackItemDocument(fixed.name(), fixed.version(), null);
+            case StackItem.AvailableVersions available ->
+                new StackItemDocument(available.name(), null, available.versions());
+        };
+    }
+
+    public StackItem toDomain() {
+        if (availableVersions == null) {
+            return new StackItem.FixedVersion(name, version);
+        }
+        return new StackItem.AvailableVersions(name, availableVersions);
     }
 }
 ```
 
-O domínio nunca importa DTOs HTTP, registros de persistência, Jackson ou clientes do `app`. Conversões preservam precisão (centavos, milissegundos no offset UTC-3), nulabilidade e significado. Não truncar, preencher lacunas com zero ou descartar dados sem uma regra explícita.
+O domínio nunca importa DTOs HTTP, documentos persistidos, Jackson ou Spring Data. Conversões preservam a forma de cada dado (versão fixa ou versões disponíveis, subtipo, permissão), a nulabilidade e o significado. Não converter versões para número, preencher lacunas ou descartar dados sem uma regra explícita.
 
-## Criar gateways específicos por banco e operação
+## Criar gateways específicos por operação
 
-Criar adaptadores por banco e responsabilidade. Os métodos expressam operações específicas, como `saveOnce`, `findById` e `listPartition`, recebendo tipos do domínio e retornando tipos do domínio.
+Criar adaptadores por responsabilidade em `app/gateway/mongo`. Os métodos expressam operações específicas, como `insert`, `findByName`, `findUsages` e `search`, recebendo tipos do domínio e retornando tipos do domínio.
 
-**Não expor um método genérico `List<Map<String, Object>> execute(String statement)` nem um método com `<T>` e `Class<T>`.** O consumidor não escolhe consultas arbitrárias, consistência ou tipos de resposta; essas decisões ficam no adaptador e na configuração.
+**Não expor um método genérico `List<Document> execute(Bson filter)` nem um método com `<T>` e `Class<T>`.** O consumidor não escolhe consultas arbitrárias nem tipos de resposta; essas decisões ficam no adaptador.
 
-- Preparar statements e requisições reutilizáveis uma vez (prepared statements do Cassandra e do JDBC), não a cada chamada.
-- Configurar pool, timeouts, consistência e retries do driver em `app/config`, de forma explícita e registrada. Não depender de padrões implícitos do driver.
-- Limitar a concorrência do fan-out de Cassandra e DynamoDB Local e o número de itens por partição; nunca carregar todo o histórico de um seller em memória.
-- Expor ao relatório o número de consultas internas, páginas e o tempo de merge, sem alterar o resultado da operação.
-- Traduzir os erros conforme o contrato: condição não aplicada (LWT, `ConditionalCheckFailedException`, chave duplicada) não é o mesmo que falha de banco ou timeout com resultado desconhecido.
+- Criar os índices exigidos pelas regras pela configuração da aplicação, em `app/config/mongo`: o único de `systems.product`, o de `components.stack.name` e `components.stack.version` e o único de `product`, `origin_id` e `destination_id` em `integrations`. Não criá-los manualmente nem pelos testes.
+- Filtrar nome e versão do mesmo item de lista com `$elemMatch` (`Criteria.elemMatch`), conforme o AGENTS.md. Critérios separados casariam o nome de um item com a versão de outro.
+- Configurar o cliente do MongoDB e seus timeouts em `app/config`, de forma explícita.
+- Consultar no MongoDB só os documentos e campos necessários. Não carregar coleções inteiras em memória para filtrar no Java.
+- Traduzir os erros conforme o contrato: a chave duplicada de um índice único é a recusa de uma regra do domínio (segundo sistema do produto, integração repetida, nome de componente em uso), não falha de banco; timeout e falha de conexão são falhas e preservam a causa.
 
 ## Manter dados sensíveis fora do código
 
@@ -405,25 +414,24 @@ Nunca colocar senhas, chaves ou credenciais em código, exemplos, arquivos versi
 Exemplo para `.env.example`, somente com placeholders:
 
 ```env
-POSTGRES_PASSWORD=<DB_PASSWORD_FICTICIA>
-MONGO_PASSWORD=<DB_PASSWORD_FICTICIA>
+SPRING_DATA_MONGODB_URI=mongodb://<USUARIO_FICTICIO>:<DB_PASSWORD_FICTICIA>@localhost:27017/catalog
 ```
 
 Validar a configuração sem revelar seu valor:
 
 ```java
-static void requireConfiguredPassword(String password) {
-    if (password == null || password.isBlank()) {
-        throw new IllegalArgumentException("POSTGRES_PASSWORD não configurada");
+static void requireConfiguredUri(String uri) {
+    if (uri == null || uri.isBlank()) {
+        throw new IllegalArgumentException("SPRING_DATA_MONGODB_URI não configurada");
     }
 }
 ```
 
-Seguir integralmente [logs.md](logs.md), incluindo sanitização de mensagens dos drivers, exclusão de health checks e registro de falhas.
+Seguir integralmente [logs.md](logs.md), incluindo sanitização de mensagens do driver, exclusão de health checks e registro de falhas.
 
 ## Verificação
 
-Ao implementar esses padrões, verificar os limites de tamanho, a coesão das responsabilidades, os contratos por interface, a necessidade de generics, as conversões locais, a equivalência entre os quatro adaptadores e a ausência de diferenças de configuração não registradas. Mudanças de comportamento exigem testes significativos na camada adequada, conforme o `AGENTS.md`.
+Ao implementar esses padrões, verificar os limites de tamanho, a coesão das responsabilidades, os contratos por interface, a necessidade de generics, as conversões locais e a localização das regras de domínio no `domain`. Mudanças de comportamento exigem testes significativos na camada adequada, conforme o `AGENTS.md`.
 
 Para alterações somente nesta documentação, conferir exemplos, conteúdo, caminhos, links e `git diff --check`. Não afirmar que trechos ilustrativos foram compilados quando a validação foi apenas documental.
 

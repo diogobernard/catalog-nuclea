@@ -26,8 +26,8 @@ java {
 }
 ```
 
-- Versões de plugins, dependências, drivers dos bancos e Gatling fazem parte da configuração registrada em cada execução do benchmark, conforme [AGENTS.md](../../AGENTS.md). Fixá-las explicitamente ou pelo BOM; nunca usar seletores dinâmicos.
-- Uma mudança de versão de driver, JDK ou Spring Boot invalida a comparação com execuções anteriores; registrar a mudança e não misturar resultados de versões diferentes no mesmo comparativo.
+- Fixar as versões de plugins e dependências explicitamente ou pelo BOM do Spring Boot, para que o build seja reproduzível; nunca usar seletores dinâmicos.
+- Validar uma mudança de versão do JDK, do Spring Boot ou do driver do MongoDB com o build completo e as suítes de integração e E2E (`:app:integrationTest` e `:app:e2eTest`).
 
 Exemplo de atualização do Wrapper, apenas quando a atualização fizer parte da tarefa. Substituir o marcador por uma versão previamente validada:
 
@@ -68,7 +68,7 @@ plugins {
 Exemplo de identidade explícita em `settings.gradle.kts`:
 
 ```kotlin
-rootProject.name = "database-compare"
+rootProject.name = "catalog-nuclea"
 ```
 
 Exemplo de configuração que reage à presença de um plugin em lógica de convenção, sem `afterEvaluate`:
@@ -168,7 +168,7 @@ Exemplos de comandos para selecionar conforme a alteração:
 
 ```sh
 ./gradlew help --warning-mode=all
-./gradlew test --tests 'com.db.databasecompare.ApplicationTest'
+./gradlew :app:test --tests 'com.nuclea.catalog.ApplicationTest'
 ./gradlew build
 ```
 

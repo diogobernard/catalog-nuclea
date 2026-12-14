@@ -4,7 +4,7 @@
 
 Aplicar ao criar, revisar ou alterar a documentação dos contratos HTTP do módulo `app`, os controllers em `app/entrypoint`, os testes que geram snippets e a configuração de build da documentação. Seguir também [java.md](java.md), [gradle.md](gradle.md) ou [maven.md](maven.md), conforme a ferramenta de build, [code-standards.md](code-standards.md), [logs.md](logs.md), [unit-tests.md](unit-tests.md) e [e2e-tests.md](e2e-tests.md).
 
-Os exemplos são ilustrativos, em Java, e adaptados da [documentação oficial do Spring REST Docs](https://docs.spring.io/spring-restdocs/index.html) ao contrato deste projeto. Rotas, campos e headers devem seguir o contrato real da [especificação](../../docs/plano_benchmark_bancos.md), do PRD e da TechSpec; não inventar respostas ou regras de negócio para documentar.
+Os exemplos são ilustrativos, em Java, e adaptados da [documentação oficial do Spring REST Docs](https://docs.spring.io/spring-restdocs/index.html) ao catálogo. Rotas, campos, status e headers devem seguir o modelo de dados e as regras do [AGENTS.md](../../AGENTS.md), o [PRD](../../tasks/prd-catalogo-app-init/prd.md) e a TechSpec; não inventar respostas ou regras de negócio para documentar.
 
 ## Regra obrigatória: nunca usar anotações do Swagger/OpenAPI no código
 
@@ -20,39 +20,39 @@ Os exemplos são ilustrativos, em Java, e adaptados da [documentação oficial d
 Evitar:
 
 ```java
-@Operation(summary = "Consulta um pagamento no MongoDB")
+@Operation(summary = "Consulta um componente do catálogo")
 @ApiResponses({
-    @ApiResponse(responseCode = "200", description = "Pagamento encontrado"),
-    @ApiResponse(responseCode = "404", description = "Pagamento não encontrado")
+    @ApiResponse(responseCode = "200", description = "Componente encontrado"),
+    @ApiResponse(responseCode = "404", description = "Componente não encontrado")
 })
-@GetMapping("/{paymentId}")
-public ResponseEntity<PaymentResponse> findById(
-        @Parameter(description = "Identificador do pagamento") @PathVariable String paymentId) { ... }
+@GetMapping("/{name}")
+public ResponseEntity<ComponentResponse> findByName(
+        @Parameter(description = "Nome do componente") @PathVariable String name) { ... }
 ```
 
 Preferir:
 
 ```java
-@GetMapping("/{paymentId}")
-public ResponseEntity<PaymentResponse> findById(@PathVariable String paymentId) { ... }
+@GetMapping("/{name}")
+public ResponseEntity<ComponentResponse> findByName(@PathVariable String name) { ... }
 ```
 
-A descrição de `paymentId`, dos status e do corpo passa a viver no teste que exercita a rota.
+A descrição de `name`, dos status e do corpo passa a viver no teste que exercita a rota.
 
 ## Princípios do Spring REST Docs
 
 - A documentação combina **texto escrito à mão em Asciidoctor** com **snippets gerados por testes** de Spring MVC Test (`MockMvc`) ou `WebTestClient`.
 - Um snippet só é gerado quando o teste passa. Se a documentação ficar errada, o teste falha: a documentação acompanha o contrato real.
-- Documentar a **API**, não a implementação. Descrever recursos, campos, parâmetros, headers e status observáveis; não expor nomes de classes, pacotes ou tabelas internas.
+- Documentar a **API**, não a implementação. Descrever recursos, campos, parâmetros, headers e status observáveis; não expor nomes de classes, pacotes ou coleções internas que não façam parte do contrato.
 - Neste projeto, usar `MockMvc`, pois o `app` usa Spring MVC (`spring-boot-starter-webmvc`).
 
 ## Versões e dependências
 
-- A versão estável consultada é a 4.0.2, que exige Java 17+ e Spring Framework 7. O projeto usa toolchain 26 e prevê Spring Boot 4; confirmar a compatibilidade dessa combinação ao configurar o build.
+- A versão estável consultada é a 4.0.2, que exige Java 17+ e Spring Framework 7. O projeto usa a toolchain Java 25 e prevê Spring Boot 4; confirmar a compatibilidade dessa combinação ao configurar o build.
 - Preferir a versão gerenciada pelo Spring Boot. Declarar versão explícita no catálogo `gradle/libs.versions.toml` somente se o BOM não a fornecer, conforme [gradle.md](gradle.md).
 - Declarar `spring-restdocs-mockmvc` em `testImplementation` e `spring-restdocs-asciidoctor` em uma configuração dedicada ao Asciidoctor. A extensão Asciidoctor exige AsciidoctorJ 3.0.
-- Não adicionar `springdoc-openapi-starter-webmvc-ui` nem configuração OpenAPI ao `app`. Se o PRD/TechSpec exigir Swagger UI, registrar a decisão na TechSpec antes; mesmo assim, **nenhuma anotação Swagger entra no código**.
-- A documentação não pode alterar o caminho medido: nada de filtros, interceptadores ou dependências de runtime adicionados apenas para documentar. REST Docs é dependência de teste.
+- Não adicionar `springdoc-openapi-starter-webmvc-ui` nem configuração OpenAPI ao `app`. Se o PRD ou a TechSpec exigir Swagger UI, registrar a decisão na TechSpec antes; mesmo assim, **nenhuma anotação Swagger entra no código**.
+- A documentação não altera a aplicação em execução: nada de filtros, interceptadores ou dependências de runtime adicionados apenas para documentar. REST Docs é dependência de teste.
 
 Exemplo de catálogo:
 
@@ -105,42 +105,43 @@ tasks.named<org.asciidoctor.gradle.jvm.AsciidoctorTask>("asciidoctor") {
 
 ## Testes de documentação
 
-- Colocar os testes em `app/src/test/java/com/db/databasecompare/entrypoint/payments/`, nomeados `<Controller>DocumentationTest`.
+- Colocar os testes em `app/src/test/java/com/nuclea/catalog/entrypoint/<recurso>/`, nomeados `<Controller>DocumentationTest`, conforme [folder-structure.md](folder-structure.md).
 - Usar `@WebMvcTest` com o controller testado e dublês dos casos de uso, ou `MockMvc` com contexto completo quando a jornada exigir. Testes com contexto Spring são de integração, conforme [unit-tests.md](unit-tests.md); não classificá-los como unitários.
 - Configurar `MockMvc` com `documentationConfiguration(restDocumentation)` e `RestDocumentationExtension`, ou com `@AutoConfigureRestDocs` do Spring Boot.
 - Usar `RestDocumentationRequestBuilders` para montar as requisições, permitindo documentar parâmetros de caminho.
 - Cada chamada a `document("identificador")` gera, por padrão, `curl-request`, `http-request`, `http-response`, `httpie-request`, `request-body` e `response-body` em `generated-snippets/identificador/`.
-- Nomear identificadores em kebab-case por recurso, banco e cenário, como `payments/mongo/gravar`, `payments/mongo/buscar-por-id`, `payments/mongo/buscar-por-id-nao-encontrado` e `payments/cassandra/listar`.
-- Documentar os 12 endpoints funcionais (gravar, buscar por ID e listar para `mongo`, `cassandra`, `dynamodb` e `postgres`). Como o contrato é idêntico entre bancos, reutilizar os mesmos descritores de campos e parâmetros para os quatro; uma divergência de documentação entre bancos indica divergência de contrato e deve falhar o teste.
-- Health checks e endpoints administrativos não fazem parte dos 12 endpoints; documentá-los, se existirem, em seção separada.
-- Documentar sucesso e respostas de erro do contrato: `201` com `Location` e `200` para repetição idêntica no POST, `409` para mesmo `paymentId` com conteúdo diferente, `404` no GET por ID e `400` para datas inválidas, `from >= to`, `limit` fora de 1 a 100 e cursor incompatível, incluindo o corpo `ProblemDetail` quando existir.
-- Na listagem, documentar `sellerId`, `from` (inclusivo), `to` (exclusivo), `limit` (padrão 50, máximo 100), `cursor` (opaco), a ordenação `createdAt DESC, paymentId DESC` e o cursor de próxima página na resposta.
+- Nomear identificadores em kebab-case por recurso e cenário, como `products/criar`, `components/consultar`, `components/consultar-inexistente`, `components/excluir-em-uso`, `systems/criar-versao-indisponivel` e `search/filtrar-por-tecnologia`.
+- Documentar todos os endpoints da API: CRUD de produtos, componentes, sistemas e integrações; dicionário, incluindo as sugestões; grafo do produto; e busca com filtros. Reutilizar descritores comuns, como os campos de um componente e do `ProblemDetail`, em vez de repeti-los em cada teste.
+- Health checks e endpoints administrativos, se existirem, ficam em seção separada.
+- Documentar sucesso e respostas de erro do contrato: `201` com `Location` na criação, `404` para recurso inexistente e as recusas das regras de domínio, com o corpo `ProblemDetail`. As recusas incluem nome de componente em uso, exclusão de componente em uso (com os produtos e integrações que o usam), segundo sistema do produto, componente inexistente, versão fora das disponíveis, versão escolhida ausente e integração fora do produto ou repetida. Os status seguem a TechSpec.
+- Nos componentes, documentar as duas formas de item de stack (`version` ou `available_versions`) e os campos de `info` de cada `type`. Nos sistemas, documentar a versão escolhida de cada tecnologia por produto.
+- No grafo, documentar os nós (com `type` e `info.kind`) e as arestas (com `description`, `mode` e `protocol`). Na busca, documentar os filtros (produto, componente, tecnologia e versão), como eles se combinam e o campo que indica a origem da versão: fixa no componente ou escolhida no produto. Nas sugestões do dicionário, documentar a categoria e o prefixo digitado.
 - Seguir nomes de métodos em português, em `snake_case`, e Arrange/Act/Assert, conforme [unit-tests.md](unit-tests.md). Verificar o status e os campos com asserções além de documentar.
 
 Exemplo, com rota e campos ilustrativos:
 
 ```java
-@WebMvcTest(MongoPaymentController.class)
+@WebMvcTest(ComponentController.class)
 @AutoConfigureRestDocs
-class MongoPaymentControllerDocumentationTest {
+class ComponentControllerDocumentationTest {
     @Autowired
     private MockMvc mockMvc;
 
     @MockitoBean
-    private FindPayment findPayment;
+    private FindComponent findComponent;
 
     @Test
-    void documenta_consulta_de_pagamento_por_identificador() throws Exception {
-        when(findPayment.execute(any())).thenReturn(Optional.of(aPayment()));
+    void documenta_consulta_de_componente_pelo_nome() throws Exception {
+        when(findComponent.execute("connector-cd-plugin")).thenReturn(Optional.of(anApplication()));
 
-        var result = mockMvc.perform(get("/payments/mongo/{paymentId}", PAYMENT_ID_FICTICIO));
+        var result = mockMvc.perform(get("/components/{name}", "connector-cd-plugin"));
 
         result
             .andExpect(status().isOk())
             .andDo(document(
-                "payments/mongo/buscar-por-id",
-                pathParameters(parameterWithName("paymentId").description("UUID do pagamento")),
-                responseFields(paymentFields())));
+                "components/consultar",
+                pathParameters(parameterWithName("name").description("Nome do componente, que é o seu identificador")),
+                responseFields(applicationFields())));
     }
 }
 ```
@@ -151,37 +152,37 @@ Os imports estáticos vêm de `MockMvcRestDocumentation`, `RestDocumentationRequ
 
 - Preferir o modo estrito: `requestFields` e `responseFields` falham quando um campo do payload não é documentado ou quando um campo documentado está ausente. Isso protege o contrato contra mudanças acidentais.
 - Usar `relaxedRequestFields`/`relaxedResponseFields` apenas para documentar um subconjunto com justificativa no próprio teste. Não usar o modo relaxado para esconder campos não documentados.
-- Marcar com `.optional()` somente campos cuja ausência faz parte do contrato; usar `.ignored()` apenas para campos que não pertencem à documentação pública.
+- Marcar com `.optional()` somente campos cuja ausência faz parte do contrato, como `version` e `stack` de um item de sistema e `permission` de uma integração; usar `.ignored()` apenas para campos que não pertencem à documentação pública.
 - Declarar `.type(JsonFieldType.X)` quando o tipo não puder ser inferido, como em campos opcionais ou nulos.
-- Usar `subsectionWithPath` para objetos opacos e `beneathPath` para documentar partes de um payload. Reutilizar descritores com `andWithPrefix("itens[].", ...)` em listas.
-- Documentar parâmetros de caminho com `pathParameters`, query string com `queryParameters` e headers com `requestHeaders`/`responseHeaders` (incluindo `Location` no `201` do POST). Parâmetros não documentados falham o teste.
-- Escrever descrições curtas, em português, com significado, unidade, formato, limites e valores possíveis (por exemplo, `amountMinor` em centavos, `createdAt` no offset fixo UTC-3 (`-03:00`) com milissegundos, `currency` ISO 4217 e os valores de `status`).
+- Usar `subsectionWithPath` para objetos opacos e `beneathPath` para documentar partes de um payload. Reutilizar descritores com `andWithPrefix("components[].", ...)` e `andWithPrefix("info.stack[].", ...)` em listas.
+- Documentar parâmetros de caminho com `pathParameters`, query string com `queryParameters` e headers com `requestHeaders`/`responseHeaders` (incluindo `Location` no `201` da criação). Parâmetros não documentados falham o teste.
+- Escrever descrições curtas, em português, com significado, formato, limites e valores possíveis. Por exemplo: `type` com `application`, `database`, `messaging` ou `external`; `info.kind` conforme o tipo; `available_versions` como as versões escolhidas por produto; `mode` com `sync` ou `async`; `permission` com `read` ou `write` em integrações com banco; e a chave do dicionário no formato `^[a-z0-9-]+$`.
 
 ## Pré-processamento e dados sensíveis
 
 - Configurar pré-processadores padrão com `operationPreprocessors().withRequestDefaults(...)` e `withResponseDefaults(...)`, aplicando `prettyPrint()` em requisição e resposta.
 - Remover dos snippets, com `modifyHeaders().remove(...)`, headers sem valor documental ou sensíveis, como `Authorization`, `Cookie` e `Set-Cookie`.
-- Usar `replacePattern` ou `modifyUris` somente para tornar a saída estável (por exemplo, host público e datas fixas), sem alterar a semântica do exemplo.
-- **Snippets são documentação versionável e publicada.** Usar apenas dados sintéticos e determinísticos, como os do gerador de datasets: `paymentId` fixo, `sellerId` como `seller-0001`, `currency` `BRL` e `createdAt` fixo. Nunca usar credenciais, strings de conexão ou endpoints locais reais, conforme [logs.md](logs.md).
+- Usar `replacePattern` ou `modifyUris` somente para tornar a saída estável (por exemplo, host público), sem alterar a semântica do exemplo.
+- **Snippets são documentação versionável e publicada.** Usar apenas dados sintéticos e determinísticos do domínio, como o produto `pcr`, os componentes `connector-cd-plugin` e `db-firp-core` e as tecnologias `atlante` e `jboss`. Nunca usar credenciais, a URI do MongoDB ou endpoints internos reais, conforme [logs.md](logs.md).
 - Usar relógio e geradores de identificadores controlados para que os snippets sejam determinísticos entre execuções.
 
 ## Documentos Asciidoctor
 
 - Manter um índice em `app/src/docs/asciidoc/index.adoc` e, quando crescer, um arquivo por recurso incluído pelo índice.
-- Incluir snippets com `include::{snippets}/payments/mongo/buscar-por-id/http-request.adoc[]`; o atributo `snippets` é definido pela extensão `spring-restdocs-asciidoctor`.
-- O texto escrito à mão explica o contrato comum aos quatro bancos, o intervalo `[from, to)`, a ordenação, a paginação por cursor, a repetição de `paymentId`, os códigos de erro e as limitações do DynamoDB Local; os exemplos e tabelas vêm sempre dos snippets gerados, nunca de JSON copiado à mão.
+- Incluir snippets com `include::{snippets}/components/consultar/http-request.adoc[]`; o atributo `snippets` é definido pela extensão `spring-restdocs-asciidoctor`.
+- O texto escrito à mão explica o nome do componente como identificador, as duas formas de item de stack, a escolha de versões por produto, as regras de integridade e suas recusas, a normalização do dicionário, o grafo do produto e os filtros da busca. Os exemplos e tabelas vêm sempre dos snippets gerados, nunca de JSON copiado à mão.
 
 ```asciidoc
-= API do benchmark de pagamentos
+= API do Catálogo de aplicações
 :toc: left
 :sectanchors:
 
-== Buscar pagamento por ID no MongoDB
+== Consultar componente
 
-include::{snippets}/payments/mongo/buscar-por-id/path-parameters.adoc[]
-include::{snippets}/payments/mongo/buscar-por-id/http-request.adoc[]
-include::{snippets}/payments/mongo/buscar-por-id/response-fields.adoc[]
-include::{snippets}/payments/mongo/buscar-por-id/http-response.adoc[]
+include::{snippets}/components/consultar/path-parameters.adoc[]
+include::{snippets}/components/consultar/http-request.adoc[]
+include::{snippets}/components/consultar/response-fields.adoc[]
+include::{snippets}/components/consultar/http-response.adoc[]
 ```
 
 ## Verificação
@@ -189,7 +190,7 @@ include::{snippets}/payments/mongo/buscar-por-id/http-response.adoc[]
 - Confirmar que nenhum arquivo de `src/main` importa `io.swagger`: `grep -rn "io.swagger" app/src/main domain/src/main` deve retornar vazio.
 - Executar os testes de documentação afetados e `./gradlew :app:asciidoctor`; conferir que os snippets esperados foram gerados e que o HTML inclui as seções alteradas.
 - Uma suíte que descobre zero testes ou um snippet ausente não valida a documentação.
-- Manter a verificação de cobertura (`jacocoTestCoverageVerification`, conforme [unit-tests.md](unit-tests.md)) e os limites de [code-standards.md](code-standards.md) após a migração.
+- Manter a verificação de cobertura (`jacocoTestCoverageVerification`, conforme [unit-tests.md](unit-tests.md)) e os limites de [code-standards.md](code-standards.md).
 - Informar comandos executados, resultados e limitações de ambiente.
 
 ## Referências

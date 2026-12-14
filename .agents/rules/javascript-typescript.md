@@ -1,6 +1,6 @@
 # Regras de JavaScript e TypeScript
 
-Estas regras se aplicam a todo código JavaScript e TypeScript do frontend e do backend. Em caso de conflito, siga a regra mais específica do contexto, desde que ela não reduza a segurança ou a clareza do código.
+Estas regras se aplicam a todo código JavaScript e TypeScript do projeto: o frontend (`frontend/`) e os testes E2E da interface (`e2e/`). O backend é Java e segue [java.md](java.md). Em caso de conflito, siga a regra mais específica do contexto, desde que ela não reduza a segurança ou a clareza do código.
 
 ## Preferir `const`
 
@@ -250,4 +250,4 @@ cd frontend
 npm run lint
 ```
 
-O backend ainda não possui script de lint. Quando um linter for configurado nele, execute o comando correspondente ao final de cada alteração. O linter não substitui `typecheck`, build ou testes; execute também as validações exigidas pelo aplicativo e pela natureza da mudança.
+Quando um linter for configurado em `e2e/`, execute também o comando correspondente ao alterar os testes E2E da interface. O linter não substitui `typecheck`, build ou testes; execute também as validações exigidas pelo aplicativo e pela natureza da mudança.

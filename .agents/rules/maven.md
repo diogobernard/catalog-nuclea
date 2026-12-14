@@ -40,8 +40,8 @@ Preferir, substituindo as propriedades acima:
 </properties>
 ```
 
-- Versões de Maven, plugins, dependências, drivers dos bancos e Gatling fazem parte da configuração registrada em cada execução do benchmark, conforme [AGENTS.md](../../AGENTS.md). Fixá-las explicitamente ou pelo BOM; nunca usar intervalos de versão nem as metaversões `LATEST`/`RELEASE`.
-- Uma mudança de versão de driver, JDK ou Spring Boot invalida a comparação com execuções anteriores; registrar a mudança e não misturar resultados de versões diferentes no mesmo comparativo.
+- Fixar as versões de Maven, plugins e dependências explicitamente ou pelo BOM do Spring Boot, para que o build seja reproduzível; nunca usar intervalos de versão nem as metaversões `LATEST`/`RELEASE`.
+- Validar uma mudança de versão do JDK, do Spring Boot ou do driver do MongoDB com o build completo e as suítes de integração e E2E.
 
 Exemplo de atualização do Wrapper, apenas quando a atualização fizer parte da tarefa. Substituir o marcador por uma versão previamente validada:
 
@@ -77,15 +77,14 @@ Exemplo de POM raiz agregador, que herda do Spring Boot. Substituir `x.y.z` pela
         <relativePath/>
     </parent>
 
-    <groupId>com.db</groupId>
-    <artifactId>database-compare</artifactId>
+    <groupId>com.nuclea</groupId>
+    <artifactId>catalog-nuclea</artifactId>
     <version>0.1.0-SNAPSHOT</version>
     <packaging>pom</packaging>
 
     <modules>
         <module>domain</module>
         <module>app</module>
-        <module>benchmark</module>
     </modules>
 
     <properties>
@@ -98,8 +97,8 @@ Exemplo de dependência entre módulos em `app/pom.xml`, que herda do POM raiz:
 
 ```xml
 <parent>
-    <groupId>com.db</groupId>
-    <artifactId>database-compare</artifactId>
+    <groupId>com.nuclea</groupId>
+    <artifactId>catalog-nuclea</artifactId>
     <version>0.1.0-SNAPSHOT</version>
 </parent>
 
@@ -107,7 +106,7 @@ Exemplo de dependência entre módulos em `app/pom.xml`, que herda do POM raiz:
 
 <dependencies>
     <dependency>
-        <groupId>com.db</groupId>
+        <groupId>com.nuclea</groupId>
         <artifactId>domain</artifactId>
         <version>${project.version}</version>
     </dependency>

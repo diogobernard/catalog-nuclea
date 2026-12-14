@@ -8,15 +8,23 @@ Os requisitos de produto estão em [`tasks/prd-catalogo-app-init/prd.md`](tasks/
 
 ## Padrões de codificação
 
-Consulte [`.agents/rules/code-standards.md`](.agents/rules/code-standards.md) para os padrões de codificação e exemplos aplicáveis ao frontend e ao backend.
+Os padrões de codificação são separados por aplicativo.
 
-Consulte [`.agents/rules/javascript-typescript.md`](.agents/rules/javascript-typescript.md) para as regras de JavaScript e TypeScript, incluindo uso de `const`, comparações estritas, tipagem, arrow functions, ternários e validação com linter.
+Frontend:
 
-Para regras específicas de Node.js, assincronismo, event loop, variáveis de ambiente, desligamento, logging, lock files e dependências entre módulos, consulte [`.agents/rules/node.md`](.agents/rules/node.md). Neste projeto, elas se aplicam ao ferramental Node.js do frontend (npm, Vite, lock files e variáveis de ambiente).
+- [`.agents/rules/code-standards-frontend.md`](.agents/rules/code-standards-frontend.md): comentários, tamanho de arquivos e funções, cláusulas de guarda, parâmetros, constantes e dados sensíveis no código TypeScript.
+- [`.agents/rules/javascript-typescript.md`](.agents/rules/javascript-typescript.md): uso de `const`, comparações estritas, tipagem, arrow functions, ternários e validação com linter.
+- [`.agents/rules/react.md`](.agents/rules/react.md): componentes, hooks, acesso ao backend, acessibilidade e estilização com Tailwind CSS.
+- [`.agents/rules/node.md`](.agents/rules/node.md): assincronismo, variáveis de ambiente, lock files e dependências entre módulos. Neste projeto, elas se aplicam ao ferramental Node.js do frontend e dos testes E2E da interface (npm, Vite, Playwright, lock files e variáveis de ambiente).
 
-Para regras específicas de componentes, hooks, acessibilidade e estilização React, consulte [`.agents/rules/react.md`](.agents/rules/react.md).
+Backend:
 
-Para regras específicas de Java no backend, incluindo versão da linguagem (Java 25), estilo, nulabilidade, modelagem e injeção de dependências no Spring, consulte [`.agents/rules/java.md`](.agents/rules/java.md), em conjunto com os padrões gerais de [`.agents/rules/code-standards.md`](.agents/rules/code-standards.md).
+- [`.agents/rules/code-standards.md`](.agents/rules/code-standards.md): comentários, tamanho de classes e métodos, formatação, cláusulas de guarda, SOLID, interfaces na injeção de dependências, generics, conversões `toDomain`/`fromDomain` e dados sensíveis no código Java.
+- [`.agents/rules/java.md`](.agents/rules/java.md): versão da linguagem (Java 25), estilo, nulabilidade, modelagem e injeção de dependências no Spring.
+- [`.agents/rules/clean-architecture.md`](.agents/rules/clean-architecture.md): direção das dependências entre `app` e `domain`, responsabilidades das camadas, portas de saída e conversões nas fronteiras.
+- [`.agents/rules/gradle.md`](.agents/rules/gradle.md): Wrapper, toolchain e scripts Gradle Kotlin DSL. O backend usa Gradle; [`.agents/rules/maven.md`](.agents/rules/maven.md) vale somente para módulos construídos com Maven.
+- [`.agents/rules/logs.md`](.agents/rules/logs.md): níveis, formato e proteção de dados sensíveis nos logs.
+- [`.agents/rules/spring-rest-docs.md`](.agents/rules/spring-rest-docs.md): documentação da API gerada por testes com Spring REST Docs, sem anotações do Swagger/OpenAPI.
 
 ## Regras de testes
 

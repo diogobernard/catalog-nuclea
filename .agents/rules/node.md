@@ -1,6 +1,6 @@
 # Regras para Node.js
 
-Estas regras se aplicam ao backend Node.js deste projeto e a qualquer código executado no servidor.
+Este projeto não tem backend Node.js: o backend é Java e segue [java.md](java.md) e [logs.md](logs.md). Estas regras se aplicam ao ferramental Node.js do frontend (`frontend/`) e dos testes E2E da interface (`e2e/`): npm, Vite, Playwright, lock files e variáveis de ambiente. As seções sobre servidor HTTP, graceful shutdown e logging centralizado só valem se um servidor Node.js for adicionado.
 
 ## Preferir async/await
 
@@ -178,7 +178,7 @@ npm install --save-dev vitest
 
 Não misture gerenciadores de pacotes no mesmo aplicativo. Evite executar `yarn add` ou `pnpm add` em aplicações que utilizam npm, pois isso pode criar lock files concorrentes e instalações inconsistentes.
 
-Versione o lock file correspondente a cada aplicativo (`package-lock.json`, `yarn.lock` ou `pnpm-lock.yaml`). Como frontend e backend são aplicações independentes, cada pasta deve manter seu próprio lock file.
+Versione o lock file correspondente a cada aplicativo (`package-lock.json`, `yarn.lock` ou `pnpm-lock.yaml`). Como `frontend/` e `e2e/` têm `package.json` próprios, cada pasta deve manter seu próprio lock file.
 
 Use o `package-lock.json` gerado pelo npm. Em CI, prefira a instalação reprodutível com `npm ci` e atualize o lock file junto com alterações nas dependências.
 
