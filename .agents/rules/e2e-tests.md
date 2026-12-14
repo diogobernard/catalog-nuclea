@@ -2,7 +2,7 @@
 
 ## Escopo e ambiente
 
-Os E2E do backend validam jornadas HTTP completas da API do catálogo, da requisição até o MongoDB, e comprovam as [regras de domínio](../../AGENTS.md#regras-de-domínio) pela interface pública. Leia `AGENTS.md`, `java.md`, `gradle.md` ou `maven.md`, `logs.md` e `unit-tests.md`. O contrato vem do [PRD](../../tasks/prd-catalogo-app-init/prd.md) e da TechSpec; não invente rotas, status, respostas ou regras de negócio.
+Os E2E do backend validam jornadas HTTP completas da API do catálogo, da requisição até o MongoDB, e comprovam as [regras de domínio](../../AGENTS.md#regras-de-domínio) pela interface pública. Leia `AGENTS.md`, `java.md`, `maven.md`, `logs.md` e `unit-tests.md`. O contrato vem do [PRD](../../tasks/prd-catalogo-app-init/prd.md) e da TechSpec; não invente rotas, status, respostas ou regras de negócio.
 
 Os testes E2E da interface, com Playwright, seguem [e2e-tests-frontend.md](e2e-tests-frontend.md). Esta rule trata somente da API.
 
@@ -10,7 +10,7 @@ Os testes E2E da interface, com Playwright, seguem [e2e-tests-frontend.md](e2e-t
 - Suba o MongoDB por Testcontainers, com a imagem em versão fixada. Conecte a aplicação com `@ServiceConnection` ou `@DynamicPropertySource`; não use o MongoDB de desenvolvimento, serviços compartilhados da máquina nem dados reais.
 - Os índices, como o único de `systems.product`, devem ser criados pela própria configuração da aplicação, como em produção, e não pelo teste.
 - Os testes preparam e limpam seus dados somente no banco descartável. Não altere `.env` nem arquivos versionados para preparar E2E.
-- Os testes ficam em `backend/app/src/test/java/<pacote-base>/e2e/`, conforme [folder-structure.md](folder-structure.md). A tarefa Gradle é `:app:e2eTest` e seleciona a tag `e2e`; as suítes `:app:test` e `:app:integrationTest` não executam esses testes.
+- Os testes ficam em `backend/app/src/test/java/<pacote-base>/e2e/`, conforme [folder-structure.md](folder-structure.md). Marque cada classe com `@Tag("e2e")`: o Failsafe executa esses testes, o Surefire os exclui e a suíte de integração (tag `integration`) não os executa, conforme [unit-tests.md](unit-tests.md). Sem a tag, o teste não roda na suíte E2E.
 
 ## Jornadas
 
@@ -37,4 +37,4 @@ Um teste deve representar uma jornada observável. Verifique a resposta pública
 - Use somente dados sintéticos e determinísticos. Nunca inclua credenciais ou strings de conexão em nomes, mensagens, logs ou relatórios.
 - Não exija ordem de conclusão de requisições concorrentes. Ao testar duas gravações simultâneas da mesma integração ou do mesmo sistema, verifique apenas o resultado garantido pelo contrato: uma é gravada e a outra é recusada.
 
-Execute `./gradlew :app:e2eTest` dentro de `backend/` para as jornadas afetadas. Informe resultado e limitações de ambiente; uma suíte que descobre zero testes não valida a mudança.
+Execute `./mvnw -pl app -am verify -Dit.groups=e2e -Djacoco.haltOnFailure=false` dentro de `backend/` para as jornadas afetadas e, antes de concluir, o `./mvnw verify` completo, que executa todas as suítes e verifica a cobertura. Os dois exigem Docker. Informe resultado e limitações de ambiente; uma suíte que descobre zero testes não valida a mudança.

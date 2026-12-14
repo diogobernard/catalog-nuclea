@@ -2,7 +2,7 @@
 
 ## Escopo
 
-Aplicar ao criar, revisar ou alterar a documentação dos contratos HTTP do módulo `app`, os controllers em `app/entrypoint`, os testes que geram snippets e a configuração de build da documentação. Seguir também [java.md](java.md), [gradle.md](gradle.md) ou [maven.md](maven.md), conforme a ferramenta de build, [code-standards.md](code-standards.md), [logs.md](logs.md), [unit-tests.md](unit-tests.md) e [e2e-tests.md](e2e-tests.md).
+Aplicar ao criar, revisar ou alterar a documentação dos contratos HTTP do módulo `app`, os controllers em `app/entrypoint`, os testes que geram snippets e a configuração de build da documentação. Seguir também [java.md](java.md), [maven.md](maven.md), [code-standards.md](code-standards.md), [logs.md](logs.md), [unit-tests.md](unit-tests.md) e [e2e-tests.md](e2e-tests.md).
 
 Os exemplos são ilustrativos, em Java, e adaptados da [documentação oficial do Spring REST Docs](https://docs.spring.io/spring-restdocs/index.html) ao catálogo. Rotas, campos, status e headers devem seguir o modelo de dados e as regras do [AGENTS.md](../../AGENTS.md), o [PRD](../../tasks/prd-catalogo-app-init/prd.md) e a TechSpec; não inventar respostas ou regras de negócio para documentar.
 
@@ -48,65 +48,67 @@ A descrição de `name`, dos status e do corpo passa a viver no teste que exerci
 
 ## Versões e dependências
 
-- A versão estável consultada é a 4.0.2, que exige Java 17+ e Spring Framework 7. O projeto usa a toolchain Java 25 e prevê Spring Boot 4; confirmar a compatibilidade dessa combinação ao configurar o build.
-- Preferir a versão gerenciada pelo Spring Boot. Declarar versão explícita no catálogo `gradle/libs.versions.toml` somente se o BOM não a fornecer, conforme [gradle.md](gradle.md).
-- Declarar `spring-restdocs-mockmvc` em `testImplementation` e `spring-restdocs-asciidoctor` em uma configuração dedicada ao Asciidoctor. A extensão Asciidoctor exige AsciidoctorJ 3.0.
+- A versão estável consultada é a 4.0.2, que exige Java 17+ e Spring Framework 7. O projeto compila com Java 25 (`java.version` no POM raiz) e usa Spring Boot 4.1.2; confirmar a compatibilidade dessa combinação ao configurar o build.
+- Preferir a versão gerenciada pelo Spring Boot. Declarar versão explícita no `<dependencyManagement>` do POM raiz somente se o BOM não a fornecer, conforme [maven.md](maven.md).
+- Declarar `spring-restdocs-mockmvc` no `app/pom.xml` com escopo `test`, e `spring-restdocs-asciidoctor` como dependência do `asciidoctor-maven-plugin`, dentro do `<plugin>`, nunca como dependência do projeto. A extensão Asciidoctor exige AsciidoctorJ 3.0.
 - Não adicionar `springdoc-openapi-starter-webmvc-ui` nem configuração OpenAPI ao `app`. Se o PRD ou a TechSpec exigir Swagger UI, registrar a decisão na TechSpec antes; mesmo assim, **nenhuma anotação Swagger entra no código**.
 - A documentação não altera a aplicação em execução: nada de filtros, interceptadores ou dependências de runtime adicionados apenas para documentar. REST Docs é dependência de teste.
 
-Exemplo de catálogo:
+## Configuração Maven
 
-```toml
-[versions]
-asciidoctor = "4.0.5"
+Configurar no `app/pom.xml`, conforme [maven.md](maven.md). O `<dependencyManagement>` não alcança as dependências de plugins; por isso a extensão recebe a versão pela propriedade `spring-restdocs.version` do parent do Spring Boot, a mesma do BOM:
 
-[libraries]
-spring-restdocs-mockmvc = { module = "org.springframework.restdocs:spring-restdocs-mockmvc" }
-spring-restdocs-asciidoctor = { module = "org.springframework.restdocs:spring-restdocs-asciidoctor" }
+```xml
+<dependencies>
+    <dependency>
+        <groupId>org.springframework.restdocs</groupId>
+        <artifactId>spring-restdocs-mockmvc</artifactId>
+        <scope>test</scope>
+    </dependency>
+</dependencies>
 
-[plugins]
-asciidoctor = { id = "org.asciidoctor.jvm.convert", version.ref = "asciidoctor" }
+<build>
+    <plugins>
+        <plugin>
+            <groupId>org.asciidoctor</groupId>
+            <artifactId>asciidoctor-maven-plugin</artifactId>
+            <executions>
+                <execution>
+                    <id>gerar-documentacao-api</id>
+                    <phase>verify</phase>
+                    <goals>
+                        <goal>process-asciidoc</goal>
+                    </goals>
+                    <configuration>
+                        <sourceDirectory>src/docs/asciidoc</sourceDirectory>
+                        <backend>html</backend>
+                        <doctype>book</doctype>
+                    </configuration>
+                </execution>
+            </executions>
+            <dependencies>
+                <dependency>
+                    <groupId>org.springframework.restdocs</groupId>
+                    <artifactId>spring-restdocs-asciidoctor</artifactId>
+                    <version>${spring-restdocs.version}</version>
+                </dependency>
+            </dependencies>
+        </plugin>
+    </plugins>
+</build>
 ```
 
-## Configuração Gradle
-
-Configurar em `app/build.gradle.kts` com Kotlin DSL e APIs preguiçosas (`tasks.named`, providers), declarando entradas e saídas para preservar o build incremental:
-
-```kotlin
-plugins {
-    id("org.springframework.boot")
-    alias(libs.plugins.asciidoctor)
-}
-
-val asciidoctorExt: Configuration by configurations.creating
-
-val snippetsDir = layout.buildDirectory.dir("generated-snippets")
-
-dependencies {
-    asciidoctorExt(libs.spring.restdocs.asciidoctor)
-    testImplementation(libs.spring.restdocs.mockmvc)
-}
-
-tasks.named<Test>("test") {
-    outputs.dir(snippetsDir)
-}
-
-tasks.named<org.asciidoctor.gradle.jvm.AsciidoctorTask>("asciidoctor") {
-    inputs.dir(snippetsDir)
-    configurations(asciidoctorExt.name)
-    dependsOn(tasks.named("test"))
-}
-```
-
-- Os snippets ficam em `app/build/generated-snippets`; os fontes Asciidoctor, em `app/src/docs/asciidoc/`; o HTML gerado, em `app/build/docs/asciidoc/`.
-- Gerar os snippets na tarefa que executa os testes de documentação. Se eles forem marcados com uma tag de integração, conectar o `asciidoctor` à tarefa correspondente, sem duplicar execuções.
-- Para servir a documentação pela aplicação, copiar a saída do `asciidoctor` para `static/docs` no `bootJar`, dependendo do provider da tarefa, sem `afterEvaluate`.
-- Validar com `./gradlew help --warning-mode=all` e `./gradlew :app:asciidoctor` após alterar o build.
+- Fixar a versão do `asciidoctor-maven-plugin` no `<pluginManagement>` do POM raiz, quando o parent do Spring Boot não a gerenciar, com uma versão compatível com AsciidoctorJ 3.0 e Java 25. Conferir o resultado com `help:effective-pom`.
+- Os snippets ficam em `app/target/generated-snippets`; os fontes Asciidoctor, em `app/src/docs/asciidoc/`; o HTML gerado, em `app/target/generated-docs/`. A extensão `spring-restdocs-asciidoctor` aponta o atributo `snippets` para `target/generated-snippets`.
+- Declarar o `sourceDirectory` explicitamente: a documentação oficial do REST Docs indica `src/main/asciidoc` para Maven, e o projeto usa `src/docs/asciidoc`, conforme [folder-structure.md](folder-structure.md).
+- Os testes de documentação têm a tag `integration` e geram os snippets no Failsafe, na fase `integration-test`, conforme [unit-tests.md](unit-tests.md). Por isso o `process-asciidoc` fica na fase `verify`. O exemplo oficial usa `prepare-package`, que neste projeto processaria os documentos antes de existirem os snippets. Não executar os testes de documentação duas vezes nem chamar o goal isoladamente para validar a documentação.
+- O HTML não entra no jar: ele é gerado depois da fase `package`. Servir a documentação pela aplicação exige registrar a decisão na TechSpec e reorganizar as fases, sem gerar o jar duas vezes.
+- Validar o POM com `./mvnw validate`, sem avisos, e a documentação com `./mvnw -pl app -am verify -Dit.groups=integration -Djacoco.haltOnFailure=false` após alterar o build.
 
 ## Testes de documentação
 
 - Colocar os testes em `app/src/test/java/com/nuclea/catalog/entrypoint/<recurso>/`, nomeados `<Controller>DocumentationTest`, conforme [folder-structure.md](folder-structure.md).
-- Usar `@WebMvcTest` com o controller testado e dublês dos casos de uso, ou `MockMvc` com contexto completo quando a jornada exigir. Testes com contexto Spring são de integração, conforme [unit-tests.md](unit-tests.md); não classificá-los como unitários.
+- Usar `@WebMvcTest` com o controller testado e dublês dos casos de uso, ou `MockMvc` com contexto completo quando a jornada exigir. Testes com contexto Spring são de integração, conforme [unit-tests.md](unit-tests.md): marcá-los com `@Tag("integration")`, para que rodem no Failsafe, e não classificá-los como unitários.
 - Configurar `MockMvc` com `documentationConfiguration(restDocumentation)` e `RestDocumentationExtension`, ou com `@AutoConfigureRestDocs` do Spring Boot.
 - Usar `RestDocumentationRequestBuilders` para montar as requisições, permitindo documentar parâmetros de caminho.
 - Cada chamada a `document("identificador")` gera, por padrão, `curl-request`, `http-request`, `http-response`, `httpie-request`, `request-body` e `response-body` em `generated-snippets/identificador/`.
@@ -121,6 +123,7 @@ tasks.named<org.asciidoctor.gradle.jvm.AsciidoctorTask>("asciidoctor") {
 Exemplo, com rota e campos ilustrativos:
 
 ```java
+@Tag("integration")
 @WebMvcTest(ComponentController.class)
 @AutoConfigureRestDocs
 class ComponentControllerDocumentationTest {
@@ -188,9 +191,9 @@ include::{snippets}/components/consultar/http-response.adoc[]
 ## Verificação
 
 - Confirmar que nenhum arquivo de `src/main` importa `io.swagger`: `grep -rn "io.swagger" app/src/main domain/src/main` deve retornar vazio.
-- Executar os testes de documentação afetados e `./gradlew :app:asciidoctor`; conferir que os snippets esperados foram gerados e que o HTML inclui as seções alteradas.
+- Executar os testes de documentação com `./mvnw -pl app -am verify -Dit.groups=integration -Djacoco.haltOnFailure=false`, dentro de `backend/`, que também processa os fontes Asciidoctor. Conferir que os snippets esperados foram gerados em `app/target/generated-snippets` e que o HTML em `app/target/generated-docs/` inclui as seções alteradas.
 - Uma suíte que descobre zero testes ou um snippet ausente não valida a documentação.
-- Manter a verificação de cobertura (`jacocoTestCoverageVerification`, conforme [unit-tests.md](unit-tests.md)) e os limites de [code-standards.md](code-standards.md).
+- Manter a verificação de cobertura (goal `check` do `jacoco-maven-plugin`, conforme [unit-tests.md](unit-tests.md)) e os limites de [code-standards.md](code-standards.md). A execução parcial não comprova a cobertura; antes de concluir, executar o `./mvnw verify` completo.
 - Informar comandos executados, resultados e limitações de ambiente.
 
 ## Referências
@@ -202,3 +205,4 @@ include::{snippets}/components/consultar/http-response.adoc[]
 - [Headers HTTP](https://docs.spring.io/spring-restdocs/reference/documenting-your-api/http-headers.html).
 - [Customização de requisições e respostas](https://docs.spring.io/spring-restdocs/reference/customizing-requests-and-responses.html).
 - [Requisitos do sistema](https://docs.spring.io/spring-restdocs/system-requirements.html).
+- [Asciidoctor Maven Plugin](https://docs.asciidoctor.org/maven-tools/latest/).

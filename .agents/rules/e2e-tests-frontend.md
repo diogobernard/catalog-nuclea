@@ -7,7 +7,7 @@ Os E2E do frontend validam, pelo navegador, os fluxos críticos do [PRD](../../t
 Os testes unitários do frontend seguem [unit-tests-frontend.md](unit-tests-frontend.md); os E2E da API, [e2e-tests.md](e2e-tests.md). Variações de regras de domínio são comprovadas nessas suítes, não aqui.
 
 - Usar Playwright com TypeScript na pasta `e2e/` da raiz, com `package.json` e `playwright.config.ts` próprios, fora de `frontend/` e `backend/`.
-- Subir o ambiente pelo `webServer` do `playwright.config.ts`: o backend (`./gradlew bootRun` em `../backend`) e o frontend (em `../frontend`), em portas próprias, diferentes das de desenvolvimento. O `baseURL` é a URL do frontend dos E2E.
+- Subir o ambiente pelo `webServer` do `playwright.config.ts`: o backend (`./mvnw -pl app -am spring-boot:run` em `../backend`) e o frontend (em `../frontend`), em portas próprias, diferentes das de desenvolvimento. O `baseURL` é a URL do frontend dos E2E.
 - Apontar o backend dos E2E para um MongoDB exclusivo e descartável, por `SPRING_DATA_MONGODB_URI`: um container próprio ou um banco `catalog-e2e` apagado no `globalSetup` antes da execução. Nunca usar o banco de desenvolvimento nem reaproveitar servidores que apontem para ele.
 - Apontar o frontend dos E2E para o backend dos E2E por `VITE_API_URL`.
 - Usar o Chromium como navegador padrão.

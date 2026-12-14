@@ -2,7 +2,7 @@
 
 ## Escopo
 
-Aplicar ao código Java do backend (módulos `app` e `domain`), em conjunto com [java.md](java.md), [folder-structure.md](folder-structure.md), [clean-architecture.md](clean-architecture.md), [logs.md](logs.md) e as rules de testes. Para os scripts Gradle Kotlin DSL, seguir também [gradle.md](gradle.md); para POMs e builds Maven, [maven.md](maven.md). Para documentar a API HTTP, seguir [spring-rest-docs.md](spring-rest-docs.md); nunca usar anotações do Swagger/OpenAPI no código.
+Aplicar ao código Java do backend (módulos `app` e `domain`), em conjunto com [java.md](java.md), [folder-structure.md](folder-structure.md), [clean-architecture.md](clean-architecture.md), [logs.md](logs.md) e as rules de testes. Para os POMs e o build Maven, seguir também [maven.md](maven.md). Para documentar a API HTTP, seguir [spring-rest-docs.md](spring-rest-docs.md); nunca usar anotações do Swagger/OpenAPI no código.
 
 O frontend e os testes E2E da interface seguem [code-standards-frontend.md](code-standards-frontend.md).
 
@@ -250,7 +250,7 @@ Aplicar os cinco princípios a responsabilidades e contratos concretos do projet
 | **I — segregação de interfaces** | Expor contratos pequenos para as operações de que cada consumidor precisa. | `FindComponentUsagesGateway` não carrega métodos de gravação ou de busca que o caso de uso de exclusão não utiliza. |
 | **D — inversão de dependências** | Casos de uso dependem de abstrações do domínio; detalhes de infraestrutura implementam essas abstrações no `app`. | O gateway MongoDB é fornecido ao caso de uso por composição, sem importar o Spring Data no `domain`. |
 
-Para o princípio aberto/fechado, selecionar a implementação pela composição da aplicação. Para substituição, comprovar o contrato de cada gateway contra um MongoDB real em `:app:integrationTest` e manter os fakes dos testes do `domain` fiéis a esse contrato. Não implementar uma interface lançando `UnsupportedOperationException`.
+Para o princípio aberto/fechado, selecionar a implementação pela composição da aplicação. Para substituição, comprovar o contrato de cada gateway contra um MongoDB real nos testes de integração do `app` (tag `integration`, executados pelo Failsafe) e manter os fakes dos testes do `domain` fiéis a esse contrato. Não implementar uma interface lançando `UnsupportedOperationException`.
 
 ## Sempre usar interfaces nas assinaturas e na injeção de dependências
 

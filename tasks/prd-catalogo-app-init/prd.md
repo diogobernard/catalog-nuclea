@@ -1,6 +1,6 @@
 # Documento de Requisitos do Produto (PRD)
 
-> Catálogo de aplicações — versão 1. O modelo de dados, as regras de domínio e as convenções técnicas estão em [`AGENTS.md`](../../AGENTS.md). Itens marcados com *(premissa)* foram assumidos e precisam de confirmação.
+> Catálogo de aplicações — versão 1. O modelo de dados, as regras de domínio e as convenções técnicas estão em [`AGENTS.md`](../../AGENTS.md); a solução técnica está na [TechSpec](techspec.md). Itens marcados com *(premissa)* foram assumidos e precisam de confirmação. Atualizado em 14/12/2026 com as decisões da TechSpec: identificação e desativação de produtos (RF1, RF31), edição de componentes em uso (RF32), retirada de componente com integrações do sistema (RF33) e restrições de build.
 
 ## Visão geral
 
@@ -20,7 +20,7 @@ O Catálogo de aplicações é uma aplicação web em que qualquer pessoa da ár
 
 Perfil principal: pessoas de tecnologia que conhecem os produtos (arquitetos, líderes técnicos e desenvolvedores) e mantêm o cadastro *(premissa)*. Perfil secundário: quem consulta o catálogo para análise de impacto, planejamento de atualizações ou documentação (gestores, segurança, operações) *(premissa)*.
 
-- US1: Como mantenedor do catálogo, quero cadastrar um produto com segmentação e subsegmentação para organizar o portfólio.
+- US1: Como mantenedor do catálogo, quero cadastrar um produto com sigla, nome, segmentação e subsegmentação, e desativá-lo quando ele sair de operação, para organizar o portfólio sem perder o histórico.
 - US2: Como mantenedor, quero cadastrar componentes (aplicações, bancos, filas, tópicos e elementos externos) com linguagem, stack e versões para saber do que cada um é feito.
 - US3: Como mantenedor, quero montar o sistema de um produto escolhendo seus componentes e a versão de cada um naquele produto para registrar exatamente o que o produto usa.
 - US4: Como mantenedor, quero escolher, para cada produto, a versão de uma tecnologia que varia por produto (como o atlante) para registrar versões diferentes do mesmo componente em produtos diferentes.
@@ -35,6 +35,8 @@ Casos de borda:
 
 - Um componente compartilhado por vários produtos, em versões diferentes em cada um.
 - A exclusão de um componente que participa de sistemas ou integrações.
+- A edição de um componente já usado em produtos, acrescentando uma tecnologia com versões disponíveis ou removendo uma versão que algum produto escolheu.
+- A desativação de um produto que já tem sistema e integrações.
 - Uma versão escolhida que não está entre as disponíveis.
 - Um termo digitado que é variação de um termo existente, ou que contém números que fazem parte do nome (`db2`, `log4j`).
 
@@ -44,8 +46,9 @@ Casos de borda:
 
 Mantém a lista de produtos da empresa, que organiza todo o resto do catálogo.
 
-- RF1: Criar, listar, consultar, editar e excluir produtos com nome, segmentação e subsegmentação.
-- RF2: Segmentação e subsegmentação usam valores do dicionário.
+- RF1: Criar, listar, consultar e editar produtos com sigla, nome de exibição, segmentação e subsegmentação. A sigla (ex.: `pcr`) identifica o produto e não pode ser alterada; o nome de exibição pode.
+- RF2: Segmentação e subsegmentação usam valores do dicionário, cada uma com a sua categoria.
+- RF31: Produtos não são excluídos: são desativados e podem ser reativados. Um produto desativado fica fora das listas e da busca, a menos que a pessoa peça para incluir os desativados. O seu desenho continua acessível pelo link, com um aviso, e o seu sistema e as suas integrações ficam somente leitura.
 
 ### 2. Cadastro de componentes
 
@@ -65,6 +68,11 @@ Define quais componentes formam cada produto e em quais versões.
 - RF9: Um componente pode estar em vários produtos.
 - RF10: Para cada componente do produto, registrar a versão da aplicação naquele produto.
 - RF11: Para cada tecnologia com versões disponíveis, escolher a versão usada naquele produto. A escolha é obrigatória e precisa estar entre as disponíveis.
+- RF32: Um componente já usado em produtos pode ser editado.
+  - Mudar uma versão fixa reflete em todos os produtos.
+  - Acrescentar uma tecnologia com versões disponíveis deixa a escolha pendente no sistema de cada produto que usa o componente, e o próximo salvamento desse sistema exige a escolha.
+  - Remover uma versão disponível que algum produto escolheu é impedido, e a tela lista esses produtos.
+- RF33: Um componente que participa de integrações de um produto não pode ser retirado do sistema desse produto enquanto essas integrações existirem; a tela lista as integrações a remover antes *(premissa)*.
 
 ### 4. Cadastro de integrações
 
@@ -77,7 +85,7 @@ Documenta as ligações entre os componentes de um produto.
 
 ### 5. Dicionário com autocompletar
 
-Garante um vocabulário único de tecnologias, linguagens, frameworks, segmentações e protocolos.
+Garante um vocabulário único de tecnologias, linguagens, frameworks, segmentações, subsegmentações e protocolos.
 
 - RF16: Todo campo de valor controlado sugere, enquanto a pessoa digita, os termos já cadastrados na sua categoria.
 - RF17: Variações de um termo existente são normalizadas automaticamente para o termo, sem criar termo novo. A comparação ignora maiúsculas, espaços, hífens, pontos e uma lista de sufixos comuns, e considera os sinônimos.
@@ -112,7 +120,7 @@ Responde perguntas de impacto sobre o catálogo.
 
 ## Critérios de aceitação
 
-- CA-01 (US1, RF1): Dado um produto novo com nome, segmentação e subsegmentação, quando a pessoa salva, então ele aparece na lista de produtos.
+- CA-01 (US1, RF1): Dado um produto novo com sigla, nome de exibição, segmentação e subsegmentação, quando a pessoa salva, então ele aparece na lista de produtos.
 - CA-02 (US2, RF4): Dada uma aplicação com uma tecnologia de versão fixa e outra com versões disponíveis, quando a pessoa salva, então o cadastro mostra as duas formas corretamente.
 - CA-03 (RF6): Dado um componente com nome já existente, quando a pessoa tenta salvá-lo, então a aplicação recusa e informa que o nome está em uso.
 - CA-04 (RF7): Dado um componente usado em um sistema, quando a pessoa tenta excluí-lo, então a exclusão é impedida e a tela lista os produtos e integrações que o usam.
@@ -132,6 +140,9 @@ Responde perguntas de impacto sobre o catálogo.
 - CA-18 (RF27): Dado o link de um produto, quando outra pessoa o abre, então vê o desenho desse produto.
 - CA-19 (US10, RF28, RF29): Dados produtos que usam atlante 1 e atlante 2, quando a pessoa filtra por atlante na versão 1, então só os produtos com atlante 1 aparecem.
 - CA-20 (RF29, RF30): Dados componentes com jboss em versão fixa, quando a pessoa filtra por jboss, então aparecem os produtos que usam esses componentes, e o resultado indica que a versão é fixa no componente.
+- CA-21 (US1, RF31): Dado um produto desativado, quando a pessoa abre a lista de produtos ou faz uma busca, então ele não aparece, a menos que ela inclua os desativados; o link do desenho continua abrindo, com um aviso; e uma alteração no sistema ou nas integrações do produto é recusada.
+- CA-22 (US4, RF32): Dado um componente usado no produto `pcr`, quando a pessoa acrescenta a ele uma tecnologia com versões disponíveis e salva, então a edição é aceita, e o sistema de `pcr` indica a escolha pendente e só volta a ser salvo com a versão escolhida.
+- CA-23 (RF32): Dado um componente cuja versão 1 do atlante foi escolhida no produto `pcr`, quando a pessoa tenta removê-la das versões disponíveis, então a aplicação recusa e lista `pcr`.
 
 ## Experiência do usuário
 
@@ -145,11 +156,11 @@ Responde perguntas de impacto sobre o catálogo.
 
 ## Restrições técnicas de alto nível
 
-- **Tecnologia não negociável:** frontend em React, backend em Java com Spring Boot e persistência em MongoDB. Modelo de dados e convenções em [`AGENTS.md`](../../AGENTS.md).
+- **Tecnologia não negociável:** frontend em React, backend em Java 25 (JDK 25) com Spring Boot e build Maven, e persistência em MongoDB. Modelo de dados e convenções em [`AGENTS.md`](../../AGENTS.md).
 - **Acesso:** sem login e sem perfis de usuário nesta versão. A aplicação roda em rede interna da empresa *(premissa)*.
 - **Volume:** baixo. Algumas centenas de componentes e dezenas a poucas centenas de termos no dicionário *(premissa)*, com poucos usuários simultâneos.
 - **Desempenho:** desenho C4 em até 3 segundos e busca em até 2 segundos *(premissas)*.
-- **Integridade:** como o MongoDB não impõe chaves estrangeiras, as regras de integridade (RF7, RF11, RF13, RF15) são garantidas pela aplicação.
+- **Integridade:** como o MongoDB não impõe chaves estrangeiras, as regras de integridade (RF7, RF11, RF13, RF15, RF32, RF33) são garantidas pela aplicação.
 - **Dados:** o catálogo descreve arquitetura e tecnologias e não guarda dados pessoais nem credenciais. Endereços, usuários e senhas de bancos e filas não são cadastrados.
 
 ## Fora do escopo
@@ -162,3 +173,5 @@ Responde perguntas de impacto sobre o catálogo.
 - Desenho de vários produtos ao mesmo tempo e integrações entre produtos.
 - Descoberta automática de dependências (tracing, APM, eBPF).
 - Renomear componentes mantendo as associações.
+- Excluir produtos: eles são desativados (RF31).
+- Alterar a sigla de um produto.

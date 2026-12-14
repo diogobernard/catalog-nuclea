@@ -20,7 +20,7 @@ Neste projeto:
 - Não importar classes de `app`, Spring, Spring Data, do driver do MongoDB, HTTP ou Jackson em `domain`.
 - Não retornar tipos de infraestrutura (`Document`, `Bson`, `Query`, `Criteria`, `Page`) em contratos do domínio.
 - Manter a direção também dentro de `domain`: modelos e regras gerais não dependem de casos de uso específicos.
-- Verificar imports, assinaturas e dependências declaradas no build (Gradle, conforme `gradle.md`, ou Maven, conforme `maven.md`); a localização de um arquivo, sozinha, não garante isolamento.
+- Verificar imports, assinaturas e as dependências declaradas nos POMs, conforme `maven.md`; a localização de um arquivo, sozinha, não garante isolamento. O `domain/pom.xml` não declara Spring, Spring Data, o driver do MongoDB nem Jackson; conferir com `./mvnw -pl domain dependency:tree`.
 
 ```text
 Dependências de código:
@@ -146,7 +146,7 @@ public final class SaveSystemUseCase implements SaveSystem {
 
 Expressar operações e garantias necessárias, como `insert` do sistema (grava se o produto ainda não tem sistema; caso contrário, lança a exceção do domínio) e `findUsages` (sistemas e integrações que usam um componente), em vez de copiar a API do Spring Data. Não expor `MongoOperations`, `MongoRepository`, `Query`, `Criteria`, agregações ou caminhos HTTP nas portas do domínio. Não criar gateways genéricos com `Object` ou métodos `<T>`.
 
-Cada porta tem uma implementação em `app/gateway/mongo`. Seu contrato, incluindo ausência, recusa por unicidade e falha, é comprovado contra um MongoDB real em `:app:integrationTest`, e os fakes usados nos testes do `domain` seguem o mesmo contrato, conforme o princípio de Liskov em [code-standards.md](code-standards.md).
+Cada porta tem uma implementação em `app/gateway/mongo`. Seu contrato, incluindo ausência, recusa por unicidade e falha, é comprovado contra um MongoDB real nos testes de integração do `app` (tag `integration`), e os fakes usados nos testes do `domain` seguem o mesmo contrato, conforme o princípio de Liskov em [code-standards.md](code-standards.md).
 
 Manter a porta de entrada e a implementação do caso de uso no `domain`; implementar no `app` somente as portas de saída. Um caso de uso não chama outro caso de uso.
 
@@ -250,12 +250,12 @@ Não trocar o índice único por uma sequência de consulta e inserção sem pro
 
 ## 9. Testar regras sem depender da infraestrutura
 
-A substituição de adaptadores permite testar a aplicação isoladamente, conforme [Ports & Adapters](https://alistair.cockburn.us/hexagonal-architecture). Aplicar as suítes:
+A substituição de adaptadores permite testar a aplicação isoladamente, conforme [Ports & Adapters](https://alistair.cockburn.us/hexagonal-architecture). Aplicar as suítes, separadas no Maven conforme [unit-tests.md](unit-tests.md):
 
-- `domain`: modelos, regras de domínio, normalização do dicionário, montagem do grafo e casos de uso com gateways simulados, sem Spring nem Docker.
-- `app:test`: conversões de DTOs e documentos e comportamentos locais do adaptador.
-- `app:integrationTest`: contrato do gateway MongoDB contra o banco real por Testcontainers, incluindo índices únicos e consultas com `$elemMatch`.
-- `app:e2eTest`: jornadas HTTP da API, conforme [e2e-tests.md](e2e-tests.md).
+- Unidade do `domain` (Surefire): modelos, regras de domínio, normalização do dicionário, montagem do grafo e casos de uso com gateways simulados, sem Spring nem Docker.
+- Unidade do `app` (Surefire): conversões de DTOs e documentos e comportamentos locais do adaptador.
+- Integração do `app` (Failsafe, tag `integration`): contrato do gateway MongoDB contra o banco real por Testcontainers, incluindo índices únicos e consultas com `$elemMatch`.
+- E2E da API (Failsafe, tag `e2e`): jornadas HTTP da API, conforme [e2e-tests.md](e2e-tests.md).
 
 Exemplo de teste de uma regra real em `domain/src/test/java/com/nuclea/catalog/model/component`:
 

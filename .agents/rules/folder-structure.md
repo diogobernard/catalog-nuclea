@@ -11,14 +11,13 @@ catalog-nuclea/
 │   └── skills/
 ├── frontend/
 ├── backend/
+│   ├── .mvn/
 │   ├── app/
 │   ├── domain/
-│   ├── gradle/wrapper/
-│   ├── build.gradle.kts
-│   ├── settings.gradle.kts
-│   ├── gradle.properties
-│   ├── gradlew
-│   └── gradlew.bat
+│   ├── compose.yaml
+│   ├── mvnw
+│   ├── mvnw.cmd
+│   └── pom.xml
 ├── e2e/
 ├── tasks/
 │   └── prd-<slug>/
@@ -27,7 +26,7 @@ catalog-nuclea/
 ```
 
 - `frontend/`: interface web em React, TypeScript, Vite e Tailwind CSS.
-- `backend/`: API HTTP em Java e Spring Boot, com persistência no MongoDB, dividida nos módulos Gradle `app` e `domain`.
+- `backend/`: API HTTP em Java e Spring Boot, com persistência no MongoDB, dividida nos módulos Maven `app` e `domain` e construída pelo Maven Wrapper.
 - `e2e/`: testes E2E da interface com Playwright, fora de `frontend/` e `backend/`.
 - `tasks/prd-<slug>/`: `prd.md`, `techspec.md`, tarefas e `evidences/` de cada funcionalidade, criados pelas skills de PRD, TechSpec e tarefas.
 
@@ -85,8 +84,12 @@ Componentes e views não acessam o backend diretamente nem duplicam essa lógica
 
 ```text
 backend/
+├── .mvn/
+│   ├── wrapper/
+│   │   └── maven-wrapper.properties
+│   └── maven.config
 ├── app/
-│   ├── build.gradle.kts
+│   ├── pom.xml
 │   └── src/
 │       ├── docs/asciidoc/
 │       ├── main/
@@ -96,19 +99,23 @@ backend/
 │           ├── java/<pacote-base>/
 │           └── resources/
 ├── domain/
-│   ├── build.gradle.kts
+│   ├── pom.xml
 │   └── src/
 │       ├── main/java/<pacote-base>/
 │       └── test/
 │           ├── java/<pacote-base>/
 │           └── resources/
-├── gradle/wrapper/
-├── build.gradle.kts
-├── settings.gradle.kts
-├── gradle.properties
-├── gradlew
-└── gradlew.bat
+├── compose.yaml
+├── mvnw
+├── mvnw.cmd
+└── pom.xml
 ```
+
+- `pom.xml`: POM agregador (`<packaging>pom</packaging>`), parent dos dois módulos. Herda do `spring-boot-starter-parent` e centraliza propriedades, `<dependencyManagement>` e `<pluginManagement>`, conforme [maven.md](maven.md).
+- `app/pom.xml` e `domain/pom.xml`: POM de cada módulo, com o `artifactId` igual ao nome do diretório.
+- `mvnw`, `mvnw.cmd` e `.mvn/wrapper/maven-wrapper.properties`: Maven Wrapper do tipo `only-script`, que não usa JAR. `.mvn/maven.config` guarda as opções de linha de comando compartilhadas.
+- `compose.yaml`: MongoDB de desenvolvimento, com versão fixada, conforme o [`AGENTS.md`](../../AGENTS.md).
+- `target/`: saída do build em cada módulo (classes, relatórios, snippets e documentação gerados); não é pasta de código-fonte nem vai para o controle de versão.
 
 `<pacote-base>` é `com/nuclea/catalog`. Os dois módulos usam o mesmo pacote-base, com tipos distintos para evitar nomes totalmente qualificados duplicados.
 
@@ -202,7 +209,7 @@ app/src/main/java/<pacote-base>/
 ### Dependências e fluxo
 
 ```text
-Dependências Gradle: app → domain
+Dependências Maven: app → domain
 
 Fluxo de execução:
 entrypoint → usecase → contrato de gateway (domain)
@@ -212,24 +219,31 @@ entrypoint → usecase → contrato de gateway (domain)
 
 As entradas cuidam do protocolo e delegam regras aos casos de uso. As implementações de gateway adaptam os contratos do domínio ao MongoDB. O domínio não importa controllers, documentos persistidos nem clientes de banco.
 
-Os scripts de build usam Gradle Kotlin DSL (`*.gradle.kts`), DSL padrão do Gradle, independentemente de o código da aplicação ser Java; por isso os exemplos abaixo estão em Kotlin.
+O build usa Maven, executado pelo Maven Wrapper (`./mvnw`). O reator resolve a dependência entre os módulos; não usar `mvn install` para que o `app` enxergue o `domain`.
 
-Exemplo de módulos em `backend/settings.gradle.kts`:
+Exemplo de módulos em `backend/pom.xml`:
 
-```kotlin
-rootProject.name = "catalog-nuclea"
-include("app", "domain")
+```xml
+<artifactId>catalog-nuclea</artifactId>
+<packaging>pom</packaging>
+
+<modules>
+    <module>domain</module>
+    <module>app</module>
+</modules>
 ```
 
-Exemplo de dependência em `backend/app/build.gradle.kts`:
+Exemplo de dependência em `backend/app/pom.xml`:
 
-```kotlin
-dependencies {
-    implementation(project(":domain"))
-}
+```xml
+<dependency>
+    <groupId>com.nuclea</groupId>
+    <artifactId>domain</artifactId>
+    <version>${project.version}</version>
+</dependency>
 ```
 
-`app` gera o executável Spring Boot; `domain` gera uma biblioteca. A configuração efetiva dos plugins e tarefas deve seguir as regras de `gradle.md` (ou de `maven.md`, em builds Maven) e as versões deste projeto.
+`app` gera o executável Spring Boot, com o `spring-boot-maven-plugin`; `domain` gera uma biblioteca, sem esse plugin. A configuração efetiva dos plugins e das fases do ciclo de vida deve seguir as regras de [maven.md](maven.md) e as versões deste projeto.
 
 ### Recursos e testes
 
@@ -256,7 +270,7 @@ Os testes unitários e de componentes do frontend ficam em `frontend/src/`; os t
 
 ## Diretórios gerados
 
-`node_modules/`, `dist/`, `build/`, `out/`, `.gradle/`, `test-results/`, `playwright-report/` e `.idea/` são saídas ou arquivos locais de ferramentas; não servem como pastas de código-fonte.
+`node_modules/`, `dist/`, `coverage/`, `target/`, `out/`, `test-results/`, `playwright-report/` e `.idea/` são saídas ou arquivos locais de ferramentas; não servem como pastas de código-fonte.
 
 ## Convenções de organização
 
@@ -265,5 +279,5 @@ Os testes unitários e de componentes do frontend ficam em `frontend/src/`; os t
 - No frontend, não coloque regras de negócio em `components/` ou `views/` e não acesse o backend fora de `services/`.
 - No backend, mantenha os nomes estruturais `app`, `domain`, `entrypoint`, `gateway`, `model` e `usecase` e organize as subpastas por funcionalidade.
 - Mantenha cada arquivo Java no diretório correspondente ao seu pacote, com um tipo de nível superior por arquivo.
-- No backend, não coloque testes junto aos arquivos de produção; use os source sets de teste de cada módulo. No frontend, os testes unitários ficam ao lado do código testado.
-- Ao mudar a estrutura física, mova também recursos e testes, atualize Gradle, `package.json`, caminhos de execução e `AGENTS.md` e verifique o build. Alterar este documento, por si só, não realiza essa mudança.
+- No backend, não coloque testes junto aos arquivos de produção; use `src/test/java` e `src/test/resources` de cada módulo. No frontend, os testes unitários ficam ao lado do código testado.
+- Ao mudar a estrutura física, mova também recursos e testes, atualize os `pom.xml`, `package.json`, caminhos de execução e `AGENTS.md` e verifique o build. Alterar este documento, por si só, não realiza essa mudança.

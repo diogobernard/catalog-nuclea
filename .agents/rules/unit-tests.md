@@ -2,7 +2,7 @@
 
 ## Escopo
 
-Aplicar ao criar, revisar ou alterar testes unitários Java do backend (`backend/`): modelos, políticas, validações e casos de uso do `domain` e comportamentos locais do `app`. Seguir também `java.md`, `gradle.md` ou `maven.md` (conforme a ferramenta de build) e `folder-structure.md`.
+Aplicar ao criar, revisar ou alterar testes unitários Java do backend (`backend/`): modelos, políticas, validações e casos de uso do `domain` e comportamentos locais do `app`. Seguir também `java.md`, `maven.md` e `folder-structure.md`.
 
 Os testes do frontend seguem [unit-tests-frontend.md](unit-tests-frontend.md); os testes E2E da API, [e2e-tests.md](e2e-tests.md).
 
@@ -16,26 +16,59 @@ Os exemplos são ilustrativos e usam o pacote deste projeto. Os tipos do primeir
 - Declarar classes e métodos de teste sem modificador de acesso (visibilidade de pacote), como permite o JUnit Jupiter.
 - Manter fixtures e provedores em código de teste; arquivos de apoio ficam em `src/test/resources` do respectivo módulo.
 - Preferir as ferramentas já adotadas. Mockito é a biblioteca de mocks deste projeto; não misturar bibliotecas de mocks no mesmo teste nem adicionar dependências sem necessidade.
-- Não copiar versões antigas dos artigos. Conferir compatibilidade com o JDK 25, o Gradle e o gerenciamento de dependências do Spring Boot; Mockito e JaCoCo precisam suportar class files do Java 25.
+- Não copiar versões antigas dos artigos. Conferir compatibilidade com o JDK 25, o Maven 3.10 e o gerenciamento de dependências do Spring Boot; Mockito e JaCoCo precisam suportar class files do Java 25.
 
-Conferir o que o build de cada módulo declara antes de usar uma biblioteca: JUnit Jupiter (o artefato `junit-jupiter` já inclui `junit-jupiter-params`), Mockito e os starters de teste Spring precisam estar declarados no módulo que contém os testes.
+Conferir o que o POM de cada módulo declara antes de usar uma biblioteca: JUnit Jupiter (o artefato `junit-jupiter` já inclui `junit-jupiter-params`), Mockito e os starters de teste Spring precisam estar declarados, com escopo `test`, no módulo que contém os testes.
 
-Exemplo de configuração para um módulo sem Spring, como o `domain`, que precisa importar o BOM do JUnit. No `app`, o BOM do Spring Boot e `spring-boot-starter-test` já fornecem JUnit Jupiter, Mockito e AssertJ:
+Os dois módulos herdam do POM raiz, cujo parent é o `spring-boot-starter-parent`. Por isso o BOM do Spring Boot gerencia as versões de JUnit Jupiter e Mockito também no `domain`, sem levar o Spring para o módulo, e o Surefire do parent já executa a JUnit Platform. Exemplo para o `domain`; no `app`, o `spring-boot-starter-test` já fornece JUnit Jupiter, Mockito e AssertJ:
 
-```kotlin
-// build.gradle.kts do módulo que contém os testes.
-dependencies {
-    testImplementation(platform("org.junit:junit-bom:<versao-validada>"))
-    testImplementation("org.junit.jupiter:junit-jupiter")
-    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
-}
-
-tasks.withType<Test>().configureEach {
-    useJUnitPlatform()
-}
+```xml
+<!-- domain/pom.xml -->
+<dependencies>
+    <dependency>
+        <groupId>org.junit.jupiter</groupId>
+        <artifactId>junit-jupiter</artifactId>
+        <scope>test</scope>
+    </dependency>
+    <dependency>
+        <groupId>org.mockito</groupId>
+        <artifactId>mockito-core</artifactId>
+        <scope>test</scope>
+    </dependency>
+    <dependency>
+        <groupId>org.mockito</groupId>
+        <artifactId>mockito-junit-jupiter</artifactId>
+        <scope>test</scope>
+    </dependency>
+</dependencies>
 ```
 
-No Java 25, o Mockito precisa ser configurado como agente Java na tarefa de teste, conforme a [documentação do Mockito](https://site.mockito.org/), em vez de depender do carregamento dinâmico de agentes, que o JDK sinaliza com avisos.
+No Java 25, o Mockito precisa ser carregado como agente Java no Surefire e no Failsafe, conforme a [documentação do Mockito](https://javadoc.io/doc/org.mockito/mockito-core/latest/org/mockito/Mockito.html), em vez de depender do carregamento dinâmico de agentes, que o JDK sinaliza com avisos. O goal `properties` do `maven-dependency-plugin` expõe o caminho do JAR na propriedade `org.mockito:mockito-core:jar`, e `@{argLine}` preserva o agente do JaCoCo, conforme a seção "Cobertura obrigatória":
+
+```xml
+<plugin>
+    <groupId>org.apache.maven.plugins</groupId>
+    <artifactId>maven-dependency-plugin</artifactId>
+    <executions>
+        <execution>
+            <goals>
+                <goal>properties</goal>
+            </goals>
+        </execution>
+    </executions>
+</plugin>
+<plugin>
+    <groupId>org.apache.maven.plugins</groupId>
+    <artifactId>maven-surefire-plugin</artifactId>
+    <configuration>
+        <argLine>@{argLine} -javaagent:${org.mockito:mockito-core:jar}</argLine>
+    </configuration>
+</plugin>
+```
+
+- Aplicar o mesmo `argLine` ao `maven-failsafe-plugin`.
+- Definir no POM raiz a propriedade `argLine` vazia, para que `@{argLine}` seja substituído mesmo quando o JaCoCo não executar.
+- Não usar `-XX:+EnableDynamicAgentLoading` para silenciar o aviso do JDK no lugar do agente.
 
 Para exibir nomes de testes como frases nos relatórios, configurar em `src/test/resources/junit-platform.properties` de cada módulo:
 
@@ -46,20 +79,25 @@ junit.jupiter.displayname.generator.default = \
 
 ## Suítes do backend
 
-| Suíte | Conteúdo |
-| --- | --- |
-| `:domain:test` | Modelos, invariantes, normalização do dicionário e casos de uso com gateways simulados, sem Spring nem Docker. |
-| `:app:test` | Conversões de DTOs e documentos, tradução de exceções e comportamentos locais dos adaptadores. |
-| `:app:integrationTest` | Contrato do gateway MongoDB contra um MongoDB real por Testcontainers, incluindo índices únicos e consultas com `$elemMatch`. |
-| `:app:e2eTest` | Jornadas HTTP completas da API, conforme [e2e-tests.md](e2e-tests.md). |
+| Suíte | Execução | Conteúdo |
+| --- | --- | --- |
+| Unidade do `domain` | Surefire, fase `test` | Modelos, invariantes, normalização do dicionário e casos de uso com gateways simulados, sem Spring nem Docker. |
+| Unidade do `app` | Surefire, fase `test` | Conversões de DTOs e documentos, tradução de exceções e comportamentos locais dos adaptadores. |
+| Integração do `app` | Failsafe, tag `integration` | Contrato do gateway MongoDB contra um MongoDB real por Testcontainers, incluindo índices únicos e consultas com `$elemMatch`, e testes de documentação da API, conforme [spring-rest-docs.md](spring-rest-docs.md). |
+| E2E da API | Failsafe, tag `e2e` | Jornadas HTTP completas da API, conforme [e2e-tests.md](e2e-tests.md). |
 
-Esta rule trata das duas primeiras suítes e dos limites que as separam das demais.
+Esta rule trata das duas primeiras suítes e dos limites que as separam das demais. A separação segue [maven.md](maven.md):
+
+- Marcar com `@Tag("integration")` os testes que carregam contexto Spring (`@WebMvcTest`, `@DataMongoTest`, `@SpringBootTest`) ou sobem containers, e com `@Tag("e2e")` os E2E da API. Testes unitários não têm tag.
+- O Surefire executa os testes unitários na fase `test` e exclui as duas tags (`<excludedGroups>integration,e2e</excludedGroups>`).
+- O Failsafe executa os goals `integration-test` e `verify`, inclui `**/*IT.java` e `**/*Test.java` e seleciona as tags pela propriedade `it.groups`, cujo padrão é `integration,e2e`. Assim, `./mvnw verify` executa as quatro suítes.
+- Os testes do gateway MongoDB usam o sufixo `IT` (`MongoSystemGatewayIT`), e os de documentação, `<Controller>DocumentationTest`. A tag, e não o nome, decide a suíte: uma classe `*IT` sem tag não roda em nenhuma delas, e uma classe `*Test` com contexto Spring e sem tag roda no Surefire como se fosse unitária.
 
 ## Limites do teste unitário
 
 - Instanciar a classe testada diretamente pelo construtor. Usar dependências reais simples, fakes ou mocks locais para isolar fronteiras externas.
 - Não carregar contexto Spring com `@SpringBootTest` nem usar `@Autowired` para montar um teste unitário.
-- MongoDB real, servidor HTTP e Testcontainers pertencem a testes de integração. O adaptador `gateway/mongo` tem seu contrato comprovado em `:app:integrationTest`, não por mocks do driver ou do `MongoTemplate`.
+- MongoDB real, servidor HTTP e Testcontainers pertencem a testes de integração. O adaptador `gateway/mongo` tem seu contrato comprovado nos testes de integração (tag `integration`), não por mocks do driver ou do `MongoTemplate`.
 - `@WebMvcTest` e `@DataMongoTest` carregam partes do contexto e verificam integração com o framework; não classificá-los como testes unitários puros.
 - Uma chamada direta a um controller não comprova roteamento HTTP, serialização, Bean Validation ou a tradução para `ProblemDetail`.
 
@@ -96,7 +134,14 @@ Um teste de carregamento de contexto (`contextLoads`) não substitui a cobertura
 - Usar relatórios de cobertura para identificar linhas e ramificações sem proteção. Não criar testes artificiais, testar detalhes privados ou fabricar estados impossíveis apenas para atingir 100%.
 - Comprovar a meta por relatório da ferramenta de cobertura configurada no build, registrando os percentuais de linhas e ramificações por módulo. Uma suíte passando, um teste de contexto ou a contagem de testes não comprova 100% de cobertura.
 
-A ferramenta prevista é o [plugin JaCoCo do Gradle](https://docs.gradle.org/current/userguide/jacoco_plugin.html) (`jacocoTestReport` e `jacocoTestCoverageVerification`). Enquanto o build não medir a cobertura, registrar essa limitação e não declarar a meta atingida. Configurar a ferramenta exige verificar compatibilidade com as versões do projeto e validar as alterações de build.
+A ferramenta é o [`jacoco-maven-plugin`](https://www.jacoco.org/jacoco/trunk/doc/maven.html), configurado em cada módulo:
+
+- `prepare-agent` instrumenta o Surefire, e `report` gera o relatório em `target/site/jacoco/`. O goal `check`, na fase `verify`, falha o build abaixo da meta: `COVEREDRATIO` mínimo de `1.00` para os contadores `LINE` e `BRANCH`, no elemento `BUNDLE`.
+- No `app`, `prepare-agent-integration` instrumenta o Failsafe, e `merge` junta os dados das duas suítes antes de `report` e `check`, que leem o arquivo combinado.
+- Vincular `prepare-agent-integration` a uma fase entre `test` e `integration-test`, como `package`, e `merge`, `report` e `check` à fase `verify`, nessa ordem. Não usar fases `pre-*`/`post-*`, conforme [maven.md](maven.md).
+- Só o `./mvnw verify` completo comprova a meta. Execuções parciais com `-Djacoco.haltOnFailure=false` servem para diagnóstico.
+
+Enquanto o build não medir a cobertura, registrar essa limitação e não declarar a meta atingida. Configurar a ferramenta exige verificar compatibilidade com as versões do projeto e validar as alterações de build.
 
 ## Exemplo sem mocks: caso de uso e fake
 
@@ -362,18 +407,20 @@ class SaveIntegrationInteractionsTest {
 - Executar os comandos dentro de `backend/`, pelo Wrapper. Executar os testes afetados e, após alterações que alcancem vários componentes, a suíte correspondente.
 - Garantir que os comandos e o CI executem as suítes unitárias, de integração e E2E; separar os grupos por tag não pode deixar nenhum deles de fora.
 - Verificar a meta obrigatória de 100% de cobertura de linhas e ramificações conforme a seção "Cobertura obrigatória"; registrar lacunas e limitações de medição.
+- Ao filtrar com `-Dtest` mais de um módulo, acrescentar `-Dsurefire.failIfNoSpecifiedTests=false`, pois os módulos sem o teste selecionado falham.
+- Os testes de integração e E2E exigem Docker.
 - Informar comandos executados, resultados e limitações. Não considerar ausência de testes descobertos como evidência de que a alteração foi validada.
 
 ```sh
 cd backend
 
 # Um teste que realmente exista.
-./gradlew :domain:test --tests 'com.nuclea.catalog.usecase.integration.SaveIntegrationUseCaseTest'
+./mvnw -pl domain test -Dtest=SaveIntegrationUseCaseTest
 
-# Suítes por módulo.
-./gradlew :domain:test
-./gradlew :app:test
-./gradlew :app:integrationTest
+# Suítes.
+./mvnw test                                                                    # unidade do domain e do app (Surefire)
+./mvnw -pl app -am verify -Dit.groups=integration -Djacoco.haltOnFailure=false # integração do app (Failsafe)
+./mvnw verify                                                                  # todas as suítes, a cobertura e a documentação
 ```
 
 Os testes ilustrados neste documento não são adicionados automaticamente ao projeto. Substituir o filtro pelo nome da classe efetivamente criada.
@@ -386,7 +433,8 @@ Documentação oficial usada para validar as APIs e seu comportamento:
 - [JUnit: nomes de exibição e geradores](https://docs.junit.org/current/writing-tests/display-names.html).
 - [JUnit: ciclo de vida](https://docs.junit.org/current/writing-tests/test-instance-lifecycle.html).
 - [JUnit: testes parametrizados](https://docs.junit.org/current/writing-tests/parameterized-classes-and-tests.html).
-- [Mockito](https://site.mockito.org/).
+- [Mockito](https://site.mockito.org/) e [agente Java do Mockito](https://javadoc.io/doc/org.mockito/mockito-core/latest/org/mockito/Mockito.html).
+- [Maven Surefire](https://maven.apache.org/surefire/maven-surefire-plugin/), [Maven Failsafe](https://maven.apache.org/surefire/maven-failsafe-plugin/) e [JaCoCo Maven Plugin](https://www.jacoco.org/jacoco/trunk/doc/maven.html).
 - [JDK 25: `Clock`](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html) e [`CompletableFuture`](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/CompletableFuture.html).
 - [Testes de aplicações Spring Boot](https://docs.spring.io/spring-boot/reference/testing/spring-boot-applications.html).
 

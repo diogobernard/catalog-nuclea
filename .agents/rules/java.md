@@ -2,13 +2,13 @@
 
 ## Escopo
 
-Aplicar ao criar, revisar ou alterar arquivos `*.java` de produção e testes do backend. Para scripts de build, consultar também `gradle.md` (Gradle Kotlin DSL) ou `maven.md` (Maven), conforme a ferramenta do módulo.
+Aplicar ao criar, revisar ou alterar arquivos `*.java` de produção e testes do backend. Para os POMs e o build, consultar também `maven.md`.
 
 Os exemplos são ilustrativos e usam o domínio do catálogo: produtos, componentes, sistemas, integrações e dicionário. Adaptar nomes e contratos ao código real; cada bloco pode representar um arquivo ou trecho independente.
 
 ## Versão da linguagem
 
-- O alvo é o **Java SE 25 (LTS)**, definido pela toolchain do Gradle, conforme `gradle.md`, ou por `release` no Maven, conforme `maven.md`. A referência é a [documentação do JDK 25](https://docs.oracle.com/en/java/javase/25/).
+- O alvo é o **Java SE 25 (LTS)**, definido pela propriedade `java.version` do POM raiz, que o `spring-boot-starter-parent` repassa ao `release` do compilador, conforme `maven.md`. A referência é a [documentação do JDK 25](https://docs.oracle.com/en/java/javase/25/).
 - Usar somente recursos permanentes da linguagem e da API. Não habilitar `--enable-preview` nem usar recursos em preview ou módulos incubadores; no JDK 25, por exemplo, Structured Concurrency, Stable Values e tipos primitivos em padrões ainda são preview. Conferir o status em [Java Language Changes by Release](https://docs.oracle.com/en/java/javase/25/language/java-language-changes-release.html).
 - Preferir os recursos modernos já permanentes quando melhorarem a leitura: `record`, classes e interfaces `sealed`, expressões `switch`, pattern matching em `instanceof` e `switch`, record patterns, variáveis sem nome (`_`), text blocks, `var` e coleções sequenciadas.
 - Não usar arquivos-fonte compactos nem métodos `main` de instância (JEP 512) em código de produção; eles se destinam a programas pequenos e scripts. O ponto de entrada da aplicação continua sendo a classe `Application`.
@@ -228,7 +228,7 @@ static SearchResultRow fromBson(Document row) { ... }
 - Versões são texto, como no modelo de dados do AGENTS.md (`"8"`, `"16"`, `["1", "2", "3"]`). Não convertê-las para número nem ordená-las sem uma regra explícita: `"8"` e `"8.0"` são versões diferentes. Comparar a versão escolhida com as disponíveis por igualdade de texto.
 - Em DTOs de entrada, usar Bean Validation (`@NotBlank`, `@NotNull`, `@Valid` em objetos aninhados) para detectar campos obrigatórios ausentes, e wrappers para números e booleanos opcionais. Com `boolean`, um `active` ausente no JSON vira `false` silenciosamente.
 - O `toString` gerado de um record inclui todos os componentes. Não colocar credenciais em records, como propriedades de configuração com a URI do MongoDB, sem sobrescrever `toString`, conforme [logs.md](logs.md).
-- Preservar o argumento `-parameters` do compilador, configurado pelo plugin Spring Boot, do qual o Spring depende para resolver nomes de parâmetros como `@PathVariable` sem nome explícito.
+- Preservar o argumento `-parameters` do compilador, configurado pelo `spring-boot-starter-parent` (`<parameters>true</parameters>` no `maven-compiler-plugin`), do qual o Spring depende para resolver nomes de parâmetros como `@PathVariable` sem nome explícito.
 - Regras de unicidade (um sistema por produto, integração não repetida, nome de componente em uso) são verificadas no caso de uso, para devolver uma mensagem clara, e reforçadas por índice único no MongoDB, pois a verificação prévia não basta sob concorrência. O adaptador traduz `DuplicateKeyException` para a exceção do domínio, conforme [clean-architecture.md](clean-architecture.md).
 
 Exemplo de injeção por construtor. `CatalogComponent` é o modelo do domínio; uma implementação do gateway deve ser registrada como bean Spring.
@@ -263,9 +263,9 @@ Neste projeto, o caso de uso real fica no `domain` sem `@Service` e é composto 
 ## Verificação
 
 - Cobrir mudanças de comportamento com testes focados, incluindo limites e ausência de valores quando relevantes, como versão fora das disponíveis, item de stack sem versão escolhida, item de sistema sem `stack` e termos com números (`db2`, `log4j`).
-- Executar os testes afetados pelo Wrapper, por exemplo `./gradlew :domain:test --tests 'com.nuclea.catalog.usecase.validations.DictionaryKeyFormatTest'` ou, em Maven, `./mvnw test -Dtest=DictionaryKeyFormatTest`.
+- Executar os testes afetados pelo Wrapper, dentro de `backend/`, por exemplo `./mvnw -pl domain test -Dtest=DictionaryKeyFormatTest`.
 - Compilar sem introduzir novos avisos do `javac`.
-- Executar Checkstyle, PMD, SpotBugs, Error Prone ou Spotless quando estiverem configurados. Conferir as tarefas disponíveis antes de invocá-las; este projeto ainda não declara esses plugins.
+- Executar Checkstyle, PMD, SpotBugs, Error Prone ou Spotless quando estiverem configurados. Conferir os plugins declarados nos POMs antes de invocá-los; este projeto ainda não declara esses plugins.
 
 Exemplo de teste unitário para o formato das chaves do dicionário, sem carregar o contexto Spring:
 
