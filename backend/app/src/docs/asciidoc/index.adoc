@@ -1,0 +1,24 @@
+= API do Catálogo de aplicações
+:toc: left
+:toclevels: 2
+:sectanchors:
+
+O catálogo registra os produtos da empresa, os componentes de cada produto, as integrações entre eles e as tecnologias que cada componente usa.
+Esta documentação descreve a API HTTP.
+Os exemplos e as tabelas de campos são gerados pelos testes da API e, por isso, acompanham o comportamento real.
+
+include::products.adoc[leveloffset=+1]
+
+include::components.adoc[leveloffset=+1]
+
+include::systems.adoc[leveloffset=+1]
+
+include::integrations.adoc[leveloffset=+1]
+
+include::dictionary.adoc[leveloffset=+1]
+
+include::graph.adoc[leveloffset=+1]
+
+include::search.adoc[leveloffset=+1]
+
+include::errors.adoc[leveloffset=+1]

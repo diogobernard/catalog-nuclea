@@ -1,0 +1,3 @@
+= Erros
+
+Toda recusa é devolvida como application/problem+json, com um código estável na extensão code. Os status são 400 para forma inválida, 404 para recurso inexistente, 409 para conflito com o estado atual, 422 para regra de domínio violada e 503 para banco indisponível.

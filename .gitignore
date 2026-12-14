@@ -79,3 +79,12 @@ datasets/*/*
 !/infra/aws/terraform/.terraform.lock.hcl
 !/infra/aws/observabilidade/newrelic-infra.yml.example
 !/infra/aws/observabilidade/newrelic.yml.example
+
+# Catálogo de aplicações
+target/
+node_modules/
+dist/
+coverage/
+test-results/
+playwright-report/
+e2e/.env
