@@ -26,6 +26,7 @@ import com.nuclea.catalog.model.search.SearchFilters;
 import com.nuclea.catalog.model.system.ProductSystem;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -185,6 +186,19 @@ public final class InMemoryCatalog {
         @Override
         public List<DictionaryTerm> suggest(Set<DictionaryCategory> categories, MatchPrefix prefix, int limit) {
             return List.of();
+        }
+
+        @Override
+        public Optional<DictionaryTerm> findById(String id) {
+            return terms.stream().filter(term -> term.id().equals(id)).findFirst();
+        }
+
+        @Override
+        public List<DictionaryTerm> list(DictionaryCategory category) {
+            return terms.stream()
+                .filter(term -> term.category() == category)
+                .sorted(Comparator.comparing(DictionaryTerm::key))
+                .toList();
         }
 
         @Override
