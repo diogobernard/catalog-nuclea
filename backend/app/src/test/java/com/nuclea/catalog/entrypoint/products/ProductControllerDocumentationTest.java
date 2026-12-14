@@ -43,7 +43,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @Tag("integration")
-@WebMvcTest(ProductController.class)
+@WebMvcTest({ProductController.class, ProductWriteController.class})
 @AutoConfigureRestDocs
 @Import({RestDocsConfiguration.class, PatchContext.class})
 class ProductControllerDocumentationTest {

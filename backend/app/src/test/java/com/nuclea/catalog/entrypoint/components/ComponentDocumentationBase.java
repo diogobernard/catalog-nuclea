@@ -18,7 +18,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @Tag("integration")
-@WebMvcTest(ComponentController.class)
+@WebMvcTest({ComponentController.class, ComponentWriteController.class, ComponentDeletionController.class})
 @AutoConfigureRestDocs
 @Import({RestDocsConfiguration.class, PatchContext.class})
 abstract class ComponentDocumentationBase {
