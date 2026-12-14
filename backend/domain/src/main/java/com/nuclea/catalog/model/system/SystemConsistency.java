@@ -13,8 +13,16 @@ final class SystemConsistency {
     }
 
     static void require(ProductSystem system, List<CatalogComponent> found) {
+        requireStructure(system, found);
+        requireChoices(system, found);
+    }
+
+    static void requireStructure(ProductSystem system, List<CatalogComponent> found) {
         requireExisting(system, found);
         requireNoDuplicates(system);
+    }
+
+    static void requireChoices(ProductSystem system, List<CatalogComponent> found) {
         requireAvailableChoices(system, found);
         List<PendingChoice> pending = SystemChoices.pending(system, found);
         if (!pending.isEmpty()) {
