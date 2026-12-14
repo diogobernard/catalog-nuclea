@@ -15,6 +15,15 @@ class DictionaryValuesTest {
     }
 
     @Test
+    void framework_e_technology_compartilham_o_espaco_de_chaves() {
+        var shared = Set.of(DictionaryCategory.FRAMEWORK, DictionaryCategory.TECHNOLOGY);
+
+        assertEquals(shared, DictionaryCategory.FRAMEWORK.keySpace());
+        assertEquals(shared, DictionaryCategory.TECHNOLOGY.keySpace());
+        assertEquals(Set.of(DictionaryCategory.PROTOCOL), DictionaryCategory.PROTOCOL.keySpace());
+    }
+
+    @Test
     void prefixo_usa_a_forma_compacta() {
         assertEquals("postgresdb", MatchPrefix.of("Postgres DB").value());
     }

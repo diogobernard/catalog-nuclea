@@ -39,14 +39,14 @@ Desvios: nenhum.
 
 ## Subtarefas
 
-- [ ] 3.1 Criar os casos de uso do dicionário em `usecase/dictionary`: `SuggestTerms` (`TermQuery`), `CreateTerm` (`NewTerm` e `TermCreation` com `created`/`matched`), `FindTerm` e `ListTerms`.
-- [ ] 3.2 Criar os casos de uso de produto em `usecase/product`: `CreateProduct`, `UpdateProduct` (com a porta `ProductPatch`), `FindProduct` e `ListProducts`.
-- [ ] 3.3 Criar os casos de uso de componente em `usecase/component`: `CreateComponent`, `UpdateComponent` (com a porta `ComponentPatch` e a leitura dos sistemas que usam o componente), `FindComponent`, `ListComponents`, `DeleteComponent` e `FindComponentUsages`.
-- [ ] 3.4 Criar `DictionaryTermDocument` e `MongoDictionaryGateway`: busca exata por `match_keys`, sugestão por prefixo escapado, `insert` e `addSynonym` com `$addToSet` e recálculo de `match_keys`.
-- [ ] 3.5 Criar `ProductDocument` e `MongoProductGateway`: `insert` com sigla duplicada traduzida para `ProductNameInUseException`, `update(anterior, alterado)` só com os caminhos alterados, `findByName` e `list(includeInactive)`.
-- [ ] 3.6 Criar `ComponentDocument`, `StackItemDocument` e `MongoComponentGateway`: `insert` com `_id` duplicado traduzido para `ComponentNameInUseException`, `update` só com os caminhos alterados, `findByName`, `findByNames`, `list(type)` e `delete`.
-- [ ] 3.7 Implementar em cada documento `changes(anterior, alterado)`, que monta o `Update` (lista alterada inteira no seu caminho e `$unset` do campo removido ou da lista que ficou vazia), e as conversões sem campos nulos ou vazios.
-- [ ] 3.8 Escrever os testes da tarefa e executar `./mvnw verify`, registrando a cobertura por módulo.
+- [x] 3.1 Criar os casos de uso do dicionário em `usecase/dictionary`: `SuggestTerms` (`TermQuery`), `CreateTerm` (`NewTerm` e `TermCreation` com `created`/`matched`), `FindTerm` e `ListTerms`.
+- [x] 3.2 Criar os casos de uso de produto em `usecase/product`: `CreateProduct`, `UpdateProduct` (com a porta `ProductPatch`), `FindProduct` e `ListProducts`.
+- [x] 3.3 Criar os casos de uso de componente em `usecase/component`: `CreateComponent`, `UpdateComponent` (com a porta `ComponentPatch` e a leitura dos sistemas que usam o componente), `FindComponent`, `ListComponents`, `DeleteComponent` e `FindComponentUsages`.
+- [x] 3.4 Criar `DictionaryTermDocument` e `MongoDictionaryGateway`: busca exata por `match_keys`, sugestão por prefixo escapado, `insert` e `addSynonym` com `$addToSet` e recálculo de `match_keys`.
+- [x] 3.5 Criar `ProductDocument` e `MongoProductGateway`: `insert` com sigla duplicada traduzida para `ProductNameInUseException`, `update(anterior, alterado)` só com os caminhos alterados, `findByName` e `list(includeInactive)`.
+- [x] 3.6 Criar `ComponentDocument`, `StackItemDocument` e `MongoComponentGateway`: `insert` com `_id` duplicado traduzido para `ComponentNameInUseException`, `update` só com os caminhos alterados, `findByName`, `findByNames`, `list(type)` e `delete`.
+- [x] 3.7 Implementar em cada documento `changes(anterior, alterado)`, que monta o `Update` (lista alterada inteira no seu caminho e `$unset` do campo removido ou da lista que ficou vazia), e as conversões sem campos nulos ou vazios.
+- [x] 3.8 Escrever os testes da tarefa e executar `./mvnw verify`, registrando a cobertura por módulo.
 
 ## Detalhes de implementação
 
@@ -75,21 +75,21 @@ Desvios: nenhum.
 
 ### Testes de unidade
 
-- [ ] TU-02 — `CreateProductUseCaseTest`: grava produto com segmentações normalizadas e recusa sigla em uso.
-- [ ] TU-03 — `UpdateProductUseCaseTest`: altera só o `label`; `PATCH` sem mudança não grava; desativa e reativa; recusa produto inexistente.
-- [ ] TU-06 — `CreateComponentUseCaseTest`: recusa nome em uso e resolve valores controlados antes de gravar.
-- [ ] TU-07 — `DeleteComponentUseCaseTest`: recusa componente em sistema ou integração, informando os usos; exclui componente livre.
-- [ ] TU-08 — `UpdateComponentUseCaseTest`: altera só a `description`; stack completa com uma versão a mais no atlante preserva o `jboss`; recusa stack sem uma versão escolhida; aceita tecnologia a mais com `available_versions`; aceita mudar versão fixa.
-- [ ] TU-19 — `CreateTermUseCaseTest`: cria termo; variação devolve o existente e registra sinônimo; chave em uso na categoria-par; chave duplicada concorrente devolve o existente.
-- [ ] TU-20 — `SuggestTermsUseCaseTest`: prefixo pela forma compacta, exato primeiro, limite respeitado.
-- [ ] TU-25 (parte desta tarefa) — `ComponentDocument`, `StackItemDocument`, `ProductDocument` e `DictionaryTermDocument`: conversões, `active` ausente lido como `true`, lista vazia convertida em campo ausente e campo ausente lido como lista vazia.
-- [ ] TU-41 (parte desta tarefa) — `changes(anterior, alterado)` de `ProductDocument` e `ComponentDocument`: só os caminhos alterados entram no `Update`.
+- [x] TU-02 — `CreateProductUseCaseTest`: grava produto com segmentações normalizadas e recusa sigla em uso.
+- [x] TU-03 — `UpdateProductUseCaseTest`: altera só o `label`; `PATCH` sem mudança não grava; desativa e reativa; recusa produto inexistente.
+- [x] TU-06 — `CreateComponentUseCaseTest`: recusa nome em uso e resolve valores controlados antes de gravar.
+- [x] TU-07 — `DeleteComponentUseCaseTest`: recusa componente em sistema ou integração, informando os usos; exclui componente livre.
+- [x] TU-08 — `UpdateComponentUseCaseTest`: altera só a `description`; stack completa com uma versão a mais no atlante preserva o `jboss`; recusa stack sem uma versão escolhida; aceita tecnologia a mais com `available_versions`; aceita mudar versão fixa.
+- [x] TU-19 — `CreateTermUseCaseTest`: cria termo; variação devolve o existente e registra sinônimo; chave em uso na categoria-par; chave duplicada concorrente devolve o existente.
+- [x] TU-20 — `SuggestTermsUseCaseTest`: prefixo pela forma compacta, exato primeiro, limite respeitado.
+- [x] TU-25 (parte desta tarefa) — `ComponentDocument`, `StackItemDocument`, `ProductDocument` e `DictionaryTermDocument`: conversões, `active` ausente lido como `true`, lista vazia convertida em campo ausente e campo ausente lido como lista vazia.
+- [x] TU-41 (parte desta tarefa) — `changes(anterior, alterado)` de `ProductDocument` e `ComponentDocument`: só os caminhos alterados entram no `Update`.
 
 ### Testes de integração
 
-- [ ] TI-01 — `MongoProductGatewayIT`: insere, consulta e altera; `update` só do `label` preserva uma `segmentation` alterada direto no banco entre a leitura e a gravação; sigla duplicada vira `ProductNameInUseException`; lista sem desativados por padrão.
-- [ ] TI-02 — `MongoComponentGatewayIT`: grava e lê as duas formas de stack e os três formatos de `info`; `update` só de `info.language.version` preserva o restante do documento; `$unset` de `description`; stack vazia não gravada; `_id` duplicado vira `ComponentNameInUseException`.
-- [ ] TI-07 — `MongoDictionaryGatewayIT`: busca exata por `match_keys`, prefixo escapado (`c++`), `addSynonym` idempotente com atualização de `match_keys`, índice único entre termos.
+- [x] TI-01 — `MongoProductGatewayIT`: insere, consulta e altera; `update` só do `label` preserva uma `segmentation` alterada direto no banco entre a leitura e a gravação; sigla duplicada vira `ProductNameInUseException`; lista sem desativados por padrão.
+- [x] TI-02 — `MongoComponentGatewayIT`: grava e lê as duas formas de stack e os três formatos de `info`; `update` só de `info.language.version` preserva o restante do documento; `$unset` de `description`; stack vazia não gravada; `_id` duplicado vira `ComponentNameInUseException`.
+- [x] TI-07 — `MongoDictionaryGatewayIT`: busca exata por `match_keys`, prefixo escapado (`c++`), `addSynonym` idempotente com atualização de `match_keys`, índice único entre termos.
 
 ## Arquivos relevantes
 

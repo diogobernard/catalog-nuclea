@@ -1,6 +1,7 @@
 package com.nuclea.catalog.model.dictionary;
 
 import java.util.Arrays;
+import java.util.Set;
 
 public enum DictionaryCategory {
     LANGUAGE("language"),
@@ -18,6 +19,13 @@ public enum DictionaryCategory {
 
     public String value() {
         return value;
+    }
+
+    public Set<DictionaryCategory> keySpace() {
+        if (this == FRAMEWORK || this == TECHNOLOGY) {
+            return Set.of(FRAMEWORK, TECHNOLOGY);
+        }
+        return Set.of(this);
     }
 
     public static DictionaryCategory fromValue(String value) {
