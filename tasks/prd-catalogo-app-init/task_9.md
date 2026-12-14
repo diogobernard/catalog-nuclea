@@ -47,14 +47,14 @@ Desvios: nenhum.
 
 ## Subtarefas
 
-- [ ] 9.1 **Com a skill `impeccable`**: executar `context` e planejar com `shape` (modo Operate) as telas de produto, componente e dicionário, seguindo o `DESIGN.md` da tarefa 8.0.
-- [ ] 9.2 Criar `views/products/ProductListView`, `ProductFormView` e `ProductDetailView` e os seus subcomponentes.
-- [ ] 9.3 Criar `views/components/ComponentListView`, `ComponentFormView` e `ComponentDetailView`, o `StackItemEditor` (duas formas de item) e o `UsageList`.
-- [ ] 9.4 Criar o hook `useComponent` e os demais hooks de componente necessários às telas.
-- [ ] 9.5 Criar `views/dictionary/DictionaryView`, com termos por categoria e criação de termo.
-- [ ] 9.6 Registrar as rotas desta tarefa em `App.tsx`. Em conflito com 10.0 ou 11.0, manter as rotas das duas tarefas.
-- [ ] 9.7 **Com a skill `impeccable`**: `harden`, `clarify`, `audit` e `polish` das telas, com verificação das páginas renderizadas.
-- [ ] 9.8 Escrever os testes da tarefa e executar `npm run lint`, `npm run typecheck`, `npm run test` e `npm run build`, registrando a cobertura.
+- [x] 9.1 **Com a skill `impeccable`**: executar `context` e planejar com `shape` (modo Operate) as telas de produto, componente e dicionário, seguindo o `DESIGN.md` da tarefa 8.0.
+- [x] 9.2 Criar `views/products/ProductListView`, `ProductFormView` e `ProductDetailView` e os seus subcomponentes.
+- [x] 9.3 Criar `views/components/ComponentListView`, `ComponentFormView` e `ComponentDetailView`, o `StackItemEditor` (duas formas de item) e o `UsageList`.
+- [x] 9.4 Criar o hook `useComponent` e os demais hooks de componente necessários às telas.
+- [x] 9.5 Criar `views/dictionary/DictionaryView`, com termos por categoria e criação de termo.
+- [x] 9.6 Registrar as rotas desta tarefa em `App.tsx`. Em conflito com 10.0 ou 11.0, manter as rotas das duas tarefas.
+- [x] 9.7 **Com a skill `impeccable`**: `harden`, `clarify`, `audit` e `polish` das telas, com verificação das páginas renderizadas.
+- [x] 9.8 Escrever os testes da tarefa e executar `npm run lint`, `npm run typecheck`, `npm run test` e `npm run build`, registrando a cobertura.
 
 ## Detalhes de implementação
 
@@ -78,9 +78,9 @@ Desvios: nenhum.
 
 ### Testes de integração
 
-- [ ] TI-19 — `ProductFormView.test.tsx` e `ProductDetailView.test.tsx`: preenche com autocompletar, envia e navega para o produto; exibe o `detail` de um `409`; editar só o rótulo envia `PATCH` com `{ "label": ... }`; desativar pede confirmação e mostra o produto como desativado.
-- [ ] TI-20 — `ComponentFormView.test.tsx`: aplicação com item fixo e item variável enviada corretamente; edição envia só os campos alterados; exibe nome em uso.
-- [ ] TI-21 — `ComponentDetailView.test.tsx`: exclusão recusada mostra produtos e integrações.
+- [x] TI-19 — `ProductFormView.test.tsx` e `ProductDetailView.test.tsx`: preenche com autocompletar, envia e navega para o produto; exibe o `detail` de um `409`; editar só o rótulo envia `PATCH` com `{ "label": ... }`; desativar pede confirmação e mostra o produto como desativado.
+- [x] TI-20 — `ComponentFormView.test.tsx`: aplicação com item fixo e item variável enviada corretamente; edição envia só os campos alterados; exibe nome em uso.
+- [x] TI-21 — `ComponentDetailView.test.tsx`: exclusão recusada mostra produtos e integrações.
 
 ## Arquivos relevantes
 

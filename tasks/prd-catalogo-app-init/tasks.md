@@ -20,7 +20,7 @@ Fonte: [PRD](prd.md) (RF1 a RF33, CA-01 a CA-23) e [TechSpec](techspec.md) (TU-0
 
 - [x] 8.0 Fundação do frontend: projeto, tipos, services, componentes compartilhados e autocompletar
 
-- [ ] 9.0 Telas de produtos, componentes e dicionário
+- [x] 9.0 Telas de produtos, componentes e dicionário
 
 - [ ] 10.0 Telas de sistema, integrações e busca
 
