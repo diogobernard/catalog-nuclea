@@ -16,6 +16,7 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
@@ -51,6 +52,15 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     protected ResponseEntity<Object> handleHttpMessageNotReadable(
             HttpMessageNotReadableException error, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         ProblemDetail problem = ProblemDetails.problem(HttpStatus.BAD_REQUEST, INVALID_REQUEST, MALFORMED_BODY);
+        return handleExceptionInternal(error, problem, headers, HttpStatus.BAD_REQUEST, request);
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleMissingServletRequestParameter(
+            MissingServletRequestParameterException error, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        String detail = "O parâmetro " + error.getParameterName() + " é obrigatório. Informe-o e envie novamente.";
+        ProblemDetail problem = ProblemDetails.problem(HttpStatus.BAD_REQUEST, INVALID_REQUEST, detail);
+        problem.setProperty(ERRORS, List.of(new ErrorFieldResponse(error.getParameterName(), detail)));
         return handleExceptionInternal(error, problem, headers, HttpStatus.BAD_REQUEST, request);
     }
 

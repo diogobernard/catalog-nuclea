@@ -1,3 +1,35 @@
 = Busca
 
-A busca combina filtros por produto, componente, tecnologia e versão. O resultado indica se cada versão é fixa no componente ou foi escolhida no produto.
+A busca combina filtros por produto, componente, tecnologia e versão. Os filtros são combinados por "e", nenhum é obrigatório, e sem filtros a busca lista todos os pares (produto, componente).
+
+== Filtros
+
+* `product`: sigla exata do produto;
+* `component`: nome exato do componente;
+* `technology`: resolvida pela normalização do dicionário nas categorias de linguagem, framework e tecnologia (`POSTGRES` e `postgresDB` encontram `postgres`). Sem termo correspondente, o resultado é vazio;
+* `version`: igualdade de texto com a versão da tecnologia filtrada (`"8"` e `"8.0"` são versões diferentes). Exige `technology`; sem ela, a resposta é `400`;
+* `include_inactive`: `true` inclui produtos desativados. Por padrão, eles ficam de fora.
+
+== Origem da versão
+
+A busca olha a versão fixa no componente e a escolhida em cada produto. Cada tecnologia do resultado traz `source`: `component` quando a versão é fixa no componente (como o `jboss`) e `product` quando foi escolhida pelo produto (como o `atlante`). Um componente fora de qualquer sistema vem sem `product`; seus itens com versões disponíveis aparecem sem `version`, com `source: "product"`, e não casam com um filtro de versão.
+include::{snippets}/search/filtrar/query-parameters.adoc[]
+
+.Filtros combinados
+include::{snippets}/search/filtrar/http-request.adoc[]
+include::{snippets}/search/filtrar/http-response.adoc[]
+include::{snippets}/search/filtrar/response-fields.adoc[]
+
+.Componente fora de qualquer sistema
+include::{snippets}/search/componente-sem-produto/http-response.adoc[]
+
+== Sem correspondência
+
+Quando nada corresponde, o resultado é um objeto vazio, com status `200`.
+include::{snippets}/search/sem-correspondencia/http-request.adoc[]
+include::{snippets}/search/sem-correspondencia/http-response.adoc[]
+
+== Recusas
+
+`400 invalid-request` quando `version` vem sem `technology`. Os campos comuns do erro estão em <<_erros>>.
+include::{snippets}/search/versao-sem-tecnologia/http-response.adoc[]

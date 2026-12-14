@@ -1,3 +1,134 @@
 = Integrações
 
-Uma integração liga dois componentes do sistema do mesmo produto. A direção segue o fluxo dos dados, e a integração com banco de dados informa a permissão de leitura ou de escrita.
+Uma integração liga dois componentes do sistema do mesmo produto, e um produto nunca chama outro. A direção segue o fluxo dos dados: produtor → fila e fila → consumidor. Origem e destino são componentes diferentes, e não há duas integrações com o mesmo produto, origem e destino.
+
+== Protocolo e permissão
+
+O `protocol` é obrigatório e vem do dicionário; uma variação de um termo existente (`HTTPS`) é gravada como o termo (`https`). Em integrações em que a origem ou o destino é um banco de dados, `permission` é obrigatória e vale `read` ou `write` (`write` inclui `read`). Nos demais casos, `permission` fica ausente. A `description` é opcional e serve de rótulo da seta no desenho.
+
+== Criar
+
+`POST /integrations` responde `201` com o header `Location`.
+
+.Criação da integração
+include::{snippets}/integrations/criar/http-request.adoc[]
+include::{snippets}/integrations/criar/http-response.adoc[]
+include::{snippets}/integrations/criar/request-fields.adoc[]
+include::{snippets}/integrations/criar/response-headers.adoc[]
+include::{snippets}/integrations/criar/response-fields.adoc[]
+
+== Listar
+
+`GET /integrations?product=pcr` devolve as integrações do produto, ordenadas pelo identificador, e lista vazia quando o produto não tem nenhuma. O parâmetro `product` é obrigatório.
+include::{snippets}/integrations/listar/query-parameters.adoc[]
+
+.Listagem
+include::{snippets}/integrations/listar/http-request.adoc[]
+include::{snippets}/integrations/listar/http-response.adoc[]
+include::{snippets}/integrations/listar/response-fields.adoc[]
+
+== Consultar
+
+O `id` é o texto hexadecimal devolvido na criação. Um `id` inexistente ou em formato inválido responde `404 integration-not-found`.
+include::{snippets}/integrations/consultar/path-parameters.adoc[]
+
+.Consulta
+include::{snippets}/integrations/consultar/http-request.adoc[]
+include::{snippets}/integrations/consultar/http-response.adoc[]
+
+== Alterar
+
+`PATCH /integrations/{id}` aceita `application/merge-patch+json` ou `application/json`. Só os atributos enviados mudam (`origin_id`, `destination_id`, `mode`, `protocol`, `permission` e `description`); `description: null` remove a descrição, e `permission: null` remove a permissão. O `id` e o `product` são imutáveis: se vierem no corpo, precisam ser iguais aos atuais, e `null` num campo obrigatório responde `400`. O resultado passa pelas mesmas validações da criação, e a verificação de repetição ignora a própria integração.
+
+.Só a descrição
+include::{snippets}/integrations/alterar-descricao/path-parameters.adoc[]
+include::{snippets}/integrations/alterar-descricao/http-request.adoc[]
+include::{snippets}/integrations/alterar-descricao/request-fields.adoc[]
+include::{snippets}/integrations/alterar-descricao/http-response.adoc[]
+
+== Excluir
+
+`DELETE /integrations/{id}` responde `204`. A integração de um produto desativado não é excluída.
+
+.Exclusão
+include::{snippets}/integrations/excluir/http-request.adoc[]
+include::{snippets}/integrations/excluir/http-response.adoc[]
+
+== Recusas
+
+Os campos comuns do erro estão em <<_erros>>.
+
+=== Origem ou destino fora do produto
+
+`422 integration-outside-product`: acrescente o componente ao sistema do produto antes de integrá-lo. Vale também para elementos externos.
+include::{snippets}/integrations/criar-fora-do-produto/http-response.adoc[]
+
+=== Integração repetida
+
+`409 duplicate-integration`, inclusive sob concorrência. Também ocorre no `PATCH` que troca a origem ou o destino para uma ligação que já existe.
+include::{snippets}/integrations/criar-repetida/http-response.adoc[]
+
+=== Permissão ausente em integração com banco
+
+`422 invalid-permission`: informe `read` ou `write`.
+include::{snippets}/integrations/criar-permissao-ausente/http-response.adoc[]
+
+=== Permissão em integração sem banco
+
+`422 invalid-permission`: remova a `permission`.
+include::{snippets}/integrations/criar-permissao-sem-banco/http-response.adoc[]
+
+=== Produto desativado
+
+`409 product-inactive`: as integrações de um produto desativado não são criadas, alteradas nem excluídas.
+include::{snippets}/integrations/criar-produto-desativado/http-response.adoc[]
+
+=== Modo fora do conjunto
+
+`400 invalid-request`: `mode` é `sync` ou `async`.
+include::{snippets}/integrations/criar-modo-invalido/http-response.adoc[]
+
+=== Campos obrigatórios ausentes
+
+`400 invalid-request`, com cada campo ausente em `errors`.
+include::{snippets}/integrations/criar-campos-ausentes/http-response.adoc[]
+
+=== Listagem sem o produto
+
+`400 invalid-request`.
+include::{snippets}/integrations/listar-sem-produto/http-response.adoc[]
+
+=== Produto inexistente
+
+`404 product-not-found`.
+include::{snippets}/integrations/listar-produto-inexistente/http-response.adoc[]
+
+=== Integração inexistente
+
+`404 integration-not-found`.
+include::{snippets}/integrations/consultar-inexistente/http-response.adoc[]
+
+=== Identificador diferente do caminho
+
+`400 invalid-request`: `id` e `product` não podem ser alterados.
+include::{snippets}/integrations/alterar-id-divergente/http-response.adoc[]
+
+=== Campo obrigatório com null
+
+`400 invalid-request`: só `description` e `permission` aceitam `null`.
+include::{snippets}/integrations/alterar-campo-obrigatorio-nulo/http-response.adoc[]
+
+=== Alteração que repete uma integração
+
+`409 duplicate-integration`.
+include::{snippets}/integrations/alterar-repetida/http-response.adoc[]
+
+=== Exclusão de integração inexistente
+
+`404 integration-not-found`.
+include::{snippets}/integrations/excluir-inexistente/http-response.adoc[]
+
+=== Exclusão com produto desativado
+
+`409 product-inactive`.
+include::{snippets}/integrations/excluir-produto-desativado/http-response.adoc[]

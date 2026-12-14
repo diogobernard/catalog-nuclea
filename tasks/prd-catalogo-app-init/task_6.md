@@ -40,12 +40,12 @@ Desvios: nenhum.
 
 ## Subtarefas
 
-- [ ] 6.1 Criar os DTOs de `entrypoint/model/systems`, `entrypoint/model/integrations`, `entrypoint/model/graph` e `entrypoint/model/search`, com `toDomain`/`fromDomain`, `@JsonProperty` e Bean Validation, reutilizando os tipos de extensão criados na tarefa 2.0.
-- [ ] 6.2 Criar `SystemMergePatch` e `IntegrationMergePatch`, que implementam as portas `SystemPatch` e `IntegrationPatch` sobre o `JsonMergePatch` da tarefa 1.0: lista de componentes substituída inteira, `null` em `description` ou `permission` removendo o campo, `product` e `id` imutáveis.
-- [ ] 6.3 Criar `SystemController`, `IntegrationController`, `GraphController` (rota `/products/{name}/graph`) e `SearchController` em `entrypoint/{systems,integrations,graph,search}`.
-- [ ] 6.4 Criar `SystemConfiguration`, `IntegrationConfiguration`, `GraphConfiguration` e `SearchConfiguration` em `app/config`, compondo os casos de uso das tarefas 2.0 e 4.0 com os gateways das tarefas 3.0 e 4.0.
-- [ ] 6.5 Escrever os testes de documentação e preencher `systems.adoc`, `integrations.adoc`, `graph.adoc` e `search.adoc` com o texto escrito à mão (escolha de versões por produto, pendências, regras de integridade e suas recusas, grafo e filtros da busca) e os `include` dos snippets.
-- [ ] 6.6 Executar `grep -rn "io.swagger" app/src/main domain/src/main` (vazio), `./mvnw -pl app -am verify -Dit.groups=integration -Djacoco.haltOnFailure=false` e `./mvnw verify`, conferindo os snippets e as seções no HTML gerado.
+- [x] 6.1 Criar os DTOs de `entrypoint/model/systems`, `entrypoint/model/integrations`, `entrypoint/model/graph` e `entrypoint/model/search`, com `toDomain`/`fromDomain`, `@JsonProperty` e Bean Validation, reutilizando os tipos de extensão criados na tarefa 2.0.
+- [x] 6.2 Criar `SystemMergePatch` e `IntegrationMergePatch`, que implementam as portas `SystemPatch` e `IntegrationPatch` sobre o `JsonMergePatch` da tarefa 1.0: lista de componentes substituída inteira, `null` em `description` ou `permission` removendo o campo, `product` e `id` imutáveis.
+- [x] 6.3 Criar `SystemController`, `IntegrationController`, `GraphController` (rota `/products/{name}/graph`) e `SearchController` em `entrypoint/{systems,integrations,graph,search}`.
+- [x] 6.4 Criar `SystemConfiguration`, `IntegrationConfiguration`, `GraphConfiguration` e `SearchConfiguration` em `app/config`, compondo os casos de uso das tarefas 2.0 e 4.0 com os gateways das tarefas 3.0 e 4.0.
+- [x] 6.5 Escrever os testes de documentação e preencher `systems.adoc`, `integrations.adoc`, `graph.adoc` e `search.adoc` com o texto escrito à mão (escolha de versões por produto, pendências, regras de integridade e suas recusas, grafo e filtros da busca) e os `include` dos snippets.
+- [x] 6.6 Executar `grep -rn "io.swagger" app/src/main domain/src/main` (vazio), `./mvnw -pl app -am verify -Dit.groups=integration -Djacoco.haltOnFailure=false` e `./mvnw verify`, conferindo os snippets e as seções no HTML gerado.
 
 ## Detalhes de implementação
 
@@ -72,15 +72,15 @@ Desvios: nenhum.
 
 ### Testes de unidade
 
-- [ ] TU-24 (parte desta tarefa) — `SystemRequest`/`Response`, `IntegrationRequest`/`Response`, `SearchResponse` e `GraphResponse`: `toDomain`/`fromDomain` preservam formas e nulabilidade.
-- [ ] TU-40 (parte desta tarefa) — `SystemMergePatchTest` e `IntegrationMergePatchTest`: aplicam o corpo ao recurso atual; identificador divergente e `null` em campo obrigatório são recusados.
+- [x] TU-24 (parte desta tarefa) — `SystemRequest`/`Response`, `IntegrationRequest`/`Response`, `SearchResponse` e `GraphResponse`: `toDomain`/`fromDomain` preservam formas e nulabilidade.
+- [x] TU-40 (parte desta tarefa) — `SystemMergePatchTest` e `IntegrationMergePatchTest`: aplicam o corpo ao recurso atual; identificador divergente e `null` em campo obrigatório são recusados.
 
 ### Testes de integração
 
-- [ ] TI-14 — `SystemControllerDocumentationTest`: criar, consultar com pendências, `PATCH` com a lista completa (componente a mais, a menos e com a versão alterada), segundo sistema, versão indisponível, escolha pendente, componente repetido, componente com integrações.
-- [ ] TI-15 — `IntegrationControllerDocumentationTest`: criar, listar, consultar, `PATCH` só da descrição, excluir, fora do produto, repetida, permissão, produto desativado.
-- [ ] TI-17 — `GraphControllerDocumentationTest`: grafo completo, produto sem sistema e `404`.
-- [ ] TI-18 — `SearchControllerDocumentationTest`: filtros combinados, origem da versão, vazio e `400`.
+- [x] TI-14 — `SystemControllerDocumentationTest`: criar, consultar com pendências, `PATCH` com a lista completa (componente a mais, a menos e com a versão alterada), segundo sistema, versão indisponível, escolha pendente, componente repetido, componente com integrações.
+- [x] TI-15 — `IntegrationControllerDocumentationTest`: criar, listar, consultar, `PATCH` só da descrição, excluir, fora do produto, repetida, permissão, produto desativado.
+- [x] TI-17 — `GraphControllerDocumentationTest`: grafo completo, produto sem sistema e `404`.
+- [x] TI-18 — `SearchControllerDocumentationTest`: filtros combinados, origem da versão, vazio e `400`.
 
 ## Arquivos relevantes
 

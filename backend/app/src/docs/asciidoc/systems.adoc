@@ -1,3 +1,112 @@
 = Sistemas
 
-O sistema é o conjunto de componentes de um produto, e cada produto tem um só. Quando um componente tem versões disponíveis, o sistema guarda a versão escolhida pelo produto.
+O sistema é o conjunto de componentes de um produto, e cada produto tem um só. Cada item da lista `components` guarda o nome do componente, a versão da aplicação naquele produto (`version`) e, em `stack`, a versão escolhida de cada tecnologia que varia por produto, isto é, cada item do componente com `available_versions`. Itens de stack com versão fixa não aparecem no sistema, porque a versão é a mesma em todos os produtos.
+
+== Escolha de versões por produto
+
+Um componente pode estar em vários produtos, e cada produto escolhe a sua versão. A escolha precisa estar entre as `available_versions` do item no componente e é obrigatória para todo item que as tem. O mesmo `atlante` pode ficar na versão 2 em um produto e na versão 3 em outro.
+
+== Criar o sistema
+
+`POST /systems` cria o sistema do produto, com os componentes iniciais, se houver. Depois de criado, o sistema só muda por `PATCH`. A resposta é `201` com o header `Location`.
+
+.Criação do sistema
+include::{snippets}/systems/criar/http-request.adoc[]
+include::{snippets}/systems/criar/http-response.adoc[]
+include::{snippets}/systems/criar/request-fields.adoc[]
+include::{snippets}/systems/criar/response-headers.adoc[]
+include::{snippets}/systems/criar/response-fields.adoc[]
+
+== Consultar o sistema e as pendências
+
+`GET /systems/{product}` devolve o sistema. Quando um item com `available_versions` é acrescentado a um componente que já está em uso, o produto fica com uma escolha pendente: o campo `pending_choices` lista o componente, a tecnologia e as versões disponíveis, e o próximo `PATCH` só é aceito com a escolha. Escolhas de itens que deixaram de ter `available_versions` são ignoradas na leitura e descartadas no próximo salvamento.
+include::{snippets}/systems/consultar/path-parameters.adoc[]
+
+.Consulta com uma escolha pendente
+include::{snippets}/systems/consultar/http-request.adoc[]
+include::{snippets}/systems/consultar/http-response.adoc[]
+include::{snippets}/systems/consultar/response-fields.adoc[]
+
+Produto sem sistema ou inexistente responde `404`, com os códigos `system-not-found` e `product-not-found`.
+include::{snippets}/systems/consultar-sem-sistema/http-response.adoc[]
+
+== Alterar o sistema
+
+`PATCH /systems/{product}` aceita `application/merge-patch+json` ou `application/json`, com a mesma semântica de JSON Merge Patch (RFC 7396). O único atributo alterável é `components`, uma lista: a tela mostra todos os componentes do sistema e envia a lista completa, inclusive os que não mudaram. Cada componente também vai completo: um componente enviado sem `version` fica sem versão no produto.
+
+O backend compara a lista recebida com a gravada:
+
+* componente a mais: precisa existir e ter as escolhas de versão;
+* componente a menos: não pode ser origem nem destino de integrações do produto;
+* componente alterado (`version` ou `stack`): as escolhas são validadas;
+* pendências: toda escolha pendente da lista precisa vir preenchida.
+
+O `product` do corpo, se vier, precisa ser igual ao do caminho. `components: []` retira todos os componentes. Um `PATCH` que não muda nada responde `200` sem gravar. A resposta traz o sistema completo.
+
+.Só a versão de um componente
+include::{snippets}/systems/alterar-versao/path-parameters.adoc[]
+include::{snippets}/systems/alterar-versao/http-request.adoc[]
+include::{snippets}/systems/alterar-versao/request-fields.adoc[]
+include::{snippets}/systems/alterar-versao/http-response.adoc[]
+
+.Componente a mais
+include::{snippets}/systems/alterar-incluir-componente/http-request.adoc[]
+include::{snippets}/systems/alterar-incluir-componente/http-response.adoc[]
+
+.Componente a menos
+include::{snippets}/systems/alterar-retirar-componente/http-request.adoc[]
+include::{snippets}/systems/alterar-retirar-componente/http-response.adoc[]
+
+== Recusas
+
+A ordem de verificação é fixa: produto, componentes inexistentes, componentes repetidos, versões fora das disponíveis e escolhas pendentes. A primeira violação encontrada é devolvida com todos os itens dela. O `PATCH` segue a mesma ordem, com a retirada de componentes com integrações verificada depois dos componentes repetidos. Os campos comuns do erro estão em <<_erros>>.
+
+=== Segundo sistema do produto
+
+`409 system-already-exists`: cada produto tem um só sistema, inclusive sob concorrência. Edite o existente.
+include::{snippets}/systems/criar-segundo-sistema/http-response.adoc[]
+
+=== Produto desativado
+
+`409 product-inactive`: o sistema de um produto desativado é somente leitura.
+include::{snippets}/systems/criar-produto-desativado/http-response.adoc[]
+
+=== Produto inexistente
+
+`422 unknown-product`.
+include::{snippets}/systems/criar-produto-inexistente/http-response.adoc[]
+
+=== Componente inexistente
+
+`422 unknown-components`, com a lista dos nomes que não existem no catálogo.
+include::{snippets}/systems/criar-componente-inexistente/http-response.adoc[]
+
+=== Componente repetido
+
+`422 duplicate-system-component`, na criação e no `PATCH`.
+include::{snippets}/systems/criar-componente-repetido/http-response.adoc[]
+
+=== Versão fora das disponíveis
+
+`422 version-not-available`, com as versões que o produto pode escolher.
+include::{snippets}/systems/criar-versao-indisponivel/http-response.adoc[]
+
+=== Escolha de versão pendente
+
+`422 missing-version-choice`, com cada escolha que falta e as versões disponíveis.
+include::{snippets}/systems/criar-escolha-pendente/http-response.adoc[]
+
+=== Componente com integrações
+
+`409 component-has-integrations`: a lista retira um componente que é origem ou destino de integrações do produto. Exclua as integrações antes.
+include::{snippets}/systems/alterar-componente-com-integracoes/http-response.adoc[]
+
+=== Corpo inválido
+
+`400 invalid-request`, com os campos inválidos em `errors`.
+include::{snippets}/systems/criar-sem-produto/http-response.adoc[]
+
+=== Produto diferente do caminho
+
+`400 invalid-request`: o identificador do recurso não pode ser alterado nem removido.
+include::{snippets}/systems/alterar-produto-divergente/http-response.adoc[]

@@ -1,3 +1,27 @@
 = Grafo do produto
 
-O grafo devolve os componentes do sistema de um produto como nós e as integrações como arestas. O desenho da arquitetura no modelo C4 é feito pelo frontend a partir dele.
+O grafo devolve os componentes do sistema de um produto como nós e as integrações como arestas. O desenho da arquitetura no modelo C4 e as exportações são feitos pelo frontend a partir dele; o backend não tem lógica de desenho.
+
+== Consultar
+
+`GET /products/{name}/graph` responde `200` para qualquer produto existente, ativo ou não. Os nós vêm ordenados por nome e trazem o `type` e o subtipo `kind` (ausente em `application`). As tecnologias de cada nó indicam, em `source`, se a versão é fixa no componente (`component`) ou foi escolhida no produto (`product`); uma escolha pendente sai sem `version`. As arestas trazem `description`, `mode`, `protocol` e, em integrações com banco, `permission`. Campos nulos ou vazios são omitidos.
+include::{snippets}/graph/consultar/path-parameters.adoc[]
+
+.Grafo de um produto
+include::{snippets}/graph/consultar/http-request.adoc[]
+include::{snippets}/graph/consultar/http-response.adoc[]
+include::{snippets}/graph/consultar/response-fields.adoc[]
+
+== Produto sem sistema
+
+Um produto sem sistema devolve só o `product`, sem `nodes` nem `edges`. O desenho mostra apenas a fronteira do produto.
+include::{snippets}/graph/consultar-sem-sistema/http-response.adoc[]
+
+== Produto desativado
+
+Um produto desativado continua com o grafo, e `product.active` vale `false`: o frontend exibe um aviso e mantém o desenho somente leitura.
+
+== Produto inexistente
+
+`404 product-not-found`. Os campos comuns do erro estão em <<_erros>>.
+include::{snippets}/graph/consultar-inexistente/http-response.adoc[]
