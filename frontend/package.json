@@ -11,6 +11,9 @@
     "build": "tsc -b && vite build"
   },
   "dependencies": {
+    "@xyflow/react": "^13.1.0",
+    "elkjs": "^0.12.2",
+    "html-to-image": "1.11.11",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.7"

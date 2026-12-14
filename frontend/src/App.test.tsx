@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 
 function renderAt(path: string) {
@@ -11,7 +11,15 @@ function renderAt(path: string) {
   );
 }
 
+vi.mock('./views/diagram/DiagramView', () => ({ DiagramView: () => <h1>Desenho simulado</h1> }));
+
 describe('App', () => {
+  it('carrega o desenho do produto sob demanda na rota do link direto', async () => {
+    renderAt('/products/pcr/diagram');
+
+    expect(await screen.findByRole('heading', { name: 'Desenho simulado' })).toBeVisible();
+  });
+
   it('mostra a navegação principal com os quatro destinos', () => {
     renderAt('/products');
 

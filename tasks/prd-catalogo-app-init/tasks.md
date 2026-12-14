@@ -24,7 +24,7 @@ Fonte: [PRD](prd.md) (RF1 a RF33, CA-01 a CA-23) e [TechSpec](techspec.md) (TU-0
 
 - [ ] 10.0 Telas de sistema, integrações e busca
 
-- [ ] 11.0 Desenho C4 e exportações
+- [x] 11.0 Desenho C4 e exportações
 
 - [ ] 12.0 Testes E2E da interface
 
