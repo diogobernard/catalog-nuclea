@@ -21,6 +21,7 @@ import org.springframework.mock.http.MockHttpInputMessage;
 import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.context.request.ServletWebRequest;
 
 class ApiExceptionHandlerTest {
@@ -54,6 +55,21 @@ class ApiExceptionHandlerTest {
         var problem = assertInstanceOf(ProblemDetail.class, response.getBody());
         assertEquals(ApiExceptionHandler.MALFORMED_BODY, problem.getDetail());
         assertEquals("invalid-request", problem.getProperties().get("code"));
+    }
+
+    @Test
+    void parametro_obrigatorio_ausente_vira_400_com_o_nome_do_parametro() {
+        var error = new MissingServletRequestParameterException("product", "String");
+
+        var response = handler.handleMissingServletRequestParameter(
+            error, new HttpHeaders(), HttpStatus.BAD_REQUEST, new ServletWebRequest(request()));
+
+        var problem = assertInstanceOf(ProblemDetail.class, response.getBody());
+        assertEquals(400, response.getStatusCode().value());
+        assertEquals("invalid-request", problem.getProperties().get("code"));
+        assertEquals("O parâmetro product é obrigatório. Informe-o e envie novamente.", problem.getDetail());
+        assertEquals(
+            List.of(new ErrorFieldResponse("product", problem.getDetail())), problem.getProperties().get("errors"));
     }
 
     @Test
