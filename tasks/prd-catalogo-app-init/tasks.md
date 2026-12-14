@@ -18,7 +18,7 @@ Fonte: [PRD](prd.md) (RF1 a RF33, CA-01 a CA-23) e [TechSpec](techspec.md) (TU-0
 
 - [ ] 7.0 Testes E2E da API e build completo do backend
 
-- [ ] 8.0 Fundação do frontend: projeto, tipos, services, componentes compartilhados e autocompletar
+- [x] 8.0 Fundação do frontend: projeto, tipos, services, componentes compartilhados e autocompletar
 
 - [ ] 9.0 Telas de produtos, componentes e dicionário
 

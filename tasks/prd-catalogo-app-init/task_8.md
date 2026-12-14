@@ -48,16 +48,16 @@ Desvios: nenhum.
 
 ## Subtarefas
 
-- [ ] 8.1 Criar o projeto em `frontend/` com npm: `package.json` (scripts `dev`, `lint`, `typecheck`, `test` com `vitest run --coverage` e `build`), `package-lock.json`, `vite.config.ts` (com o bloco `test`, os limites de cobertura e o plugin do Tailwind), `tsconfig.json` em modo `strict`, `eslint.config.js`, `index.html`, `.env.example` (`VITE_API_URL=http://localhost:8080`) e `src/test/setup.ts`.
-- [ ] 8.2 **Com a skill `impeccable`**: executar `context`, criar o `PRODUCT.md` com `init` e definir com `shape` (modo Operate) a identidade visual do catálogo, registrada no `DESIGN.md` e nos tokens do `index.css`. Este é o padrão que as tarefas 9.0, 10.0 e 11.0 seguem.
-- [ ] 8.3 Criar os tipos de `src/types/`, um por arquivo, espelhando o contrato: produto, componente e suas formas de `info` e stack, usos, sistema e pendências, integração, termo e sugestão, grafo, resultado da busca e `ProblemDetail`.
-- [ ] 8.4 Criar `services/httpClient.ts` com `ApiError` e `services/requestBody.ts` com `withoutEmptyFields` e `toMergePatch`.
-- [ ] 8.5 Criar os módulos de recurso `services/{products,components,systems,integrations,dictionary,graph,search}.ts`, uma função por endpoint, conforme as assinaturas da TechSpec.
-- [ ] 8.6 Criar os hooks compartilhados: `useDictionarySuggestions` (a cada tecla, com `AbortController`, ignorando resposta obsoleta), `useSubmit`, `useProducts` e `useProduct`.
-- [ ] 8.7 Criar os componentes compartilhados seguindo o `DESIGN.md`: `FormField`, `ProblemAlert`, `DataTable`, `InactiveProductNotice` e `DictionaryAutocomplete`.
-- [ ] 8.8 Criar `main.tsx` e o `App.tsx`, com o layout, a navegação (Produtos, Componentes, Dicionário e Busca) e o redirecionamento de `/` para `/products`. As tarefas 9.0, 10.0 e 11.0 registram as suas rotas neste arquivo.
-- [ ] 8.9 **Com a skill `impeccable`**: `audit` e `polish` do layout, da navegação, do `ProblemAlert` e do `DictionaryAutocomplete`, com verificação das páginas renderizadas, e `clarify` nos rótulos e nas mensagens.
-- [ ] 8.10 Escrever os testes da tarefa e executar `npm run lint`, `npm run typecheck`, `npm run test` e `npm run build`, registrando a cobertura.
+- [x] 8.1 Criar o projeto em `frontend/` com npm: `package.json` (scripts `dev`, `lint`, `typecheck`, `test` com `vitest run --coverage` e `build`), `package-lock.json`, `vite.config.ts` (com o bloco `test`, os limites de cobertura e o plugin do Tailwind), `tsconfig.json` em modo `strict`, `eslint.config.js`, `index.html`, `.env.example` (`VITE_API_URL=http://localhost:8080`) e `src/test/setup.ts`.
+- [x] 8.2 **Com a skill `impeccable`**: executar `context`, criar o `PRODUCT.md` com `init` e definir com `shape` (modo Operate) a identidade visual do catálogo, registrada no `DESIGN.md` e nos tokens do `index.css`. Este é o padrão que as tarefas 9.0, 10.0 e 11.0 seguem.
+- [x] 8.3 Criar os tipos de `src/types/`, um por arquivo, espelhando o contrato: produto, componente e suas formas de `info` e stack, usos, sistema e pendências, integração, termo e sugestão, grafo, resultado da busca e `ProblemDetail`.
+- [x] 8.4 Criar `services/httpClient.ts` com `ApiError` e `services/requestBody.ts` com `withoutEmptyFields` e `toMergePatch`.
+- [x] 8.5 Criar os módulos de recurso `services/{products,components,systems,integrations,dictionary,graph,search}.ts`, uma função por endpoint, conforme as assinaturas da TechSpec.
+- [x] 8.6 Criar os hooks compartilhados: `useDictionarySuggestions` (a cada tecla, com `AbortController`, ignorando resposta obsoleta), `useSubmit`, `useProducts` e `useProduct`.
+- [x] 8.7 Criar os componentes compartilhados seguindo o `DESIGN.md`: `FormField`, `ProblemAlert`, `DataTable`, `InactiveProductNotice` e `DictionaryAutocomplete`.
+- [x] 8.8 Criar `main.tsx` e o `App.tsx`, com o layout, a navegação (Produtos, Componentes, Dicionário e Busca) e o redirecionamento de `/` para `/products`. As tarefas 9.0, 10.0 e 11.0 registram as suas rotas neste arquivo.
+- [x] 8.9 **Com a skill `impeccable`**: `audit` e `polish` do layout, da navegação, do `ProblemAlert` e do `DictionaryAutocomplete`, com verificação das páginas renderizadas, e `clarify` nos rótulos e nas mensagens.
+- [x] 8.10 Escrever os testes da tarefa e executar `npm run lint`, `npm run typecheck`, `npm run test` e `npm run build`, registrando a cobertura.
 
 ## Detalhes de implementação
 
@@ -88,10 +88,10 @@ Desvios: nenhum.
 
 ### Testes de unidade
 
-- [ ] TU-34 — `services/*.test.ts`: URL a partir de `VITE_API_URL`, método, corpo e conversão; `PATCH` com `application/merge-patch+json`; `ApiError` com `code`, `detail` e extensões do `ProblemDetail`.
-- [ ] TU-35 — `useDictionarySuggestions.test.ts`: busca a cada tecla, cancela a requisição anterior e ignora resposta obsoleta.
-- [ ] TU-36 — `DictionaryAutocomplete.test.tsx`: seleção por teclado, "Será gravado como postgres" com `exact`, opção "Salvar como termo novo" sem correspondência, `Escape` fecha.
-- [ ] TU-42 — `requestBody.test.ts`: `toMergePatch` só com o campo alterado; objeto aninhado só com o subcampo alterado; lista alterada enviada completa, com os elementos que não mudaram; lista sem mudança fora do corpo; campo removido como `null`; troca de tipo remove os campos do tipo anterior; sem alteração, `{}`; `withoutEmptyFields` retira `null`, `undefined`, texto vazio e lista vazia e mantém `false` e `0`.
+- [x] TU-34 — `services/*.test.ts`: URL a partir de `VITE_API_URL`, método, corpo e conversão; `PATCH` com `application/merge-patch+json`; `ApiError` com `code`, `detail` e extensões do `ProblemDetail`.
+- [x] TU-35 — `useDictionarySuggestions.test.ts`: busca a cada tecla, cancela a requisição anterior e ignora resposta obsoleta.
+- [x] TU-36 — `DictionaryAutocomplete.test.tsx`: seleção por teclado, "Será gravado como postgres" com `exact`, opção "Salvar como termo novo" sem correspondência, `Escape` fecha.
+- [x] TU-42 — `requestBody.test.ts`: `toMergePatch` só com o campo alterado; objeto aninhado só com o subcampo alterado; lista alterada enviada completa, com os elementos que não mudaram; lista sem mudança fora do corpo; campo removido como `null`; troca de tipo remove os campos do tipo anterior; sem alteração, `{}`; `withoutEmptyFields` retira `null`, `undefined`, texto vazio e lista vazia e mantém `false` e `0`.
 
 ## Arquivos relevantes
 
