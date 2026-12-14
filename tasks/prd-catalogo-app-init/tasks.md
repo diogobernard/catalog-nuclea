@@ -6,7 +6,7 @@ Fonte: [PRD](prd.md) (RF1 a RF33, CA-01 a CA-23) e [TechSpec](techspec.md) (TU-0
 
 - [x] 1.0 Fundação do backend: build Maven, infraestrutura do `app` e suporte aos testes
 
-- [ ] 2.0 Núcleo do domínio: modelos, regras, exceções, portas de saída e tradução de erros
+- [x] 2.0 Núcleo do domínio: modelos, regras, exceções, portas de saída e tradução de erros
 
 - [ ] 3.0 Dicionário, produtos e componentes: casos de uso e gateways MongoDB
 
@@ -20,9 +20,9 @@ Fonte: [PRD](prd.md) (RF1 a RF33, CA-01 a CA-23) e [TechSpec](techspec.md) (TU-0
 
 - [x] 8.0 Fundação do frontend: projeto, tipos, services, componentes compartilhados e autocompletar
 
-- [ ] 9.0 Telas de produtos, componentes e dicionário
+- [x] 9.0 Telas de produtos, componentes e dicionário
 
-- [ ] 10.0 Telas de sistema, integrações e busca
+- [x] 10.0 Telas de sistema, integrações e busca
 
 - [x] 11.0 Desenho C4 e exportações
 

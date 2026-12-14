@@ -1,4 +1,5 @@
 import type { PositionedGraph } from '../c4/layoutTypes';
+import type { CatalogComponent } from '../types/CatalogComponent';
 import type { Product } from '../types/Product';
 import type { TermSuggestion } from '../types/TermSuggestion';
 import type { ProductGraph } from '../types/ProductGraph';
@@ -36,3 +37,13 @@ export const LAYOUT: PositionedGraph = {
   positions: { cliente: { x: 0, y: 0 }, 'connector-cd-plugin': { x: 300, y: 0 }, 'db-firp-core': { x: 600, y: 0 }, 'queue-firp-events': { x: 600, y: 200 }, 'atl.client.batch.01': { x: 900, y: 200 } },
   bounds: { x: -40, y: -72, width: 1204, height: 432 },
 };
+
+export function makeComponent(overrides: Partial<CatalogComponent> = {}): CatalogComponent {
+  return {
+    name: 'connector-cd-plugin',
+    type: 'application',
+    description: 'Conector de cartões',
+    info: { language: { name: 'java', version: '8' }, stack: [{ name: 'jboss', version: '8' }] },
+    ...overrides,
+  };
+}

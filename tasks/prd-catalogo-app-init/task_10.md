@@ -44,14 +44,14 @@ Desvios: nenhum.
 
 ## Subtarefas
 
-- [ ] 10.1 **Com a skill `impeccable`**: executar `context` e planejar com `shape` (modo Operate) as telas de sistema, integrações e busca, seguindo o `DESIGN.md` da tarefa 8.0.
-- [ ] 10.2 Criar `components/VersionChoiceSelect` e `components/VersionSourceBadge`.
-- [ ] 10.3 Criar o hook `useSystem` e `views/systems/SystemView` com os seus subcomponentes.
-- [ ] 10.4 Criar o hook `useIntegrations` e `views/integrations/IntegrationsView` com os seus subcomponentes.
-- [ ] 10.5 Criar o hook `useSearch` e `views/search/SearchView` com os seus subcomponentes.
-- [ ] 10.6 Registrar as rotas desta tarefa em `App.tsx`. Em conflito com 9.0 ou 11.0, manter as rotas das duas tarefas.
-- [ ] 10.7 **Com a skill `impeccable`**: `harden`, `clarify`, `audit` e `polish` das telas, com verificação das páginas renderizadas.
-- [ ] 10.8 Escrever os testes da tarefa e executar `npm run lint`, `npm run typecheck`, `npm run test` e `npm run build`, registrando a cobertura.
+- [x] 10.1 **Com a skill `impeccable`**: executar `context` e planejar com `shape` (modo Operate) as telas de sistema, integrações e busca, seguindo o `DESIGN.md` da tarefa 8.0.
+- [x] 10.2 Criar `components/VersionChoiceSelect` e `components/VersionSourceBadge`.
+- [x] 10.3 Criar o hook `useSystem` e `views/systems/SystemView` com os seus subcomponentes.
+- [x] 10.4 Criar o hook `useIntegrations` e `views/integrations/IntegrationsView` com os seus subcomponentes.
+- [x] 10.5 Criar o hook `useSearch` e `views/search/SearchView` com os seus subcomponentes.
+- [x] 10.6 Registrar as rotas desta tarefa em `App.tsx`. Em conflito com 9.0 ou 11.0, manter as rotas das duas tarefas.
+- [x] 10.7 **Com a skill `impeccable`**: `harden`, `clarify`, `audit` e `polish` das telas, com verificação das páginas renderizadas.
+- [x] 10.8 Escrever os testes da tarefa e executar `npm run lint`, `npm run typecheck`, `npm run test` e `npm run build`, registrando a cobertura.
 
 ## Detalhes de implementação
 
@@ -76,13 +76,13 @@ Desvios: nenhum.
 
 ### Testes de unidade
 
-- [ ] TU-37 — `VersionChoiceSelect.test.tsx` e `VersionSourceBadge.test.tsx`: só versões disponíveis; campo pendente com `aria-invalid`; rótulos de origem.
+- [x] TU-37 — `VersionChoiceSelect.test.tsx` e `VersionSourceBadge.test.tsx`: só versões disponíveis; campo pendente com `aria-invalid`; rótulos de origem.
 
 ### Testes de integração
 
-- [ ] TI-22 — `SystemView.test.tsx`: mostra todos os componentes; escolha restrita às disponíveis; salvar envia `PATCH` com a lista completa, inclusive os componentes não alterados; `422 missing-version-choice` marca o campo; `422 version-not-available` mostra as disponíveis; somente leitura com produto desativado; pendência após edição do componente destacada.
-- [ ] TI-23 — `IntegrationsView.test.tsx`: origem e destino listam só componentes do sistema; edição envia só os campos alterados; recusas exibidas.
-- [ ] TI-25 — `SearchView.test.tsx`: filtros na query string, resultado com origem da versão e estado vazio.
+- [x] TI-22 — `SystemView.test.tsx`: mostra todos os componentes; escolha restrita às disponíveis; salvar envia `PATCH` com a lista completa, inclusive os componentes não alterados; `422 missing-version-choice` marca o campo; `422 version-not-available` mostra as disponíveis; somente leitura com produto desativado; pendência após edição do componente destacada.
+- [x] TI-23 — `IntegrationsView.test.tsx`: origem e destino listam só componentes do sistema; edição envia só os campos alterados; recusas exibidas.
+- [x] TI-25 — `SearchView.test.tsx`: filtros na query string, resultado com origem da versão e estado vazio.
 
 ## Arquivos relevantes
 
@@ -92,3 +92,21 @@ Desvios: nenhum.
 - `frontend/src/components/{VersionChoiceSelect,VersionSourceBadge}.tsx`
 - `frontend/src/hooks/{useSystem,useIntegrations,useSearch}.ts`
 - `frontend/src/App.tsx` (rotas)
+
+## Relatório da tarefa
+
+**Validações (em `frontend/`):** `npm run lint`, `npm run typecheck`, `npm run test` (20 arquivos, 126 testes; cobertura 98,6% linhas, 95,5% ramificações) e `npm run build` passaram. A verificação visual usou o frontend na porta 5101 e uma API simulada na 3101 (o backend ainda não expõe esses endpoints); a verificação com o backend real fica para a `executar-qa`.
+
+**Decisões:**
+- A pendência de versão é marcada por `pending_choices` (ao carregar) e por `pending[]`/`version-not-available` (ao salvar). O campo fica inválido enquanto mantiver o valor recusado; a tela não reimplementa a regra.
+- O sistema grava com `POST` quando o produto não tem sistema e com `PATCH` da lista completa quando ela muda; o botão só habilita com mudança.
+- Filtros da busca vivem na query string (`useSearchParams`); o formulário é reiniciado quando a URL muda.
+
+**Padrões reutilizáveis novos, para consolidar com `extract` depois do merge da onda (sem edição do `DESIGN.md`):**
+- `ActionButton` (primário, secundário e perigo; rótulo visível curto com `accessibleName` completo).
+- `ChoiceField` e `TextInputField`: campos com `FormField`; campo inválido com borda e fundo de perigo e `aria-invalid`.
+- `VersionSourceBadge`: selo de texto, verde para "escolhida no produto" e neutro para "fixa no componente".
+- `ProductPageHeader`: título, sigla e navegação do produto (Produto, Sistema, Integrações, Desenho C4) com `aria-current`.
+- `LoadingMessage` e `RetryAlert`: estados de carregamento e de erro com "Tentar novamente".
+- Faixa de aviso de pendência (`PendingNotice`, tom de aviso) e exclusão com confirmação em linha.
+- Possíveis colisões no merge com 9.0 e 11.0: nenhum arquivo compartilhado foi alterado além de `App.tsx` (rotas de 10.0 registradas) e `App.test.tsx`.
