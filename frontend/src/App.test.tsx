@@ -1,7 +1,12 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
+import { listProducts } from './services/products';
+import { searchCatalog } from './services/search';
+
+vi.mock('./services/products');
+vi.mock('./services/search');
 
 function renderAt(path: string) {
   render(
@@ -12,6 +17,11 @@ function renderAt(path: string) {
 }
 
 describe('App', () => {
+  beforeEach(() => {
+    vi.mocked(listProducts).mockResolvedValue([]);
+    vi.mocked(searchCatalog).mockResolvedValue({});
+  });
+
   it('mostra a navegação principal com os quatro destinos', () => {
     renderAt('/products');
 
@@ -43,5 +53,11 @@ describe('App', () => {
 
     expect(screen.getByRole('link', { name: 'Ir para o conteúdo' })).toHaveAttribute('href', '#conteudo');
     expect(screen.getByRole('main')).toHaveAttribute('id', 'conteudo');
+  });
+
+  it('registra a rota da busca', async () => {
+    renderAt('/search');
+
+    expect(await screen.findByRole('heading', { name: 'Busca' })).toBeVisible();
   });
 });

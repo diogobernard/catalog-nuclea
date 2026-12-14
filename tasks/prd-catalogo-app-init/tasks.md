@@ -22,7 +22,7 @@ Fonte: [PRD](prd.md) (RF1 a RF33, CA-01 a CA-23) e [TechSpec](techspec.md) (TU-0
 
 - [x] 9.0 Telas de produtos, componentes e dicionário
 
-- [ ] 10.0 Telas de sistema, integrações e busca
+- [x] 10.0 Telas de sistema, integrações e busca
 
 - [ ] 11.0 Desenho C4 e exportações
 
