@@ -12,7 +12,7 @@ Fonte: [PRD](prd.md) (RF1 a RF33, CA-01 a CA-23) e [TechSpec](techspec.md) (TU-0
 
 - [x] 4.0 Sistemas, integrações, grafo e busca: casos de uso e gateways MongoDB
 
-- [ ] 5.0 API HTTP de dicionário, produtos e componentes: controllers, composição e documentação
+- [x] 5.0 API HTTP de dicionário, produtos e componentes: controllers, composição e documentação
 
 - [x] 6.0 API HTTP de sistemas, integrações, grafo e busca: controllers, composição e documentação
 
