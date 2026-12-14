@@ -79,3 +79,9 @@ datasets/*/*
 !/infra/aws/terraform/.terraform.lock.hcl
 !/infra/aws/observabilidade/newrelic-infra.yml.example
 !/infra/aws/observabilidade/newrelic.yml.example
+
+### Frontend ###
+node_modules/
+frontend/dist/
+frontend/coverage/
+*.tsbuildinfo
