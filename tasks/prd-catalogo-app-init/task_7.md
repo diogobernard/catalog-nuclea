@@ -39,12 +39,12 @@ Desvios: nenhum.
 
 ## Subtarefas
 
-- [ ] 7.1 Criar o suporte dos E2E da API em `app/src/test/java/com/nuclea/catalog/e2e/`: cliente HTTP real sobre a porta aleatória e fixtures que criam termos, produtos, componentes, sistemas e integrações pela API, com nomes exclusivos por teste.
-- [ ] 7.2 Implementar as jornadas de produtos, componentes e exclusão em uso (E2E-01 a E2E-03).
-- [ ] 7.3 Implementar as jornadas de sistemas e integrações (E2E-04 e E2E-05), incluindo as gravações simultâneas e a pendência gerada pela edição do componente.
-- [ ] 7.4 Implementar as jornadas de dicionário, grafo, busca e produto desativado (E2E-06 a E2E-09).
-- [ ] 7.5 Verificar pelo cliente do MongoDB só o que a resposta pública não mostra: campos em snake_case, ausência de campos vazios e sinônimos gravados.
-- [ ] 7.6 Executar `./mvnw -pl app -am verify -Dit.groups=e2e -Djacoco.haltOnFailure=false` e, por fim, `./mvnw verify`, registrando o número de testes de cada suíte, os percentuais de cobertura de `domain` e `app` e as seções do HTML gerado.
+- [x] 7.1 Criar o suporte dos E2E da API em `app/src/test/java/com/nuclea/catalog/e2e/`: cliente HTTP real sobre a porta aleatória e fixtures que criam termos, produtos, componentes, sistemas e integrações pela API, com nomes exclusivos por teste.
+- [x] 7.2 Implementar as jornadas de produtos, componentes e exclusão em uso (E2E-01 a E2E-03).
+- [x] 7.3 Implementar as jornadas de sistemas e integrações (E2E-04 e E2E-05), incluindo as gravações simultâneas e a pendência gerada pela edição do componente.
+- [x] 7.4 Implementar as jornadas de dicionário, grafo, busca e produto desativado (E2E-06 a E2E-09).
+- [x] 7.5 Verificar pelo cliente do MongoDB só o que a resposta pública não mostra: campos em snake_case, ausência de campos vazios e sinônimos gravados.
+- [x] 7.6 Executar `./mvnw -pl app -am verify -Dit.groups=e2e -Djacoco.haltOnFailure=false` e, por fim, `./mvnw verify`, registrando o número de testes de cada suíte, os percentuais de cobertura de `domain` e `app` e as seções do HTML gerado.
 
 ## Detalhes de implementação
 
@@ -81,15 +81,15 @@ Desvios: nenhum.
 
 ### Testes E2E
 
-- [ ] E2E-01 — API, jornada de produto: criar (`201` + `Location`), consultar, listar, `PATCH` só do `label`, `PATCH {}`, `null` em campo obrigatório, desativar e ocultar da lista, reativar.
-- [ ] E2E-02 — API, componentes: aplicação com as duas formas, banco e fila com `technology`, `kind` e `version`, `_id` exposto como `name`, nome em uso `409`; `PATCH` só da `description`, só de `info.language.version` e da stack completa com uma versão a mais no atlante; `description: null`.
-- [ ] E2E-03 — API, exclusão de componente em uso recusada com produtos e integrações.
-- [ ] E2E-04 — API, sistemas: segundo sistema `409`; atlante 4 `422` com disponíveis; sem escolha `422` com pendência; mesmo componente em dois produtos com versões distintas; `PATCH` com a lista completa incluindo um componente, retirando outro e alterando a versão de um terceiro; componente repetido na lista `422`; retirada de componente com integrações `409`; nova tecnologia variável no componente gera `pending_choices`, exigida no `PATCH` seguinte do sistema; remover versão escolhida `409 chosen-version-in-use`.
-- [ ] E2E-05 — API, integrações: destino fora `422`; repetida `409`; banco só com `read`/`write`; gravações simultâneas, uma aceita; `PATCH` só da `description`; troca do destino para fora do sistema `422`.
-- [ ] E2E-06 — API, dicionário: `post` sugere `postgres`; `postgresDB`, `postgres DB` e `POSTGRES` gravam `postgres` e viram sinônimos; `DB2` grava `db2`; `postgis` não corresponde; termo novo passa a ser sugerido.
-- [ ] E2E-07 — API, grafo com nós (`type`, `kind`) e arestas (`description`, `mode`, `protocol`); produto inexistente `404`.
-- [ ] E2E-08 — API, busca: atlante 1 só produtos com 1; jboss com `source=component`; filtros combinados.
-- [ ] E2E-09 — API, produto desativado: sistema e integrações `409 product-inactive`; fora da busca por padrão e presente com `include_inactive`; grafo com `product.active: false`.
+- [x] E2E-01 — API, jornada de produto: criar (`201` + `Location`), consultar, listar, `PATCH` só do `label`, `PATCH {}`, `null` em campo obrigatório, desativar e ocultar da lista, reativar.
+- [x] E2E-02 — API, componentes: aplicação com as duas formas, banco e fila com `technology`, `kind` e `version`, `_id` exposto como `name`, nome em uso `409`; `PATCH` só da `description`, só de `info.language.version` e da stack completa com uma versão a mais no atlante; `description: null`.
+- [x] E2E-03 — API, exclusão de componente em uso recusada com produtos e integrações.
+- [x] E2E-04 — API, sistemas: segundo sistema `409`; atlante 4 `422` com disponíveis; sem escolha `422` com pendência; mesmo componente em dois produtos com versões distintas; `PATCH` com a lista completa incluindo um componente, retirando outro e alterando a versão de um terceiro; componente repetido na lista `422`; retirada de componente com integrações `409`; nova tecnologia variável no componente gera `pending_choices`, exigida no `PATCH` seguinte do sistema; remover versão escolhida `409 chosen-version-in-use`.
+- [x] E2E-05 — API, integrações: destino fora `422`; repetida `409`; banco só com `read`/`write`; gravações simultâneas, uma aceita; `PATCH` só da `description`; troca do destino para fora do sistema `422`.
+- [x] E2E-06 — API, dicionário: `post` sugere `postgres`; `postgresDB`, `postgres DB` e `POSTGRES` gravam `postgres` e viram sinônimos; `DB2` grava `db2`; `postgis` não corresponde; termo novo passa a ser sugerido.
+- [x] E2E-07 — API, grafo com nós (`type`, `kind`) e arestas (`description`, `mode`, `protocol`); produto inexistente `404`.
+- [x] E2E-08 — API, busca: atlante 1 só produtos com 1; jboss com `source=component`; filtros combinados.
+- [x] E2E-09 — API, produto desativado: sistema e integrações `409 product-inactive`; fora da busca por padrão e presente com `include_inactive`; grafo com `product.active: false`.
 
 ## Arquivos relevantes
 
