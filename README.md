@@ -16,7 +16,7 @@ Você precisa do **Docker com Docker Compose** em execução, do **JDK 25** e do
 
 ### Gerenciar o ambiente em segundo plano
 
-No macOS ou Linux, com Bash e curl instalados, execute na raiz do projeto
+No macOS ou Linux, com Bash e curl instalados, execute na raiz do projeto o comando abaixo. No Red Hat Enterprise Linux e derivados, use o [script próprio](#no-red-hat-enterprise-linux), que confere os pré-requisitos e registra cada etapa em log.
 
 ```sh
 ./run-app.sh iniciar
@@ -57,6 +57,48 @@ Nesse caso, acesse [http://localhost:5174](http://localhost:5174) e use `API=htt
 ```
 
 A limpeza exige `--confirmar` e um Docker local. Se definir `SPRING_DATA_MONGODB_URI`, use `localhost` ou `127.0.0.1`, a porta publicada pelo Compose e o banco `catalog`. Com a aplicação ativa, atualize a página após a limpeza. Se o ambiente estiver parado, o script inicia somente o MongoDB e volta a pará-lo ao terminar.
+
+### No Red Hat Enterprise Linux
+
+No RHEL e derivados (Rocky Linux, AlmaLinux e CentOS Stream), use o [`run-app-rhel.sh`](run-app-rhel.sh). Os comandos `iniciar`, `parar`, `reiniciar` e `zerar --confirmar` e as variáveis `SERVER_PORT`, `FRONTEND_PORT` e `SPRING_DATA_MONGODB_URI` funcionam como no `run-app.sh`. Antes de iniciar, o script confere os pré-requisitos e, se faltar algum, informa o comando `dnf` que resolve.
+
+| Comando | Efeito |
+| --- | --- |
+| `./run-app-rhel.sh` ou `./run-app-rhel.sh iniciar` | Confere os pré-requisitos e inicia os serviços em segundo plano. |
+| `./run-app-rhel.sh parar` | Encerra a interface e a API. Para o MongoDB apenas se o script o iniciou. Preserva os dados. |
+| `./run-app-rhel.sh reiniciar` | Para e inicia o ambiente com as variáveis do terminal atual. |
+| `./run-app-rhel.sh zerar --confirmar` | Apaga os dados locais das cinco coleções do catálogo. |
+| `./run-app-rhel.sh diagnostico` | Mostra sistema, versões das ferramentas, situação dos serviços e uso das portas, sem alterar nada. |
+| `DEBUG=1 ./run-app-rhel.sh <comando>` | Executa o comando, mostra o log no terminal e grava o rastreio de cada linha executada. |
+| `./run-app-rhel.sh --help` | Mostra os comandos disponíveis. |
+
+Instale os pré-requisitos uma vez:
+
+```sh
+sudo dnf install -y curl unzip procps-ng iproute java-25-openjdk-devel
+sudo dnf module install -y nodejs:22   # RHEL 8 e 9; no RHEL 10: sudo dnf install -y nodejs nodejs-npm
+```
+
+Instale também o Docker Engine com o plugin Compose pelo [guia oficial para RHEL](https://docs.docker.com/engine/install/rhel/). O Podman que acompanha o RHEL, mesmo com o pacote `podman-docker`, não é aceito. Depois, ative o serviço e dê ao seu usuário acesso ao Docker; a permissão vale a partir do próximo login.
+
+```sh
+sudo systemctl enable --now docker
+sudo usermod -aG docker "$USER"
+```
+
+- O `unzip` é obrigatório. Sem ele, o Maven Wrapper baixa o Maven em `.tar.gz`, mas confere o arquivo com o checksum do `.zip`, e a API não sobe.
+- O script procura o JDK 25 em `JAVA_HOME`, no `javac` do `PATH` e em `/usr/lib/jvm/`. Se `JAVA_HOME` apontar para outra versão, ele avisa e usa o JDK 25 encontrado.
+- O Node.js precisa ser da versão 22.12 ou mais recente, exigida pelo Vite do projeto.
+
+Para investigar um problema, use `diagnostico` ou repita o comando com `DEBUG=1`, como na tabela acima, e acompanhe o log do script:
+
+```sh
+tail -f .catalog/run-app-rhel.log
+```
+
+O `.catalog/run-app-rhel.log` registra cada etapa com data, nível e função: comandos executados com código de saída e duração, versões encontradas, a situação HTTP da API e da interface durante a espera e as falhas inesperadas com linha e comando. Se a API ou a interface cair, o terminal mostra as últimas 40 linhas do log do serviço. Ao chegar a 5 MiB, o log do script passa para `run-app-rhel.log.1`. Os logs da API e da interface da execução anterior ficam em `.catalog/backend.log.1` e `.catalog/frontend.log.1`. O valor de `SPRING_DATA_MONGODB_URI`, que pode conter senha, nunca é gravado, nem com `DEBUG=1`.
+
+Os dois scripts compartilham a pasta `.catalog/`: os serviços iniciados por um podem ser parados pelo outro, e os dois não executam ao mesmo tempo.
 
 ### Navegação Java no IntelliJ IDEA
 
@@ -206,7 +248,7 @@ Para gerar a documentação completa da API com exemplos de requisições, respo
 
 ## Como parar
 
-Se usou o script, execute `./run-app.sh parar` na raiz do repositório.
+Se usou o script, execute `./run-app.sh parar` (ou `./run-app-rhel.sh parar`) na raiz do repositório.
 
 Se iniciou os serviços manualmente, pressione `Ctrl+C` no terminal da interface e depois no da API. No terminal da API, ainda em `backend/`, execute o comando abaixo para parar o MongoDB e preservar os dados no volume `catalog-mongo-data`.
 
@@ -230,3 +272,5 @@ Se precisar mudar a porta da interface, rode `npm run dev -- --port 5174 --stric
 ## Como testar o script de inicialização
 
 Na raiz, execute `./scripts/testar-inicio.sh` com as portas `37137`, `39020` e `39021` livres. O teste usa uma cópia temporária da interface e um projeto Compose isolado. Verifica a API, o CORS, a interface, o bloqueio de início duplicado, a persistência no reinício, a limpeza com confirmação, a preservação de outro banco e a parada com MongoDB novo ou já ativo.
+
+Para testar o script do RHEL, execute `./scripts/testar-inicio.sh run-app-rhel.sh` numa máquina RHEL ou derivada. Além do mesmo roteiro, o teste confere o log e o comando `diagnostico`.

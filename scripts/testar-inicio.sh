@@ -2,6 +2,8 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+script=${1:-run-app.sh}
+[[ "$script" == run-app.sh || "$script" == run-app-rhel.sh ]] || { echo "Uso: $0 [run-app.sh|run-app-rhel.sh]" >&2; exit 1; }
 work=$(mktemp -d)
 export SERVER_PORT=39020 FRONTEND_PORT=39021
 export SPRING_DATA_MONGODB_URI=mongodb://127.0.0.1:37137/catalog
@@ -10,7 +12,7 @@ export COMPOSE_FILE="$work/compose.yaml"
 
 cleanup() {
     if [[ $? != 0 ]]; then tail -30 "$work"/.catalog/*.log || true; fi
-    ./run-app.sh parar || true
+    "./$script" parar || true
     docker compose down --volumes
     rm -rf "$work"
 }
@@ -25,7 +27,7 @@ services:
 volumes:
   dados:
 EOF
-cp run-app.sh "$work/"
+cp "$script" "$work/"
 ln -s "$PWD/backend" "$work/backend"
 mkdir "$work/frontend"
 cp -R frontend/{src,public,package*.json,tsconfig.json,index.html,vite.config.ts} "$work/frontend/"
@@ -42,33 +44,39 @@ mongo() {
     docker compose exec -T mongo mongosh --quiet catalog --eval "$1"
 }
 
-./run-app.sh
+"./$script"
 check_catalog
-if ./run-app.sh iniciar; then exit 1; fi
+if "./$script" iniciar; then exit 1; fi
 mongo 'db.products.insertOne({_id:"teste"}); db.getSiblingDB("outro").products.insertOne({_id:1})'
-./run-app.sh reiniciar
+"./$script" reiniciar
 [[ "$(mongo 'db.products.countDocuments()')" == 1 ]]
-if ./run-app.sh zerar; then exit 1; fi
-if SPRING_DATA_MONGODB_URI=mongodb://localhost:37137/outro ./run-app.sh zerar --confirmar; then exit 1; fi
-if SPRING_DATA_MONGODB_URI=mongodb://localhost:37138/catalog ./run-app.sh zerar --confirmar; then exit 1; fi
+if "./$script" zerar; then exit 1; fi
+if SPRING_DATA_MONGODB_URI=mongodb://localhost:37137/outro "./$script" zerar --confirmar; then exit 1; fi
+if SPRING_DATA_MONGODB_URI=mongodb://localhost:37138/catalog "./$script" zerar --confirmar; then exit 1; fi
 [[ "$(mongo 'db.products.countDocuments()')" == 1 ]]
-./run-app.sh zerar --confirmar
+"./$script" zerar --confirmar
 [[ "$(mongo 'db.products.countDocuments()')" == 0 ]]
 [[ "$(mongo 'db.getSiblingDB("outro").products.countDocuments()')" == 1 ]]
 check_catalog
-./run-app.sh parar
+"./$script" parar
 if curl -s --max-time 2 "http://localhost:$SERVER_PORT/actuator/health" ||
    curl -s --max-time 2 "http://localhost:$FRONTEND_PORT/"; then
     exit 1
 fi
 [[ -z "$(docker compose ps --status running -q mongo)" ]]
-./run-app.sh zerar --confirmar
+"./$script" zerar --confirmar
 [[ -z "$(docker compose ps --status running -q mongo)" ]]
 echo "OK: início, reinício, limpeza e parada."
 
 docker compose up -d mongo
-./run-app.sh iniciar
+"./$script" iniciar
 check_catalog
-./run-app.sh parar
+"./$script" parar
 [[ -n "$(docker compose ps --status running -q mongo)" ]]
 echo "OK: o script preservou o MongoDB que já estava ativo."
+
+if [[ "$script" == run-app-rhel.sh ]]; then
+    grep -q "Fim de 'parar' com código 0" .catalog/run-app-rhel.log
+    "./$script" diagnostico | grep -q "^Log do script:"
+    echo "OK: o log e o diagnóstico do script do RHEL."
+fi
