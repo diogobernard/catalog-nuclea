@@ -38,13 +38,13 @@ Desvios: nenhum.
 
 ## Subtarefas
 
-- [ ] 12.1 Criar o projeto `e2e/` com npm: `package.json` (script `test` com `playwright test`), `package-lock.json`, `playwright.config.ts` (Chromium, `baseURL` do frontend dos E2E, `webServer` do backend e do frontend, `trace: 'on-first-retry'`, captura de tela em falhas e `retries` só no CI), `global-setup.ts` (apaga `catalog-e2e`) e `.env.example` com as portas e a URI.
-- [ ] 12.2 Criar `e2e/fixtures/catalog.ts` com um `APIRequestContext` apontado para o backend dos E2E, criando termos, produtos, componentes, sistemas e integrações com nomes derivados de `testInfo`.
-- [ ] 12.3 Implementar `registration.spec.ts` (E2E-10 e E2E-11), com `test.step` nas etapas da jornada longa.
-- [ ] 12.4 Implementar `dictionary.spec.ts` (E2E-12), com uma jornada só pelo teclado.
-- [ ] 12.5 Implementar `c4-diagram.spec.ts` (E2E-13) e `export.spec.ts` (E2E-14), validando o conteúdo de cada arquivo baixado.
-- [ ] 12.6 Implementar `search.spec.ts` (E2E-15).
-- [ ] 12.7 Executar `npx playwright install chromium` e `npm test` dentro de `e2e/` com o MongoDB do compose em execução, registrando o resultado e confirmando que nenhum teste passou só numa repetição.
+- [x] 12.1 Criar o projeto `e2e/` com npm: `package.json` (script `test` com `playwright test`), `package-lock.json`, `playwright.config.ts` (Chromium, `baseURL` do frontend dos E2E, `webServer` do backend e do frontend, `trace: 'on-first-retry'`, captura de tela em falhas e `retries` só no CI), `global-setup.ts` (apaga `catalog-e2e`) e `.env.example` com as portas e a URI.
+- [x] 12.2 Criar `e2e/fixtures/catalog.ts` com um `APIRequestContext` apontado para o backend dos E2E, criando termos, produtos, componentes, sistemas e integrações com nomes derivados de `testInfo`.
+- [x] 12.3 Implementar `registration.spec.ts` (E2E-10 e E2E-11), com `test.step` nas etapas da jornada longa.
+- [x] 12.4 Implementar `dictionary.spec.ts` (E2E-12), com uma jornada só pelo teclado.
+- [x] 12.5 Implementar `c4-diagram.spec.ts` (E2E-13) e `export.spec.ts` (E2E-14), validando o conteúdo de cada arquivo baixado.
+- [x] 12.6 Implementar `search.spec.ts` (E2E-15).
+- [x] 12.7 Executar `npx playwright install chromium` e `npm test` dentro de `e2e/` com o MongoDB do compose em execução, registrando o resultado e confirmando que nenhum teste passou só numa repetição.
 
 ## Detalhes de implementação
 
@@ -75,12 +75,12 @@ Desvios: nenhum.
 
 ### Testes E2E
 
-- [ ] E2E-10 — UI `registration.spec.ts`: cadastra produto, componentes, sistema e integração pela interface, nessa ordem, e navega do produto ao sistema; a escolha de atlante mostra só as disponíveis, e salvar sem escolher indica o campo; nome em uso exibe a mensagem; editar só o rótulo do produto mantém as segmentações.
-- [ ] E2E-11 — UI `registration.spec.ts`: exclusão de componente em uso exibe produtos e integrações.
-- [ ] E2E-12 — UI `dictionary.spec.ts`: `post` sugere `postgres`; `POSTGRES` grava e exibe `postgres`; termo novo salvo passa a ser sugerido; uma jornada só pelo teclado.
-- [ ] E2E-13 — UI `c4-diagram.spec.ts`: cada elemento com a forma C4 do tipo (nome acessível "nome (Forma)"); integração mostra descrição, modo e protocolo; clique abre o cadastro; link do produto abre o desenho; alternativa textual.
-- [ ] E2E-14 — UI `export.spec.ts`: cada formato gera download com nome e extensão; assinatura PNG, raiz `<svg>`, JSON legível, `C4Container`, `flowchart`, `<mxfile>`, `workspace`, `@startuml`.
-- [ ] E2E-15 — UI `search.spec.ts`: atlante 1 só produtos com 1; jboss indica "fixa no componente".
+- [x] E2E-10 — UI `registration.spec.ts`: cadastra produto, componentes, sistema e integração pela interface, nessa ordem, e navega do produto ao sistema; a escolha de atlante mostra só as disponíveis, e salvar sem escolher indica o campo; nome em uso exibe a mensagem; editar só o rótulo do produto mantém as segmentações.
+- [x] E2E-11 — UI `registration.spec.ts`: exclusão de componente em uso exibe produtos e integrações.
+- [x] E2E-12 — UI `dictionary.spec.ts`: `post` sugere `postgres`; `POSTGRES` grava e exibe `postgres`; termo novo salvo passa a ser sugerido; uma jornada só pelo teclado.
+- [x] E2E-13 — UI `c4-diagram.spec.ts`: cada elemento com a forma C4 do tipo (nome acessível "nome (Forma)"); integração mostra descrição, modo e protocolo; clique abre o cadastro; link do produto abre o desenho; alternativa textual.
+- [x] E2E-14 — UI `export.spec.ts`: cada formato gera download com nome e extensão; assinatura PNG, raiz `<svg>`, JSON legível, `C4Container`, `flowchart`, `<mxfile>`, `workspace`, `@startuml`.
+- [x] E2E-15 — UI `search.spec.ts`: atlante 1 só produtos com 1; jboss indica "fixa no componente".
 
 ## Arquivos relevantes
 

@@ -26,7 +26,7 @@ Fonte: [PRD](prd.md) (RF1 a RF33, CA-01 a CA-23) e [TechSpec](techspec.md) (TU-0
 
 - [x] 11.0 Desenho C4 e exportações
 
-- [ ] 12.0 Testes E2E da interface
+- [x] 12.0 Testes E2E da interface
 
 Os itens ficam separados por linha em branco de propósito: duas worktrees que marcam tarefas vizinhas no mesmo período não geram conflito de merge neste arquivo.
 
