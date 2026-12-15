@@ -16,7 +16,7 @@ Fonte: [PRD](prd.md) (RF1 a RF33, CA-01 a CA-23) e [TechSpec](techspec.md) (TU-0
 
 - [x] 6.0 API HTTP de sistemas, integrações, grafo e busca: controllers, composição e documentação
 
-- [ ] 7.0 Testes E2E da API e build completo do backend
+- [x] 7.0 Testes E2E da API e build completo do backend
 
 - [x] 8.0 Fundação do frontend: projeto, tipos, services, componentes compartilhados e autocompletar
 
