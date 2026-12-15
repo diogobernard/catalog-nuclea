@@ -16,6 +16,7 @@ public class SearchController {
 
     @GetMapping("/search")
     public SearchResponse search(SearchRequest request) {
-        return SearchResponse.fromDomain(searchCatalog.execute(request.toDomain()));
+        var result = searchCatalog.execute(request.toDomain());
+        return request.page() == null ? SearchResponse.fromDomain(result) : SearchResponse.page(result);
     }
 }

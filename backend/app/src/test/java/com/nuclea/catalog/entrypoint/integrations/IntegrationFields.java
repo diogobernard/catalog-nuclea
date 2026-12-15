@@ -20,8 +20,8 @@ final class IntegrationFields {
             fieldWithPath("destination_id").type(JsonFieldType.STRING)
                 .description("Componente de destino, diferente da origem."),
             fieldWithPath("mode").type(JsonFieldType.STRING).description("`sync` ou `async`."),
-            fieldWithPath("protocol").type(JsonFieldType.STRING)
-                .description("Termo da categoria `protocol` do dicionário, como `https`, `jdbc` ou `amqp`."),
+            fieldWithPath("protocol").type(JsonFieldType.STRING).optional()
+                .description("Opcional com banco ou mensageria. Termo da categoria `protocol` do dicionário, como `https`, `jdbc` ou `amqp`."),
             fieldWithPath("permission").type(JsonFieldType.STRING).optional()
                 .description("`read` ou `write` (`write` inclui `read`). Obrigatória com banco; ausente nos demais casos."),
             fieldWithPath("description").type(JsonFieldType.STRING).optional()

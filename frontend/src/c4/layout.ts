@@ -35,5 +35,26 @@ export async function layoutGraph(nodes: GraphNode[], edges: GraphEdge[]): Promi
   const laidOut = await elk.layout(toElkGraph(nodes, edges));
   const entries = (laidOut.children ?? []).map(({ id, x = 0, y = 0 }) => [id, { x, y }] as const);
   const positions = Object.fromEntries(entries);
-  return { positions, bounds: boundaryAround(Object.values(positions)) };
+  const internal = nodes.filter((node) => node.type !== 'external');
+  const productBounds = boundaryAround(internal.map(({ name }) => positions[name]));
+  const sources = new Set(edges.map((edge) => edge.origin_id));
+  const outside = nodes.filter((node) => node.type === 'external')
+    .sort((a, b) => positions[a.name].y - positions[b.name].y);
+  const left = outside.filter(({ name }) => sources.has(name));
+  const right = outside.filter(({ name }) => !sources.has(name));
+  const gap = 220;
+  const center = productBounds.y + productBounds.height / 2;
+  placeColumn(left, positions, productBounds.x - gap - NODE_WIDTH, center);
+  placeColumn(right, positions, productBounds.x + productBounds.width + gap, center);
+  const points = Object.values(positions);
+  if (!internal.length) points.push({ x: 0, y: 0 });
+  return { positions, productBounds, bounds: boundaryAround(points) };
+}
+
+function placeColumn(nodes: GraphNode[], positions: PositionedGraph['positions'], x: number, center: number) {
+  const step = NODE_HEIGHT + 56;
+  const top = center - ((nodes.length - 1) * step + NODE_HEIGHT) / 2;
+  nodes.forEach(({ name }, index) => {
+    positions[name] = { x, y: top + index * step };
+  });
 }

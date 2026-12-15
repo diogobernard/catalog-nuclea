@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.nuclea.catalog.exception.InvalidPermissionException;
+import com.nuclea.catalog.exception.MissingProtocolException;
 import com.nuclea.catalog.model.dictionary.DictionaryCategory;
 import com.nuclea.catalog.model.dictionary.DictionaryTerm;
 import com.nuclea.catalog.model.dictionary.Resolution;
@@ -51,7 +52,17 @@ class IntegrationTest {
         assertThrows(IllegalArgumentException.class, () -> new Integration(null, "p", "", "b", IntegrationMode.SYNC, "x", null, null));
         assertThrows(IllegalArgumentException.class, () -> new Integration(null, "p", "a", "", IntegrationMode.SYNC, "x", null, null));
         assertThrows(NullPointerException.class, () -> new Integration(null, "p", "a", "b", null, "x", null, null));
-        assertThrows(IllegalArgumentException.class, () -> new Integration(null, "p", "a", "b", IntegrationMode.SYNC, " ", null, null));
+    }
+
+    @Test
+    void exige_protocolo_apenas_entre_aplicacoes_e_externos() {
+        var absent = new Integration(null, "p", "a", "b", IntegrationMode.SYNC, " ", null, null);
+        assertThrows(MissingProtocolException.class, () -> absent.requireProtocolFor(anApplication(), aPerson()));
+        assertDoesNotThrow(() -> absent.requireProtocolFor(aDatabase(), anApplication()));
+        assertDoesNotThrow(() -> absent.requireProtocolFor(anApplication(), aDatabase()));
+        assertDoesNotThrow(() -> integration(null).requireProtocolFor(anApplication(), aPerson()));
+        assertEquals(List.of(), absent.controlledValues());
+        assertNull(absent.withResolvedValues(new Resolution(Map.of(), List.of())).protocol());
     }
 
     @Test

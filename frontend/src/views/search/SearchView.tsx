@@ -1,3 +1,4 @@
+import { ActionButton } from '../../components/ActionButton';
 import { PageHeader } from '../../components/PageHeader';
 import { LoadingMessage } from '../../components/LoadingMessage';
 import { RetryAlert } from '../../components/RetryAlert';
@@ -15,7 +16,18 @@ export function SearchView() {
       <SearchForm key={search.queryKey} initial={search.filters} products={products} onSearch={search.apply} />
       {search.error && <RetryAlert error={search.error} onRetry={search.reload} />}
       {!search.error && search.loading && <LoadingMessage text="Buscando…" />}
-      {!search.error && !search.loading && <SearchResults items={search.items} />}
+      {!search.error && !search.loading && (
+        <>
+          <SearchResults items={search.items} />
+          {(search.page > 1 || search.hasNext) && (
+            <nav aria-label="Páginas da busca" className="flex items-center justify-center gap-3">
+              <ActionButton label="Anterior" disabled={search.page === 1} onClick={() => search.goTo(search.page - 1)} />
+              <span aria-current="page">Página {search.page}</span>
+              <ActionButton label="Próxima" disabled={!search.hasNext} onClick={() => search.goTo(search.page + 1)} />
+            </nav>
+          )}
+        </>
+      )}
     </section>
   );
 }

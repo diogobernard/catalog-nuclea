@@ -8,7 +8,7 @@ export function RelEdge(props: EdgeProps) {
   const [path, labelX, labelY] = getSmoothStepPath({ ...props, borderRadius: CORNER_RADIUS });
   return (
     <>
-      <BaseEdge id={props.id} path={path} markerEnd={props.markerEnd} style={{ stroke: '#1c2a30', strokeWidth: 1.5 }} />
+      <BaseEdge id={props.id} path={path} markerEnd={props.markerEnd} style={{ stroke: '#1c2a30', strokeWidth: 1.5, ...props.style }} />
       <EdgeLabelRenderer>
         <div
           style={{ transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)` }}

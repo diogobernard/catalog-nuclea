@@ -1,6 +1,7 @@
 import { Menu, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
+import { Breadcrumbs } from './Breadcrumbs';
 import { MainNavigation } from './MainNavigation';
 import { RouteMap } from './RouteMap';
 
@@ -12,7 +13,7 @@ function Sidebar() {
       <div className="flex items-center justify-between gap-3 px-5 py-4 lg:mb-5 lg:px-7 lg:py-8">
         <Link to="/products" className="flex items-center gap-3 text-lg leading-tight font-extrabold tracking-tight">
           <img src="/catalog.svg" alt="" width="39" height="42" />
-          <span>Catálogo <span className="text-base font-medium block text-rail-text sm:inline lg:block">de aplicações</span></span>
+          <span>Catálogo <span className="text-base font-medium block text-rail-text sm:inline lg:block">de produtos e seus componentes</span></span>
         </Link>
         <button type="button" aria-expanded={open} aria-controls="menu" onClick={() => setOpen(!open)}
           className="flex items-center gap-2 rounded-lg bg-white/10 px-3 py-2 font-semibold lg:hidden">
@@ -34,6 +35,7 @@ export function AppLayout() {
       </a>
       <Sidebar key={pathname} />
       <main id="conteudo" className="mx-auto w-full min-w-0 max-w-[90rem] px-4 py-7 sm:px-8 sm:py-10 xl:px-12 xl:py-12">
+        <Breadcrumbs />
         <Outlet />
       </main>
     </div>

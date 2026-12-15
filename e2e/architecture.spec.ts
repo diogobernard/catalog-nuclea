@@ -22,4 +22,6 @@ test('abre as áreas de arquitetura pelo menu móvel e mantém o produto nas aba
   await sections.getByRole('link', { name: 'Desenho C4' }).click();
   await expect(page.getByRole('link', { name: `${application} (Container)` })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Exportar' })).toBeEnabled();
+  await page.getByRole('link', { name: 'Lista de desenhos C4' }).click();
+  await expect(page).toHaveURL('/diagram');
 });

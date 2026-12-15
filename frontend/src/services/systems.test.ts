@@ -40,12 +40,12 @@ describe('services/systems, graph e search', () => {
   it('busca com os filtros informados', async () => {
     await searchCatalog({ technology: 'atlante', version: '1' });
 
-    expect(sent().url).toBe(`${API_URL}/search?technology=atlante&version=1`);
+    expect(sent().url).toBe(`${API_URL}/search?technology=atlante&version=1&page=1`);
   });
 
   it('busca incluindo produtos desativados', async () => {
     await searchCatalog({ include_inactive: true });
 
-    expect(sent().url).toBe(`${API_URL}/search?include_inactive=true`);
+    expect(sent().url).toBe(`${API_URL}/search?include_inactive=true&page=1`);
   });
 });

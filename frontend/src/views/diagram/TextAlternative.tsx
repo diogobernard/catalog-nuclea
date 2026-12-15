@@ -22,7 +22,7 @@ const EDGE_COLUMNS: Column<GraphEdge>[] = [
   { header: 'Destino', cell: (edge) => <span className="font-mono">{edge.destination_id}</span> },
   { header: 'Descrição', cell: (edge) => toRelLabel(edge).label || '—' },
   { header: 'Modo', cell: (edge) => edge.mode },
-  { header: 'Protocolo', cell: (edge) => <span className="font-mono">{edge.protocol}</span> },
+  { header: 'Protocolo', cell: (edge) => <span className="font-mono">{edge.protocol ?? '—'}</span> },
 ];
 
 export function TextAlternative({ graph }: { graph: ProductGraph }) {

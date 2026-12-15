@@ -119,4 +119,32 @@ class IntegrationsApiTest extends E2ETest {
         assertEquals("integration-not-found", missing.code());
         assertEquals("integration-not-found", api.get("/integrations/invalido").code());
     }
+
+    @Test
+    void remove_protocolo_de_integracao_com_banco() {
+        var created = catalog.databaseIntegration(new Link(product, connector, database), "read");
+        var changed = api.patch(created.location(), "{\"protocol\":null}");
+
+        assertEquals(200, changed.status());
+        assertFalse(api.get(created.location()).has("/protocol"));
+        assertFalse(api.get("/products/" + product + "/graph").has("/edges/0/protocol"));
+    }
+
+    @Test
+    void exige_protocolo_com_pessoa_mas_aceita_fila_sem_protocolo() {
+        String other = catalog.product(unique("outro"));
+        String person = catalog.person(unique("cliente"));
+        catalog.createdSystem(other, chosen(connector, "3", "2"), plain(queue), plain(person));
+        String body = """
+            {"product":"%s","origin_id":"%s","destination_id":"%s","mode":"async"}
+            """;
+
+        var refused = api.post("/integrations", body.formatted(other, person, connector));
+        var created = api.post("/integrations", body.formatted(other, connector, queue));
+
+        assertEquals(422, refused.status());
+        assertEquals("missing-protocol", refused.code());
+        assertEquals(201, created.status());
+        assertFalse(created.has("/protocol"));
+    }
 }

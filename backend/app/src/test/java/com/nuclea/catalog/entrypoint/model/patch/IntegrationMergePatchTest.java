@@ -70,7 +70,7 @@ class IntegrationMergePatchTest {
     @Test
     void recusa_null_em_campo_obrigatorio() {
         assertThrows(IllegalArgumentException.class, () -> apply("{\"mode\":null}"));
-        assertThrows(IllegalArgumentException.class, () -> apply("{\"protocol\":null}"));
+        assertNull(apply("{\"protocol\":null}").protocol());
         assertThrows(IllegalArgumentException.class, () -> apply("{\"origin_id\":null}"));
     }
 

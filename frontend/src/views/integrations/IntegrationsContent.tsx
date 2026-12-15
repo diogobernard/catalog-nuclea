@@ -26,7 +26,7 @@ export function IntegrationsContent({ product, state }: IntegrationsContentProps
   return (
     <>
       {readOnly && <InactiveProductNotice productName={product.name} />}
-      <IntegrationsTable integrations={state.integrations} readOnly={readOnly} confirming={confirming} onEdit={setEditing} onAskDelete={setConfirming} onDelete={(id) => void remove(id)} />
+      <IntegrationsTable components={state.systemComponents} integrations={state.integrations} readOnly={readOnly} confirming={confirming} onEdit={setEditing} onAskDelete={setConfirming} onDelete={(id) => void remove(id)} />
       <ProblemAlert error={state.removing.error} />
       {!readOnly && (
         <IntegrationFormSlot key={`${formKey}:${editing?.id ?? 'new'}`} product={product.name} components={state.systemComponents} editing={editing} saving={state.saving} onDone={finishForm} />

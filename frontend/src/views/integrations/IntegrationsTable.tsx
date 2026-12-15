@@ -1,8 +1,11 @@
+import { TYPE_LABELS } from '../../components/componentLabels';
 import { type Column, DataTable } from '../../components/DataTable';
+import type { CatalogComponent } from '../../types/CatalogComponent';
 import type { Integration } from '../../types/Integration';
 import { RowActions } from './RowActions';
 
 type IntegrationsTableProps = {
+  components: CatalogComponent[];
   integrations: Integration[];
   readOnly: boolean;
   confirming?: string;
@@ -14,20 +17,27 @@ type IntegrationsTableProps = {
 const MODE_LABELS = { sync: 'Síncrono', async: 'Assíncrono' };
 const EMPTY_MESSAGE = 'Este produto ainda não tem integrações.';
 
-const DATA_COLUMNS: Column<Integration>[] = [
-  { header: 'Origem', cell: (row) => <span className="font-mono">{row.origin_id}</span> },
-  { header: 'Destino', cell: (row) => <span className="font-mono">{row.destination_id}</span> },
-  { header: 'Modo', cell: (row) => MODE_LABELS[row.mode] },
-  { header: 'Protocolo', cell: (row) => row.protocol },
-  { header: 'Permissão', cell: (row) => row.permission ?? '—' },
-  { header: 'Descrição', cell: (row) => row.description ?? '—' },
-];
+function dataColumns(components: CatalogComponent[]): Column<Integration>[] {
+  const labels = new Map(components.map(({ name, type }) => [name, TYPE_LABELS[type]]));
+  const endpoint = (name: string) => (
+    <><span className="font-mono">{name}</span><span className="block text-xs text-ink-muted">{labels.get(name)}</span></>
+  );
+  return [
+    { header: 'Origem', cell: (row) => endpoint(row.origin_id) },
+    { header: 'Destino', cell: (row) => endpoint(row.destination_id) },
+    { header: 'Modo', cell: (row) => MODE_LABELS[row.mode] },
+    { header: 'Protocolo', cell: (row) => row.protocol ?? '—' },
+    { header: 'Permissão', cell: (row) => row.permission ?? '—' },
+    { header: 'Descrição', cell: (row) => row.description ?? '—' },
+  ];
+}
 
-export function IntegrationsTable({ integrations, readOnly, confirming, ...actions }: IntegrationsTableProps) {
+export function IntegrationsTable({ components, integrations, readOnly, confirming, ...actions }: IntegrationsTableProps) {
   const actionsColumn: Column<Integration> = {
     header: 'Ações',
     cell: (row) => <RowActions integration={row} confirming={confirming === row.id} {...actions} />,
   };
-  const columns = readOnly ? DATA_COLUMNS : [...DATA_COLUMNS, actionsColumn];
+  const data = dataColumns(components);
+  const columns = readOnly ? data : [...data, actionsColumn];
   return <DataTable caption="Lista de integrações" columns={columns} rows={integrations} rowKey={(row) => row.id} emptyMessage={EMPTY_MESSAGE} />;
 }

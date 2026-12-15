@@ -1,5 +1,7 @@
 = Busca
 
+Com o parâmetro opcional `page` (a partir de 1), a busca devolve até 10 itens por página e `has_next` indica se há uma página seguinte. Sem `page`, a consulta mantém a resposta completa.
+
 A busca combina filtros por produto, componente, tecnologia e versão. Os filtros são combinados por "e", nenhum é obrigatório, e sem filtros a busca lista todos os pares (produto, componente).
 
 == Filtros

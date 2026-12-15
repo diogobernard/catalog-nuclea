@@ -96,7 +96,7 @@ class IntegrationChangeControllerDocumentationTest {
 
     @Test
     void documenta_a_recusa_de_null_em_campo_obrigatorio() throws Exception {
-        patchIntegration("{ \"protocol\": null }")
+        patchIntegration("{ \"mode\": null }")
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.code").value("invalid-request"))
             .andDo(document("integrations/alterar-campo-obrigatorio-nulo", responseFields(ProblemFields.withExtensions(ProblemFields.errors()))));

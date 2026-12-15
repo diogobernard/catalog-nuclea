@@ -18,14 +18,14 @@ import org.junit.jupiter.api.Test;
 class SearchModelTest {
     @Test
     void request_converte_os_filtros_e_inclui_desativados_quando_pedido() {
-        var request = new SearchRequest("pcr", "connector-cd-plugin", "atlante", "1", true);
+        var request = new SearchRequest("pcr", "connector-cd-plugin", "atlante", "1", true, null);
 
         assertEquals(new SearchFilters("pcr", "connector-cd-plugin", "atlante", "1", true), request.toDomain());
     }
 
     @Test
     void request_sem_include_inactive_nao_inclui_desativados() {
-        assertFalse(new SearchRequest(null, null, null, null, null).toDomain().includeInactive());
+        assertFalse(new SearchRequest(null, null, null, null, null, null).toDomain().includeInactive());
     }
 
     @Test

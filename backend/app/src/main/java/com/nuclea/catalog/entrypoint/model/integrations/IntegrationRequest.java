@@ -13,7 +13,7 @@ public record IntegrationRequest(
         @NotBlank @JsonProperty("origin_id") String originId,
         @NotBlank @JsonProperty("destination_id") String destinationId,
         @NotBlank String mode,
-        @NotBlank String protocol,
+        String protocol,
         String permission,
         String description) {
 

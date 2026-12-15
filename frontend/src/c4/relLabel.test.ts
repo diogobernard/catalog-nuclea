@@ -16,6 +16,10 @@ describe('toRelText', () => {
     expect(toRelText({ description: 'Grava', mode: 'sync', protocol: 'jdbc' })).toBe('Grava (sync · jdbc)');
   });
 
+  it('omite o separador quando não há protocolo', () => {
+    expect(toRelText({ mode: 'async' })).toBe('async');
+  });
+
   it('usa só modo e protocolo sem descrição', () => {
     expect(toRelText({ mode: 'async', protocol: 'amqp' })).toBe('async · amqp');
   });

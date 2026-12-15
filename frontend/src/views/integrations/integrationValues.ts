@@ -23,18 +23,18 @@ export const EMPTY_FORM: IntegrationForm = {
 };
 
 export function formFromIntegration(integration: Integration): IntegrationForm {
-  const { origin_id, destination_id, mode, protocol, permission = '', description = '' } = integration;
+  const { origin_id, destination_id, mode, protocol = '', permission = '', description = '' } = integration;
   return { origin_id, destination_id, mode, protocol, permission, description };
 }
 
-export function toInput(product: string, form: IntegrationForm): IntegrationInput {
+export function toInput(product: string, form: IntegrationForm, components: CatalogComponent[]): IntegrationInput {
   return {
     product,
     origin_id: form.origin_id,
     destination_id: form.destination_id,
     mode: form.mode as IntegrationMode,
-    protocol: form.protocol,
-    permission: form.permission === '' ? undefined : (form.permission as Permission),
+    protocol: form.protocol.trim() || undefined,
+    permission: !involvesDatabase(form, components) || form.permission === '' ? undefined : (form.permission as Permission),
     description: form.description,
   };
 }

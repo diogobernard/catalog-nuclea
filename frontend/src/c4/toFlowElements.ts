@@ -35,12 +35,13 @@ function toEdge(edge: GraphEdge): Edge<RelData> {
     target: edge.destination_id,
     type: 'rel',
     data: toRelLabel(edge),
+    style: edge.mode === 'async' ? { strokeDasharray: '2 6', strokeLinecap: 'round' } : undefined,
     markerEnd: { type: MarkerType.ArrowClosed },
   };
 }
 
 function toBoundary(graph: ProductGraph, layout: PositionedGraph): Node<BoundaryData> {
-  const { x, y, width, height } = layout.bounds;
+  const { x, y, width, height } = layout.productBounds ?? layout.bounds;
   return {
     id: BOUNDARY_NODE_ID,
     type: 'boundary',

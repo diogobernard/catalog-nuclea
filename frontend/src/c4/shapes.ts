@@ -9,8 +9,8 @@ export const SHAPE_DESCRIPTIONS: Record<C4Shape, string> = {
   Container: 'Aplicação',
   ContainerDb: 'Banco de dados',
   ContainerQueue: 'Mensageria',
-  Person: 'Pessoa',
-  System_Ext: 'Sistema externo',
+  Person: 'Elemento externo · Pessoa',
+  System_Ext: 'Elemento externo · Sistema',
 };
 
 export function toC4Shape({ type, kind }: ShapeSource): C4Shape {

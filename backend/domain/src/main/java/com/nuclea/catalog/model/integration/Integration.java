@@ -1,6 +1,7 @@
 package com.nuclea.catalog.model.integration;
 
 import com.nuclea.catalog.exception.InvalidPermissionException;
+import com.nuclea.catalog.exception.MissingProtocolException;
 import com.nuclea.catalog.model.Texts;
 import com.nuclea.catalog.model.component.CatalogComponent;
 import com.nuclea.catalog.model.component.ComponentType;
@@ -28,7 +29,7 @@ public record Integration(
         Texts.requireText(originId, "A origem (origin_id)");
         Texts.requireText(destinationId, "O destino (destination_id)");
         Objects.requireNonNull(mode, "O modo da integração é obrigatório");
-        Texts.requireText(protocol, "O protocolo");
+        protocol = Texts.blankToNull(protocol);
         if (originId.equals(destinationId)) {
             throw new IllegalArgumentException("A origem e o destino da integração devem ser componentes diferentes");
         }
@@ -43,6 +44,13 @@ public record Integration(
         return new Integration(newId, product, originId, destinationId, mode, protocol, permission, description);
     }
 
+    public void requireProtocolFor(CatalogComponent origin, CatalogComponent destination) {
+        var required = Set.of(ComponentType.APPLICATION, ComponentType.EXTERNAL);
+        if (protocol == null && required.contains(origin.type()) && required.contains(destination.type())) {
+            throw new MissingProtocolException();
+        }
+    }
+
     public void requirePermissionFor(CatalogComponent origin, CatalogComponent destination) {
         boolean involvesDatabase = origin.type() == ComponentType.DATABASE || destination.type() == ComponentType.DATABASE;
         if (involvesDatabase && permission == null) {
@@ -54,10 +62,13 @@ public record Integration(
     }
 
     public List<ControlledValue> controlledValues() {
-        return List.of(protocolValue());
+        return protocol == null ? List.of() : List.of(protocolValue());
     }
 
     public Integration withResolvedValues(Resolution resolution) {
+        if (protocol == null) {
+            return this;
+        }
         String resolved = resolution.keyOf(protocolValue());
         return new Integration(id, product, originId, destinationId, mode, resolved, permission, description);
     }

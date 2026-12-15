@@ -8,9 +8,13 @@ public record SearchRequest(
         String component,
         String technology,
         String version,
-        @BindParam("include_inactive") Boolean includeInactive) {
+        @BindParam("include_inactive") Boolean includeInactive,
+        Integer page) {
 
     public SearchFilters toDomain() {
-        return new SearchFilters(product, component, technology, version, Boolean.TRUE.equals(includeInactive));
+        if (page != null && page < 1) {
+            throw new IllegalArgumentException("A página deve ser positiva.");
+        }
+        return new SearchFilters(product, component, technology, version, Boolean.TRUE.equals(includeInactive), page);
     }
 }

@@ -120,7 +120,7 @@ class IntegrationControllerErrorsDocumentationTest {
     void documenta_a_recusa_de_campo_obrigatorio_ausente() throws Exception {
         create("{ \"product\": \"pcr\" }")
             .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.errors.length()").value(4))
+            .andExpect(jsonPath("$.errors.length()").value(3))
             .andDo(document("integrations/criar-campos-ausentes", responseFields(ProblemFields.withExtensions(ProblemFields.errors()))));
     }
 }

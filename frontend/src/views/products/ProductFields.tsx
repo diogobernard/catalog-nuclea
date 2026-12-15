@@ -9,11 +9,11 @@ type ProductFieldsProps = {
 };
 
 export function ProductFields({ values, nameLocked, onChange }: ProductFieldsProps) {
-  const nameHint = nameLocked ? 'A sigla identifica o produto e não pode ser alterada.' : 'Use letras minúsculas, números e hífen, como pcr.';
+  const nameHint = nameLocked ? 'A sigla identifica o produto e não pode ser alterada.' : 'Use letras minúsculas, números e hífen, como pcr-01. Espaços viram hífens.';
   return (
     <>
       <div className="grid gap-3 sm:grid-cols-2">
-        <TextField label="Sigla" required readOnly={nameLocked} hint={nameHint} value={values.name} onChange={(name) => onChange({ name })} />
+        <TextField label="Sigla" identifier required readOnly={nameLocked} hint={nameHint} value={values.name} onChange={(name) => onChange({ name })} />
         <TextField label="Rótulo" required value={values.label} onChange={(label) => onChange({ label })} />
       </div>
       <div className="grid gap-3 sm:grid-cols-2">

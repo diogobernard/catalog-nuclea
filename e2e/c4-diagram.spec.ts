@@ -33,6 +33,8 @@ test('cada elemento tem a forma C4 do tipo e cada integração mostra descriçã
   await expect(page.getByRole('link', { name: `${person} (Person)` })).toBeVisible();
   await expect(page.getByRole('link', { name: `${external} (System_Ext)` })).toBeVisible();
   const drawing = page.getByRole('region', { name: 'Desenho C4 do produto' });
+  await expect(drawing.getByText('Elemento externo · Pessoa')).toBeVisible();
+  await expect(drawing.getByText('Elemento externo · Sistema')).toBeVisible();
   await expect(drawing.getByText('grava pedidos')).toBeVisible();
   await expect(drawing.getByText('sync · jdbc')).toBeVisible();
   await expect(drawing.getByText('async · http')).toBeVisible();

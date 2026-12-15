@@ -20,6 +20,15 @@ async function fillForm(user: ReturnType<typeof userEvent.setup>): Promise<void>
 }
 
 describe('ProductFormView', () => {
+  it('substitui espaços na sigla ao mudar o foco', async () => {
+    const user = userEvent.setup();
+    renderRoute('/products/new', '/products/new', <ProductFormView />);
+    const field = screen.getByLabelText(/Sigla/);
+    await user.type(field, 'pcr  01');
+    await user.tab();
+    expect(field).toHaveValue('pcr-01');
+  });
+
   it('envia o produto preenchido e navega para o produto criado', async () => {
     const user = userEvent.setup();
     vi.mocked(createProduct).mockResolvedValue(makeProduct());

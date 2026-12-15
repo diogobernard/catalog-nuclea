@@ -4,6 +4,7 @@ import com.nuclea.catalog.entrypoint.model.PendingChoiceResponse;
 import com.nuclea.catalog.exception.DuplicateSystemComponentException;
 import com.nuclea.catalog.exception.IntegrationOutsideProductException;
 import com.nuclea.catalog.exception.InvalidPermissionException;
+import com.nuclea.catalog.exception.MissingProtocolException;
 import com.nuclea.catalog.exception.MissingVersionChoiceException;
 import com.nuclea.catalog.exception.UnknownComponentsException;
 import com.nuclea.catalog.exception.UnknownDictionaryTermException;
@@ -63,6 +64,11 @@ public class UnprocessableExceptionHandler {
         ProblemDetail problem = problem("integration-outside-product", error);
         problem.setProperty("components", error.components());
         return respond(problem, request);
+    }
+
+    @ExceptionHandler(MissingProtocolException.class)
+    ResponseEntity<ProblemDetail> missingProtocol(MissingProtocolException error, HttpServletRequest request) {
+        return respond(problem("missing-protocol", error), request);
     }
 
     @ExceptionHandler(InvalidPermissionException.class)

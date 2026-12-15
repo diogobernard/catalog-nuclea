@@ -4,7 +4,7 @@ Uma integração liga dois componentes do sistema do mesmo produto, e um produto
 
 == Protocolo e permissão
 
-O `protocol` é obrigatório e vem do dicionário; uma variação de um termo existente (`HTTPS`) é gravada como o termo (`https`). Em integrações em que a origem ou o destino é um banco de dados, `permission` é obrigatória e vale `read` ou `write` (`write` inclui `read`). Nos demais casos, `permission` fica ausente. A `description` é opcional e serve de rótulo da seta no desenho.
+O `protocol` é opcional quando uma das pontas é banco ou mensageria. Nos demais casos, sua ausência gera 422 (`missing-protocol`). Quando informado, vem do dicionário e uma variação de um termo existente (`HTTPS`) é gravada como o termo (`https`). Em integrações em que a origem ou o destino é um banco de dados, `permission` é obrigatória e vale `read` ou `write` (`write` inclui `read`). Nos demais casos, `permission` fica ausente. A `description` é opcional e serve de rótulo da seta no desenho.
 
 == Criar
 

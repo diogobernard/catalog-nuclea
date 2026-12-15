@@ -21,7 +21,7 @@ export function IntegrationForm({ product, components, editing, saving, onDone }
   const title = editing ? `Editar integração ${editing.origin_id} → ${editing.destination_id}` : 'Nova integração';
   const submit = async (event: React.FormEvent): Promise<void> => {
     event.preventDefault();
-    if (await saving.submit({ editing, input: toInput(product, form) })) {
+    if (await saving.submit({ editing, input: toInput(product, form, components) })) {
       onDone();
     }
   };

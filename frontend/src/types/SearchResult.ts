@@ -9,5 +9,6 @@ export type SearchResultItem = {
 };
 
 export type SearchResult = {
+  has_next?: boolean;
   items?: SearchResultItem[];
 };

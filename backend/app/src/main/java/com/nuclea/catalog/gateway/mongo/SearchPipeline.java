@@ -32,7 +32,21 @@ final class SearchPipeline {
             stages.add(new Document(MATCH, new Document(OR, versionInProductOrComponent(filters))));
         }
         stages.add(projection());
+        if (filters.page() != null) {
+            paginate(stages, filters);
+        }
         return stages;
+    }
+
+    private static void paginate(List<Document> stages, SearchFilters filters) {
+        if (!filters.includeInactive()) {
+            stages.add(new Document(MATCH, new Document("active", new Document("$ne", false))));
+        }
+        Document missing = new Document("$eq", List.of(new Document("$type", "$product"), "missing"));
+        stages.add(new Document("$set", new Document("unassigned", missing)));
+        stages.add(new Document("$sort", new Document("unassigned", 1).append("product", 1).append("_id", 1)));
+        stages.add(new Document("$skip", (filters.page() - 1L) * SearchFilters.PAGE_SIZE));
+        stages.add(new Document("$limit", SearchFilters.PAGE_SIZE + 1));
     }
 
     private static Document componentMatch(SearchFilters filters) {
@@ -64,7 +78,8 @@ final class SearchPipeline {
         String version = filters.version();
         Document chosen = new Document("name", name).append("version", version);
         return List.of(
-            new Document("item.stack", new Document(ELEM_MATCH, chosen)),
+            new Document("item.stack", new Document(ELEM_MATCH, chosen))
+                .append(STACK, new Document(ELEM_MATCH, new Document("name", name).append("available_versions", version))),
             new Document(STACK, new Document(ELEM_MATCH, chosen)),
             languageCondition(name, version),
             technologyCondition(name, version));

@@ -52,7 +52,7 @@ final class GraphFields {
             fieldWithPath("edges[].origin_id").type(JsonFieldType.STRING).description("Componente de origem."),
             fieldWithPath("edges[].destination_id").type(JsonFieldType.STRING).description("Componente de destino."),
             fieldWithPath("edges[].mode").type(JsonFieldType.STRING).description("`sync` ou `async`."),
-            fieldWithPath("edges[].protocol").type(JsonFieldType.STRING).description("Protocolo da integração."),
+            fieldWithPath("edges[].protocol").type(JsonFieldType.STRING).optional().description("Protocolo da integração."),
             fieldWithPath("edges[].permission").type(JsonFieldType.STRING).optional()
                 .description("`read` ou `write`; só em integrações com banco."),
             fieldWithPath("edges[].description").type(JsonFieldType.STRING).optional()

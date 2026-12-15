@@ -36,3 +36,22 @@ test('o filtro por jboss mostra os produtos e indica que a versão é fixa no co
   const row = page.getByRole('region', { name: 'Resultado da busca' }).getByRole('row', { name: new RegExp(product) });
   await expect(row).toContainText('fixa no componente');
 });
+
+test('navega entre páginas de dez resultados mantendo o produto', async ({ page, catalog }) => {
+  const product = await catalog.createProduct('paginas');
+  const components = [];
+  for (let index = 0; index < 11; index++) {
+    components.push({ component: await catalog.createApplication(`item-${String(index).padStart(2, '0')}`) });
+  }
+  await catalog.createSystem(product, components);
+  await page.goto(`/search?product=${product}`);
+  const results = page.getByRole('region', { name: 'Resultado da busca' });
+  await expect(results.getByRole('link', { name: product })).toHaveCount(10);
+  await page.getByRole('button', { name: 'Próxima' }).click();
+  await expect(results.getByRole('link', { name: components[10].component })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Próxima' })).toBeDisabled();
+  await results.getByRole('link', { name: components[10].component }).click();
+  await page.getByRole('link', { name: 'Resultados da busca' }).click();
+  await expect(page).toHaveURL(`/search?product=${product}&page=2`);
+  await expect(results.getByRole('link', { name: components[10].component })).toBeVisible();
+});

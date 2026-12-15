@@ -15,7 +15,7 @@ vi.mock('../../services/dictionary');
 type User = ReturnType<typeof userEvent.setup>;
 
 async function fillApplication(user: User): Promise<void> {
-  await user.type(screen.getByLabelText(/^Nome/), 'connector-cd-plugin');
+  await user.type(screen.getByLabelText(/^Nome/), 'connector cd plugin');
   await user.type(screen.getByRole('combobox', { name: 'Linguagem' }), 'java');
   await user.type(screen.getByLabelText('Versão da linguagem'), '8');
   await user.click(screen.getByRole('button', { name: 'Adicionar tecnologia' }));
@@ -33,6 +33,14 @@ async function fillStack(user: User): Promise<void> {
 describe('ComponentFormView', () => {
   beforeEach(() => {
     vi.mocked(suggestTerms).mockResolvedValue([]);
+  });
+
+  it('associa o exemplo e os caracteres permitidos ao campo Nome', () => {
+    renderRoute('/components/new', '/components/new', <ComponentFormView />);
+
+    expect(screen.getByLabelText(/^Nome/)).toHaveAccessibleDescription(
+      /app process file vira app-process-file.*letras minúsculas sem acento.*hífen e sublinhado.*primeiro caractere/,
+    );
   });
 
   it('envia a aplicação com item de versão fixa e item de versões disponíveis', async () => {
@@ -92,7 +100,7 @@ describe('ComponentFormView', () => {
     vi.mocked(createComponent).mockRejectedValue(new ApiError(409, 'O nome connector-cd-plugin já está em uso', 'component-name-in-use'));
     renderRoute('/components/new', '/components/new', <ComponentFormView />);
 
-    await user.type(screen.getByLabelText(/^Nome/), 'connector-cd-plugin');
+    await user.type(screen.getByLabelText(/^Nome/), 'connector cd plugin');
     await user.click(screen.getByRole('button', { name: 'Criar componente' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('O nome connector-cd-plugin já está em uso');

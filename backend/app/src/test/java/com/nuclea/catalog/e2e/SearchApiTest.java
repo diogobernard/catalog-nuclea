@@ -66,4 +66,21 @@ class SearchApiTest extends E2ETest {
         assertEquals(400, invalid.status());
         assertEquals("invalid-request", invalid.code());
     }
+
+    @Test
+    void pagina_em_dez_itens_sem_repetir_o_componente() {
+        for (int index = 0; index < 9; index++) {
+            String product = catalog.product(unique("prod"));
+            catalog.createdSystem(product, chosen(connector, "3", "1"));
+        }
+        String path = "/search?technology=jboss&component=" + connector + "&page=";
+        var first = api.get(path + "1");
+        var last = api.get(path + "2&include_inactive=true");
+
+        assertEquals(10, first.size("/items"));
+        assertEquals(true, first.body().at("/has_next").asBoolean());
+        assertEquals(List.of(sgr), last.body().findValuesAsString("product"));
+        assertEquals(false, last.body().at("/has_next").asBoolean());
+        assertEquals(400, api.get(path + "0").status());
+    }
 }

@@ -7,7 +7,7 @@ export type Integration = {
   origin_id: string;
   destination_id: string;
   mode: IntegrationMode;
-  protocol: string;
+  protocol?: string;
   permission?: Permission;
   description?: string;
 };

@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { type Column, DataTable } from '../../components/DataTable';
 import { ComponentTypeLabel } from '../../components/ComponentTypeLabel';
 import { VersionSourceBadge } from '../../components/VersionSourceBadge';
@@ -17,11 +17,21 @@ function Technology({ technology }: { technology: TechnologyVersion }) {
   );
 }
 
+function ResultLink({ path, name }: { path: string; name: string }) {
+  const { search } = useLocation();
+  return (
+    <Link className="font-mono font-medium text-brand underline underline-offset-2"
+      state={{ searchQuery: search }} to={`/${path}/${encodeURIComponent(name)}`}>
+      {name}
+    </Link>
+  );
+}
+
 const COLUMNS: Column<SearchResultItem>[] = [
-  { header: 'Produto', cell: (row) => (row.product ? <Link className="font-mono text-brand underline" to={`/products/${encodeURIComponent(row.product)}`}>{row.product}</Link> : '—') },
+  { header: 'Produto', cell: (row) => (row.product ? <ResultLink path="products" name={row.product} /> : '—') },
   {
     header: 'Componente',
-    cell: (row) => <Link to={`/components/${encodeURIComponent(row.component)}`} className="font-mono font-medium text-brand underline underline-offset-2">{row.component}</Link>,
+    cell: (row) => <ResultLink path="components" name={row.component} />,
   },
   { header: 'Tipo', cell: (row) => <ComponentTypeLabel type={row.type} /> },
   { header: 'Tecnologias e versões', cell: (row) => <ul className="flex flex-col gap-1">{(row.technologies ?? []).map((technology) => <Technology key={technology.name} technology={technology} />)}</ul> },
@@ -30,7 +40,7 @@ const COLUMNS: Column<SearchResultItem>[] = [
 export function SearchResults({ items }: { items: SearchResultItem[] }) {
   return (
     <>
-      <p role="status">{items.length === 1 ? '1 resultado' : `${items.length} resultados`}</p>
+      <p role="status">{items.length === 1 ? '1 resultado' : `${items.length} resultados`} nesta página</p>
       <DataTable caption="Resultado da busca" columns={COLUMNS} rows={items} rowKey={(row) => `${row.product ?? ''}/${row.component}`} emptyMessage={EMPTY_MESSAGE} />
     </>
   );

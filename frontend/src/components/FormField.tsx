@@ -9,7 +9,7 @@ export type FieldProps = {
 
 type FormFieldProps = {
   label: string;
-  hint?: string;
+  hint?: ReactNode;
   error?: string;
   required?: boolean;
   children: (field: FieldProps) => ReactNode;

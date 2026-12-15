@@ -7,7 +7,7 @@ const TECHNOLOGY_SEPARATOR = ' · ';
 export function toRelLabel(edge: Pick<GraphEdge, 'description' | 'mode' | 'protocol'>): RelLabel {
   return {
     label: edge.description ?? '',
-    technology: `${edge.mode}${TECHNOLOGY_SEPARATOR}${edge.protocol}`,
+    technology: [edge.mode, edge.protocol].filter(Boolean).join(TECHNOLOGY_SEPARATOR),
   };
 }
 

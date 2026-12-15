@@ -66,3 +66,11 @@ test('a exclusão de componente em uso exibe os produtos e as integrações que 
   await expect(page.getByRole('region', { name: 'Produtos que usam o componente' })).toContainText(product);
   await expect(page.getByRole('region', { name: 'Integrações que usam o componente' })).toContainText(application);
 });
+
+test('converte espaços no nome do componente ao sair do campo', async ({ page }) => {
+  await page.goto('/components/new');
+  const name = page.getByRole('textbox', { name: /^Nome/ });
+  await name.fill('sistema  externo');
+  await name.blur();
+  await expect(name).toHaveValue('sistema-externo');
+});

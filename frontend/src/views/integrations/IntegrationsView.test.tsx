@@ -59,7 +59,7 @@ describe('IntegrationsView', () => {
     renderView();
 
     const origin = await screen.findByRole('combobox', { name: /Origem/ });
-    expect(optionsOf(origin)).toEqual(['Escolha a origem', 'connector-cd-plugin', 'db-firp-core']);
+    expect(optionsOf(origin)).toEqual(['Escolha a origem', 'connector-cd-plugin · Aplicação', 'db-firp-core · Banco de dados']);
     expect(optionsOf(screen.getByRole('combobox', { name: /Destino/ }))).not.toContain('fora-do-sistema');
   });
 
@@ -73,11 +73,11 @@ describe('IntegrationsView', () => {
     expect(screen.queryByRole('combobox', { name: /Permissão/ })).not.toBeInTheDocument();
     await user.selectOptions(screen.getByRole('combobox', { name: /Destino/ }), 'db-firp-core');
     await user.selectOptions(screen.getByRole('combobox', { name: /Permissão/ }), 'write');
-    await user.type(screen.getByRole('combobox', { name: /Protocolo/ }), 'jdbc');
+    expect(screen.getByRole('combobox', { name: 'Protocolo' })).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Criar integração' }));
 
     expect(createIntegration).toHaveBeenCalledWith(
-      expect.objectContaining({ product: 'pcr', origin_id: 'connector-cd-plugin', destination_id: 'db-firp-core', mode: 'sync', protocol: 'jdbc', permission: 'write' }),
+      expect.objectContaining({ product: 'pcr', origin_id: 'connector-cd-plugin', destination_id: 'db-firp-core', mode: 'sync', protocol: undefined, permission: 'write' }),
     );
     expect(await screen.findByText('Grava as transações')).toBeVisible();
   });

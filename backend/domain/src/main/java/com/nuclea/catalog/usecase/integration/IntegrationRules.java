@@ -29,8 +29,10 @@ public final class IntegrationRules {
             .orElse(new ProductSystem(integration.product(), List.of()))
             .requireContains(integration.originId(), integration.destinationId());
         List<CatalogComponent> found = components.findByNames(List.of(integration.originId(), integration.destinationId()));
-        integration.requirePermissionFor(
-            named(found, integration.originId()), named(found, integration.destinationId()));
+        var origin = named(found, integration.originId());
+        var destination = named(found, integration.destinationId());
+        integration.requireProtocolFor(origin, destination);
+        integration.requirePermissionFor(origin, destination);
     }
 
     private static CatalogComponent named(List<CatalogComponent> found, String name) {

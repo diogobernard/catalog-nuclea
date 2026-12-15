@@ -37,7 +37,7 @@ describe('SearchView', () => {
     renderAt('/search?technology=atlante&version=1&include_inactive=true');
 
     expect(await screen.findByText('connector-cd-plugin')).toBeVisible();
-    expect(searchCatalog).toHaveBeenCalledWith({ technology: 'atlante', version: '1', include_inactive: true });
+    expect(searchCatalog).toHaveBeenCalledWith({ technology: 'atlante', version: '1', include_inactive: true }, 1);
     expect(screen.getByRole('textbox', { name: /Tecnologia/ })).toHaveValue('atlante');
     expect(screen.getByRole('checkbox', { name: 'Incluir produtos desativados' })).toBeChecked();
   });
@@ -52,7 +52,7 @@ describe('SearchView', () => {
     await user.click(screen.getByRole('button', { name: 'Buscar' }));
 
     expect(screen.getByTestId('query')).toHaveTextContent('?product=pcr&technology=atlante&version=1');
-    expect(searchCatalog).toHaveBeenLastCalledWith({ product: 'pcr', technology: 'atlante', version: '1', include_inactive: false });
+    expect(searchCatalog).toHaveBeenLastCalledWith({ product: 'pcr', technology: 'atlante', version: '1', include_inactive: false }, 1);
   });
 
   it('indica a versão escolhida no produto', async () => {
@@ -84,6 +84,17 @@ describe('SearchView', () => {
 
     expect(await screen.findByText(/Nenhum resultado para estes filtros/)).toBeVisible();
     expect(screen.getByRole('status')).toHaveTextContent('0 resultados');
+  });
+
+  it('mantém filtros ao avançar e voltar', async () => {
+    const user = userEvent.setup();
+    vi.mocked(searchCatalog).mockResolvedValueOnce({ ...atlante, has_next: true }).mockResolvedValueOnce(jboss);
+    renderAt('/search?include_inactive=true');
+    await user.click(await screen.findByRole('button', { name: 'Próxima' }));
+    expect(await screen.findByText('Página 2')).toBeVisible();
+    expect(searchCatalog).toHaveBeenLastCalledWith({ include_inactive: true }, 2);
+    await user.click(screen.getByRole('button', { name: 'Anterior' }));
+    expect(screen.getByTestId('query')).toHaveTextContent('?include_inactive=true');
   });
 
   it('limpa os filtros', async () => {

@@ -15,7 +15,7 @@ function PersonGlyph() {
 export function PersonNode({ data }: NodeProps) {
   const nodeData = data as C4NodeData;
   return (
-    <NodeFrame data={nodeData} className="items-center justify-center rounded-3xl border-2 border-ink bg-brand-tint">
+    <NodeFrame data={nodeData} className="items-center justify-center rounded-3xl border-2 border-ink bg-amber-200">
       <PersonGlyph />
       <NodeText data={nodeData} centered />
     </NodeFrame>

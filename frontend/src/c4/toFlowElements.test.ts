@@ -24,6 +24,8 @@ describe('toFlowElements', () => {
     const { edges } = toFlowElements(makeProductGraph(), LAYOUT);
 
     expect(edges).toHaveLength(4);
+    expect(edges[0].style).toBeUndefined();
+    expect(edges[2].style?.strokeDasharray).toBeDefined();
     expect(edges[0]).toMatchObject({ source: 'cliente', target: 'connector-cd-plugin', data: { label: 'Solicita', technology: 'sync · https' } });
   });
 
