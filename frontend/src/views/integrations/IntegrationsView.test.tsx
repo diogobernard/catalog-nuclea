@@ -37,6 +37,15 @@ beforeEach(() => {
 const optionsOf = (select: HTMLElement) => within(select).getAllByRole('option').map((option) => option.textContent);
 
 describe('IntegrationsView', () => {
+  it('nomeia cada região da página de forma distinta', async () => {
+    renderView();
+
+    await screen.findByText('Grava as transações');
+    const names = screen.getAllByRole('region').map((region) => region.getAttribute('aria-label') ?? region.getAttribute('aria-labelledby'));
+    expect(new Set(names).size).toBe(names.length);
+    expect(screen.getByRole('region', { name: 'Lista de integrações' })).toBeVisible();
+  });
+
   it('lista as integrações do produto', async () => {
     renderView();
 

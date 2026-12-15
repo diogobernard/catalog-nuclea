@@ -1,0 +1,18 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_LEFT_RIGHT()
+title Pagamentos com Cartão (pcr)
+Person(cliente_final, "cliente-final", "")
+System_Ext(core_banking, "core-banking", "")
+System_Boundary(pcr, "Pagamentos com Cartão") {
+  Container(atl_client_batch_01, "atl.client.batch.01", "java 17, jboss 8", "")
+  Container(connector_cd_plugin, "connector-cd-plugin", "java 8, jboss 8, atlante 1, postgres", "Conector do plugin")
+  ContainerDb(db_firp_core, "db-firp-core", "postgres 16", "")
+  ContainerQueue(queue_firp_events, "queue-firp-events", "rabbitmq 1", "")
+}
+Rel(atl_client_batch_01, core_banking, "Liquida", "sync · http")
+Rel(cliente_final, connector_cd_plugin, "Envia pagamento", "sync · http")
+Rel(connector_cd_plugin, db_firp_core, "Grava transação", "sync · jdbc")
+Rel(connector_cd_plugin, queue_firp_events, "Publica evento", "async · amqp")
+Rel(queue_firp_events, atl_client_batch_01, "Consome evento", "async · amqp")
+@enduml

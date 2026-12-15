@@ -1,0 +1,131 @@
+{
+  "product": {
+    "name": "pcr",
+    "label": "Pagamentos com Cartão",
+    "segmentation": "pagamentos",
+    "sub_segmentation": "cartoes",
+    "active": true
+  },
+  "nodes": [
+    {
+      "name": "atl.client.batch.01",
+      "type": "application",
+      "technologies": [
+        {
+          "name": "java",
+          "version": "17",
+          "source": "component"
+        },
+        {
+          "name": "jboss",
+          "version": "8",
+          "source": "component"
+        }
+      ]
+    },
+    {
+      "name": "cliente-final",
+      "type": "external",
+      "kind": "person"
+    },
+    {
+      "name": "connector-cd-plugin",
+      "type": "application",
+      "description": "Conector do plugin",
+      "version": "3",
+      "technologies": [
+        {
+          "name": "java",
+          "version": "8",
+          "source": "component"
+        },
+        {
+          "name": "jboss",
+          "version": "8",
+          "source": "component"
+        },
+        {
+          "name": "atlante",
+          "version": "1",
+          "source": "product"
+        },
+        {
+          "name": "postgres",
+          "source": "product"
+        }
+      ]
+    },
+    {
+      "name": "core-banking",
+      "type": "external",
+      "kind": "system"
+    },
+    {
+      "name": "db-firp-core",
+      "type": "database",
+      "kind": "relational",
+      "technologies": [
+        {
+          "name": "postgres",
+          "version": "16",
+          "source": "component"
+        }
+      ]
+    },
+    {
+      "name": "queue-firp-events",
+      "type": "messaging",
+      "kind": "queue",
+      "technologies": [
+        {
+          "name": "rabbitmq",
+          "version": "1",
+          "source": "component"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "6b208882ce9791195591bc12",
+      "origin_id": "atl.client.batch.01",
+      "destination_id": "core-banking",
+      "mode": "sync",
+      "protocol": "http",
+      "description": "Liquida"
+    },
+    {
+      "id": "6b208882ce9791195591bc0e",
+      "origin_id": "cliente-final",
+      "destination_id": "connector-cd-plugin",
+      "mode": "sync",
+      "protocol": "http",
+      "description": "Envia pagamento"
+    },
+    {
+      "id": "6b208882ce9791195591bc0f",
+      "origin_id": "connector-cd-plugin",
+      "destination_id": "db-firp-core",
+      "mode": "sync",
+      "protocol": "jdbc",
+      "permission": "write",
+      "description": "Grava transação"
+    },
+    {
+      "id": "6b208882ce9791195591bc10",
+      "origin_id": "connector-cd-plugin",
+      "destination_id": "queue-firp-events",
+      "mode": "async",
+      "protocol": "amqp",
+      "description": "Publica evento"
+    },
+    {
+      "id": "6b208882ce9791195591bc11",
+      "origin_id": "queue-firp-events",
+      "destination_id": "atl.client.batch.01",
+      "mode": "async",
+      "protocol": "amqp",
+      "description": "Consome evento"
+    }
+  ]
+}

@@ -1347,7 +1347,7 @@ Cria um termo novo (RF19, CA-14).
 | --- | --- | --- | --- |
 | `category` | `string` | — | Obrigatório, categoria válida. |
 | `label` | `string` | — | Obrigatório, de 1 a 100 caracteres, sem versão no texto (RF20, orientação na tela). |
-| `key` | `string` | derivada de `label` | Opcional, `^[a-z0-9-]+$`. A derivação usa minúsculas, troca espaços, pontos e `_` por `-`, remove outros caracteres e junta hífens repetidos: `Spring Boot` vira `spring-boot`. |
+| `key` | `string` | derivada de `label` | Opcional, `^[a-z0-9-]+$`. A derivação usa minúsculas, troca espaços, pontos e `_` por `-`, remove outros caracteres e junta hífens repetidos: `Spring Boot` vira `spring-boot`. Rótulo com `+` ou `#` não é derivado: a chave é obrigatória (`C++` com `cpp`). |
 
 **Respostas**
 
@@ -1355,7 +1355,7 @@ Cria um termo novo (RF19, CA-14).
 | --- | --- | --- |
 | `201` | `DictionaryTerm` + `Location: /dictionary/terms/{id}` | Termo criado. Log `INFO evento=termo_criado`. |
 | `200` | `DictionaryTerm` existente | O rótulo é variação de um termo da categoria: nenhum termo novo é criado, e a variação vira sinônimo (RF17, RF18). |
-| `400` | `ProblemDetail` `invalid-request` | Categoria inválida, chave fora do formato ou derivação vazia, como em `C++`. O `detail` pede uma chave. |
+| `400` | `ProblemDetail` `invalid-request` | Categoria inválida, chave fora do formato, derivação vazia ou rótulo com `+` ou `#`, como `C++` e `C#`, que a derivação recusa para não confundi-los com `C`. O `detail` pede uma chave. |
 | `409` | `ProblemDetail` `term-key-in-use` | A chave já é usada por outro termo da categoria, ou de `framework`/`technology` entre si. |
 
 **Exemplo — termo novo**

@@ -10,6 +10,6 @@ export async function createDatabaseIntegration(page: Page, integration: Integra
   await page.getByRole('combobox', { name: /^Permissão/ }).selectOption('read');
   await page.getByRole('textbox', { name: 'Descrição' }).fill(integration.description);
   await page.getByRole('button', { name: 'Criar integração' }).click();
-  const table = page.getByRole('region', { name: 'Integrações do produto' });
+  const table = page.getByRole('region', { name: 'Lista de integrações' });
   await expect(table.getByRole('row', { name: new RegExp(integration.description) })).toBeVisible();
 }

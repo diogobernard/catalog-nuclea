@@ -59,3 +59,12 @@ test('o link do produto abre o desenho e o clique em um componente abre o seu ca
   await expect(page).toHaveURL(new RegExp(`/components/${application}$`));
   await expect(page.getByRole('heading', { name: application })).toBeVisible();
 });
+
+test('o selo do React Flow tem contraste suficiente sobre o fundo branco', async ({ page, catalog }) => {
+  const { product } = await seedDrawing(catalog);
+
+  await page.goto(`/products/${product}/diagram`);
+
+  const attribution = page.getByRole('link', { name: 'React Flow attribution' });
+  await expect(attribution).toHaveCSS('color', 'rgb(74, 92, 100)');
+});

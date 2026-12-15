@@ -23,6 +23,14 @@ class DictionaryKeyTest {
         assertThrows(IllegalArgumentException.class, () -> DictionaryKey.fromLabel(label));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"C++", "C#", "F#", "Notes+"})
+    void recusa_derivacao_de_rotulo_com_simbolo_que_distingue_o_nome(String label) {
+        var erro = assertThrows(IllegalArgumentException.class, () -> DictionaryKey.fromLabel(label));
+
+        assertTrue(erro.getMessage().contains("Informe a chave"));
+    }
+
     @Test
     void valida_o_formato_da_chave() {
         assertTrue(DictionaryKey.isValid("spring-boot-3"));

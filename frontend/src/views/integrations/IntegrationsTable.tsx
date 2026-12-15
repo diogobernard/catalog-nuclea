@@ -29,5 +29,5 @@ export function IntegrationsTable({ integrations, readOnly, confirming, ...actio
     cell: (row) => <RowActions integration={row} confirming={confirming === row.id} {...actions} />,
   };
   const columns = readOnly ? DATA_COLUMNS : [...DATA_COLUMNS, actionsColumn];
-  return <DataTable caption="Integrações do produto" columns={columns} rows={integrations} rowKey={(row) => row.id} emptyMessage={EMPTY_MESSAGE} />;
+  return <DataTable caption="Lista de integrações" columns={columns} rows={integrations} rowKey={(row) => row.id} emptyMessage={EMPTY_MESSAGE} />;
 }
