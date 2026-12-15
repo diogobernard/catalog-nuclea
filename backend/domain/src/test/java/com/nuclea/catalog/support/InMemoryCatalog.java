@@ -4,20 +4,15 @@ import com.nuclea.catalog.exception.DuplicateIntegrationException;
 import com.nuclea.catalog.exception.SystemAlreadyExistsException;
 import com.nuclea.catalog.gateway.DeleteIntegrationGateway;
 import com.nuclea.catalog.gateway.FindComponentsGateway;
-import com.nuclea.catalog.gateway.FindDictionaryTermGateway;
 import com.nuclea.catalog.gateway.FindIntegrationsGateway;
 import com.nuclea.catalog.gateway.FindProductGateway;
 import com.nuclea.catalog.gateway.FindSystemGateway;
-import com.nuclea.catalog.gateway.SaveDictionaryTermGateway;
 import com.nuclea.catalog.gateway.SaveIntegrationGateway;
 import com.nuclea.catalog.gateway.SaveSystemGateway;
 import com.nuclea.catalog.gateway.SearchCatalogGateway;
 import com.nuclea.catalog.model.component.CatalogComponent;
 import com.nuclea.catalog.model.component.ComponentType;
-import com.nuclea.catalog.model.dictionary.DictionaryCategory;
 import com.nuclea.catalog.model.dictionary.DictionaryTerm;
-import com.nuclea.catalog.model.dictionary.MatchPrefix;
-import com.nuclea.catalog.model.dictionary.Synonym;
 import com.nuclea.catalog.model.integration.Integration;
 import com.nuclea.catalog.model.integration.IntegrationKey;
 import com.nuclea.catalog.model.product.Product;
@@ -26,13 +21,11 @@ import com.nuclea.catalog.model.search.SearchFilters;
 import com.nuclea.catalog.model.system.ProductSystem;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
 
 public final class InMemoryCatalog {
     public final Map<String, Product> products = new LinkedHashMap<>();
@@ -89,8 +82,8 @@ public final class InMemoryCatalog {
         return new IntegrationGateway();
     }
 
-    public DictionaryGateway dictionaryGateway() {
-        return new DictionaryGateway();
+    public InMemoryDictionaryGateway dictionaryGateway() {
+        return new InMemoryDictionaryGateway(terms, synonyms);
     }
 
     public SearchCatalogGateway searchGateway() {
@@ -172,43 +165,6 @@ public final class InMemoryCatalog {
         @Override
         public void delete(String id) {
             integrations.remove(id);
-        }
-    }
-
-    public final class DictionaryGateway implements FindDictionaryTermGateway, SaveDictionaryTermGateway {
-        @Override
-        public Optional<DictionaryTerm> findByMatchKey(Set<DictionaryCategory> categories, String matchKey) {
-            return terms.stream()
-                .filter(term -> categories.contains(term.category()) && term.matchKeys().contains(matchKey))
-                .findFirst();
-        }
-
-        @Override
-        public List<DictionaryTerm> suggest(Set<DictionaryCategory> categories, MatchPrefix prefix, int limit) {
-            return List.of();
-        }
-
-        @Override
-        public Optional<DictionaryTerm> findById(String id) {
-            return terms.stream().filter(term -> term.id().equals(id)).findFirst();
-        }
-
-        @Override
-        public List<DictionaryTerm> list(DictionaryCategory category) {
-            return terms.stream()
-                .filter(term -> term.category() == category)
-                .sorted(Comparator.comparing(DictionaryTerm::key))
-                .toList();
-        }
-
-        @Override
-        public DictionaryTerm insert(DictionaryTerm term) {
-            return term;
-        }
-
-        @Override
-        public void addSynonym(String termId, Synonym synonym) {
-            synonyms.add(termId + "=" + synonym.value());
         }
     }
 }

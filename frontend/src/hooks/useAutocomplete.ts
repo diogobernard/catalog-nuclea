@@ -29,27 +29,24 @@ export function useAutocomplete(settings: AutocompleteSettings): Autocomplete {
   const options = buildOptions(suggestions, value, loading);
   const navigation = useListNavigation(options.length);
   const creation = useCreateTerm(createCategory ?? categories[0], onChange);
-
   const choose = (index: number): void => {
     const option = options[index];
     navigation.close();
-    if (option.creates) {
-      void creation.create(option.value);
+    if (!option.creates) {
+      onChange(option.value);
       return;
     }
-    onChange(option.value);
+    void creation.create(option.value);
   };
   const type = (text: string): void => {
     onChange(text);
     navigation.show();
   };
-  const status = creation.creating ? 'Salvando termo…' : describeStatus(suggestions, value, loading);
-
   return {
     options,
     navigation,
     expanded: navigation.open && options.length > 0,
-    status,
+    status: creation.creating ? 'Salvando termo…' : describeStatus(suggestions, value, loading),
     searchError: error,
     creationError: creation.error,
     choose,
