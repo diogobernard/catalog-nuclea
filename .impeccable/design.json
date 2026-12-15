@@ -1,0 +1,490 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-15T02:43:00Z",
+  "title": "Design System: Catálogo de aplicações",
+  "extensions": {
+    "colorMeta": {
+      "brand": {
+        "role": "primary",
+        "displayName": "Verde profundo",
+        "canonical": "#006e61",
+        "tonalRamp": [
+          "oklch(15% 0.0261 180.9)",
+          "oklch(26% 0.0435 180.9)",
+          "oklch(38% 0.0740 180.9)",
+          "oklch(49% 0.0870 180.9)",
+          "oklch(61% 0.0870 180.9)",
+          "oklch(72% 0.0722 180.9)",
+          "oklch(84% 0.0435 180.9)",
+          "oklch(95% 0.0157 180.9)"
+        ]
+      },
+      "brand-strong": {
+        "role": "primary",
+        "displayName": "verde intenso",
+        "canonical": "#005248",
+        "tonalRamp": [
+          "oklch(15% 0.0213 181.0)",
+          "oklch(26% 0.0354 181.0)",
+          "oklch(38% 0.0602 181.0)",
+          "oklch(49% 0.0709 181.0)",
+          "oklch(61% 0.0709 181.0)",
+          "oklch(72% 0.0588 181.0)",
+          "oklch(84% 0.0354 181.0)",
+          "oklch(95% 0.0128 181.0)"
+        ]
+      },
+      "brand-tint": {
+        "role": "primary",
+        "displayName": "Verde claro",
+        "canonical": "#dff7ef",
+        "tonalRamp": [
+          "oklch(15% 0.0082 173.7)",
+          "oklch(26% 0.0136 173.7)",
+          "oklch(38% 0.0232 173.7)",
+          "oklch(49% 0.0273 173.7)",
+          "oklch(61% 0.0273 173.7)",
+          "oklch(72% 0.0226 173.7)",
+          "oklch(84% 0.0136 173.7)",
+          "oklch(95% 0.0049 173.7)"
+        ]
+      },
+      "mint": {
+        "role": "primary",
+        "displayName": "Menta",
+        "canonical": "#75ebd1",
+        "tonalRamp": [
+          "oklch(15% 0.0342 177.1)",
+          "oklch(26% 0.0571 177.1)",
+          "oklch(38% 0.0970 177.1)",
+          "oklch(49% 0.1141 177.1)",
+          "oklch(61% 0.1141 177.1)",
+          "oklch(72% 0.0947 177.1)",
+          "oklch(84% 0.0571 177.1)",
+          "oklch(95% 0.0205 177.1)"
+        ]
+      },
+      "route": {
+        "role": "secondary",
+        "displayName": "Azul de rota",
+        "canonical": "#345bad",
+        "tonalRamp": [
+          "oklch(15% 0.0415 263.1)",
+          "oklch(26% 0.0692 263.1)",
+          "oklch(38% 0.1177 263.1)",
+          "oklch(49% 0.1384 263.1)",
+          "oklch(61% 0.1384 263.1)",
+          "oklch(72% 0.1149 263.1)",
+          "oklch(84% 0.0692 263.1)",
+          "oklch(95% 0.0249 263.1)"
+        ]
+      },
+      "route-tint": {
+        "role": "secondary",
+        "displayName": "Azul suave",
+        "canonical": "#e9effc",
+        "tonalRamp": [
+          "oklch(15% 0.0056 266.0)",
+          "oklch(26% 0.0093 266.0)",
+          "oklch(38% 0.0158 266.0)",
+          "oklch(49% 0.0186 266.0)",
+          "oklch(61% 0.0186 266.0)",
+          "oklch(72% 0.0155 266.0)",
+          "oklch(84% 0.0093 266.0)",
+          "oklch(95% 0.0034 266.0)"
+        ]
+      },
+      "rail": {
+        "role": "secondary",
+        "displayName": "Azul petróleo",
+        "canonical": "#102c3a",
+        "tonalRamp": [
+          "oklch(15% 0.0127 232.9)",
+          "oklch(26% 0.0212 232.9)",
+          "oklch(38% 0.0361 232.9)",
+          "oklch(49% 0.0424 232.9)",
+          "oklch(61% 0.0424 232.9)",
+          "oklch(72% 0.0352 232.9)",
+          "oklch(84% 0.0212 232.9)",
+          "oklch(95% 0.0076 232.9)"
+        ]
+      },
+      "rail-muted": {
+        "role": "secondary",
+        "displayName": "azul acinzentado",
+        "canonical": "#9cb9c5",
+        "tonalRamp": [
+          "oklch(15% 0.0108 224.8)",
+          "oklch(26% 0.0180 224.8)",
+          "oklch(38% 0.0306 224.8)",
+          "oklch(49% 0.0360 224.8)",
+          "oklch(61% 0.0360 224.8)",
+          "oklch(72% 0.0298 224.8)",
+          "oklch(84% 0.0180 224.8)",
+          "oklch(95% 0.0065 224.8)"
+        ]
+      },
+      "rail-text": {
+        "role": "secondary",
+        "displayName": "Névoa",
+        "canonical": "#dbeaf1",
+        "tonalRamp": [
+          "oklch(15% 0.0056 227.3)",
+          "oklch(26% 0.0093 227.3)",
+          "oklch(38% 0.0158 227.3)",
+          "oklch(49% 0.0186 227.3)",
+          "oklch(61% 0.0186 227.3)",
+          "oklch(72% 0.0155 227.3)",
+          "oklch(84% 0.0093 227.3)",
+          "oklch(95% 0.0034 227.3)"
+        ]
+      },
+      "canvas": {
+        "role": "neutral",
+        "displayName": "Gelo",
+        "canonical": "#f3f6fa",
+        "tonalRamp": [
+          "oklch(15% 0.0019 255.5)",
+          "oklch(26% 0.0031 255.5)",
+          "oklch(38% 0.0053 255.5)",
+          "oklch(49% 0.0062 255.5)",
+          "oklch(61% 0.0062 255.5)",
+          "oklch(72% 0.0052 255.5)",
+          "oklch(84% 0.0031 255.5)",
+          "oklch(95% 0.0011 255.5)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Branco",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15% 0.0000 0.0)",
+          "oklch(26% 0.0000 0.0)",
+          "oklch(38% 0.0000 0.0)",
+          "oklch(49% 0.0000 0.0)",
+          "oklch(61% 0.0000 0.0)",
+          "oklch(72% 0.0000 0.0)",
+          "oklch(84% 0.0000 0.0)",
+          "oklch(95% 0.0000 0.0)"
+        ]
+      },
+      "chrome": {
+        "role": "neutral",
+        "displayName": "Cinza frio",
+        "canonical": "#edf2f7",
+        "tonalRamp": [
+          "oklch(15% 0.0026 247.9)",
+          "oklch(26% 0.0043 247.9)",
+          "oklch(38% 0.0073 247.9)",
+          "oklch(49% 0.0086 247.9)",
+          "oklch(61% 0.0086 247.9)",
+          "oklch(72% 0.0071 247.9)",
+          "oklch(84% 0.0043 247.9)",
+          "oklch(95% 0.0015 247.9)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Linha",
+        "canonical": "#d9e1ea",
+        "tonalRamp": [
+          "oklch(15% 0.0045 251.2)",
+          "oklch(26% 0.0075 251.2)",
+          "oklch(38% 0.0128 251.2)",
+          "oklch(49% 0.0150 251.2)",
+          "oklch(61% 0.0150 251.2)",
+          "oklch(72% 0.0125 251.2)",
+          "oklch(84% 0.0075 251.2)",
+          "oklch(95% 0.0027 251.2)"
+        ]
+      },
+      "control": {
+        "role": "neutral",
+        "displayName": "Aço",
+        "canonical": "#8999a9",
+        "tonalRamp": [
+          "oklch(15% 0.0090 248.3)",
+          "oklch(26% 0.0150 248.3)",
+          "oklch(38% 0.0255 248.3)",
+          "oklch(49% 0.0299 248.3)",
+          "oklch(61% 0.0299 248.3)",
+          "oklch(72% 0.0249 248.3)",
+          "oklch(84% 0.0150 248.3)",
+          "oklch(95% 0.0054 248.3)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Tinta",
+        "canonical": "#132b40",
+        "tonalRamp": [
+          "oklch(15% 0.0148 247.0)",
+          "oklch(26% 0.0246 247.0)",
+          "oklch(38% 0.0418 247.0)",
+          "oklch(49% 0.0492 247.0)",
+          "oklch(61% 0.0492 247.0)",
+          "oklch(72% 0.0409 247.0)",
+          "oklch(84% 0.0246 247.0)",
+          "oklch(95% 0.0089 247.0)"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Ardósia",
+        "canonical": "#4a5c64",
+        "tonalRamp": [
+          "oklch(15% 0.0077 226.7)",
+          "oklch(26% 0.0128 226.7)",
+          "oklch(38% 0.0218 226.7)",
+          "oklch(49% 0.0256 226.7)",
+          "oklch(61% 0.0256 226.7)",
+          "oklch(72% 0.0213 226.7)",
+          "oklch(84% 0.0128 226.7)",
+          "oklch(95% 0.0046 226.7)"
+        ]
+      },
+      "danger": {
+        "role": "semantic",
+        "displayName": "Vermelho",
+        "canonical": "#ab2f37",
+        "tonalRamp": [
+          "oklch(15% 0.0480 21.8)",
+          "oklch(26% 0.0799 21.8)",
+          "oklch(38% 0.1359 21.8)",
+          "oklch(49% 0.1599 21.8)",
+          "oklch(61% 0.1599 21.8)",
+          "oklch(72% 0.1327 21.8)",
+          "oklch(84% 0.0799 21.8)",
+          "oklch(95% 0.0288 21.8)"
+        ]
+      },
+      "danger-tint": {
+        "role": "semantic",
+        "displayName": "Rosa claro",
+        "canonical": "#ffecef",
+        "tonalRamp": [
+          "oklch(15% 0.0063 6.6)",
+          "oklch(26% 0.0105 6.6)",
+          "oklch(38% 0.0178 6.6)",
+          "oklch(49% 0.0210 6.6)",
+          "oklch(61% 0.0210 6.6)",
+          "oklch(72% 0.0174 6.6)",
+          "oklch(84% 0.0105 6.6)",
+          "oklch(95% 0.0038 6.6)"
+        ]
+      },
+      "warning": {
+        "role": "semantic",
+        "displayName": "Âmbar",
+        "canonical": "#814a0d",
+        "tonalRamp": [
+          "oklch(15% 0.0304 61.4)",
+          "oklch(26% 0.0507 61.4)",
+          "oklch(38% 0.0862 61.4)",
+          "oklch(49% 0.1014 61.4)",
+          "oklch(61% 0.1014 61.4)",
+          "oklch(72% 0.0842 61.4)",
+          "oklch(84% 0.0507 61.4)",
+          "oklch(95% 0.0183 61.4)"
+        ]
+      },
+      "warning-tint": {
+        "role": "semantic",
+        "displayName": "creme",
+        "canonical": "#fff2d9",
+        "tonalRamp": [
+          "oklch(15% 0.0107 83.8)",
+          "oklch(26% 0.0178 83.8)",
+          "oklch(38% 0.0303 83.8)",
+          "oklch(49% 0.0356 83.8)",
+          "oklch(61% 0.0356 83.8)",
+          "oklch(72% 0.0296 83.8)",
+          "oklch(84% 0.0178 83.8)",
+          "oklch(95% 0.0064 83.8)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "page-title": {
+        "displayName": "Título da página",
+        "purpose": "Identificar a página a partir de 40 rem."
+      },
+      "page-title-compact": {
+        "displayName": "Título compacto",
+        "purpose": "Identificar a página em larguras menores."
+      },
+      "title": {
+        "displayName": "Título de seção",
+        "purpose": "Abrir uma seção ou um formulário."
+      },
+      "product": {
+        "displayName": "Produto",
+        "purpose": "Destacar o nome de exibição do produto."
+      },
+      "body": {
+        "displayName": "Corpo",
+        "purpose": "Apresentar descrições, valores e campos."
+      },
+      "action": {
+        "displayName": "Ação",
+        "purpose": "Identificar ações em botões e links."
+      },
+      "label": {
+        "displayName": "Rótulo",
+        "purpose": "Distinguir títulos de coluna e situações."
+      },
+      "identifier": {
+        "displayName": "Identificador",
+        "purpose": "Separar a sigla do nome de exibição."
+      }
+    },
+    "shadows": [
+      {
+        "name": "md",
+        "value": "0 4px 6px -1px rgb(0 0 0 / 10%), 0 2px 4px -2px rgb(0 0 0 / 10%)",
+        "purpose": "Separar o menu de exportação e as sugestões da superfície de trabalho."
+      }
+    ],
+    "motion": [
+      {
+        "name": "transition-colors",
+        "value": "color 150ms cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Indicar alterações de cor em controles e links."
+      },
+      {
+        "name": "station",
+        "value": "background-color 200ms cubic-bezier(0, 0, 0.2, 1)",
+        "purpose": "Destacar a estação do guia com foco ou sob o ponteiro."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "0.01ms",
+        "purpose": "Reduzir a duração das transições quando solicitado."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "40rem"
+      },
+      {
+        "name": "md",
+        "value": "48rem"
+      },
+      {
+        "name": "lg",
+        "value": "64rem"
+      },
+      {
+        "name": "min-[1220px]",
+        "value": "1220px"
+      },
+      {
+        "name": "xl",
+        "value": "80rem"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Botão principal",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Confirmar o cadastro.",
+      "html": "<button type=\"button\" class=\"ds-btn\">Salvar</button>",
+      "css": ".ds-btn{font:500 .9375rem/1.428571 \"Manrope Variable\",system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#132b40;transition:color .15s cubic-bezier(.4,0,.2,1),background-color .15s cubic-bezier(.4,0,.2,1),border-color .15s cubic-bezier(.4,0,.2,1);font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:.5rem;box-sizing:border-box;min-height:2.75rem;border-radius:.5rem;padding:.5rem 1rem;background:#006e61;color:white;border:0;cursor:pointer}.ds-btn:hover{background:#005248}.ds-btn:active{background:#102c3a}.ds-btn:disabled{opacity:.5;cursor:not-allowed}.ds-btn:focus-visible{outline:3px solid #345bad;outline-offset:3px}@media(prefers-reduced-motion:reduce){.ds-btn,.ds-btn .ds-stop{transition-duration:.01ms!important}}"
+    },
+    {
+      "name": "Botão secundário",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Oferecer uma ação alternativa.",
+      "html": "<button type=\"button\" class=\"ds-btn\">Cancelar</button>",
+      "css": ".ds-btn{font:500 .9375rem/1.428571 \"Manrope Variable\",system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#132b40;transition:color .15s cubic-bezier(.4,0,.2,1),background-color .15s cubic-bezier(.4,0,.2,1),border-color .15s cubic-bezier(.4,0,.2,1);font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:.5rem;box-sizing:border-box;min-height:2.75rem;border-radius:.5rem;padding:.5rem 1rem;background:white;color:#132b40;border:1px solid #d9e1ea;cursor:pointer}.ds-btn:hover{background:#edf2f7}.ds-btn:active{background:#d9e1ea}.ds-btn:disabled{opacity:.5;cursor:not-allowed}.ds-btn:focus-visible{outline:3px solid #345bad;outline-offset:3px}@media(prefers-reduced-motion:reduce){.ds-btn,.ds-btn .ds-stop{transition-duration:.01ms!important}}"
+    },
+    {
+      "name": "Botão de exclusão",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Identificar uma ação de exclusão.",
+      "html": "<button type=\"button\" class=\"ds-btn\">Excluir</button>",
+      "css": ".ds-btn{font:500 .9375rem/1.428571 \"Manrope Variable\",system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#132b40;transition:color .15s cubic-bezier(.4,0,.2,1),background-color .15s cubic-bezier(.4,0,.2,1),border-color .15s cubic-bezier(.4,0,.2,1);font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:.5rem;box-sizing:border-box;min-height:2.75rem;border-radius:.5rem;padding:.5rem 1rem;background:#ab2f37;color:white;border:0;cursor:pointer}.ds-btn:hover{opacity:.9}.ds-btn:active{opacity:.9}.ds-btn:disabled{opacity:.5;cursor:not-allowed}.ds-btn:focus-visible{outline:3px solid #345bad;outline-offset:3px}@media(prefers-reduced-motion:reduce){.ds-btn,.ds-btn .ds-stop{transition-duration:.01ms!important}}"
+    },
+    {
+      "name": "Campo de texto",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Editar o nome de exibição do produto.",
+      "html": "<label class=\"ds-label\">Nome de exibição<input class=\"ds-field\" value=\"Pagamentos com Cartão\" /></label>",
+      "css": ".ds-label{font:500 .9375rem/1.428571 \"Manrope Variable\",system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#132b40;display:grid;gap:.25rem}.ds-field{font:500 .9375rem/1.428571 \"Manrope Variable\",system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#132b40;transition:color .15s cubic-bezier(.4,0,.2,1),background-color .15s cubic-bezier(.4,0,.2,1),border-color .15s cubic-bezier(.4,0,.2,1);box-sizing:border-box;width:100%;min-width:0;border:1px solid #8999a9;border-radius:.5rem;padding:.625rem .75rem;background:white;caret-color:#006e61}.ds-field:hover,.ds-field:focus,.ds-field:active{border-color:#006e61}.ds-field:disabled,.ds-field:read-only{background:#edf2f7}.ds-field[aria-invalid=true]{border-color:#ab2f37}.ds-field:focus-visible{outline:3px solid #345bad;outline-offset:3px}@media(prefers-reduced-motion:reduce){.ds-field,.ds-field .ds-stop{transition-duration:.01ms!important}}"
+    },
+    {
+      "name": "Menu principal",
+      "kind": "nav",
+      "refersTo": "navigation",
+      "description": "Escolher uma área de arquitetura.",
+      "html": "<nav class=\"ds-rail\" aria-label=\"Arquitetura\"><a class=\"ds-link\" href=\"#system\" aria-current=\"page\"><svg viewBox=\"0 0 24 24\" width=\"19\" height=\"19\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><rect x=\"9\" y=\"2\" width=\"6\" height=\"6\" rx=\"1\"/><rect x=\"2\" y=\"16\" width=\"6\" height=\"6\" rx=\"1\"/><rect x=\"16\" y=\"16\" width=\"6\" height=\"6\" rx=\"1\"/><path d=\"M12 8v4m-7 4v-3q0-1 1-1h12q1 0 1 1v3\"/></svg>Sistemas<svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"m9 6 6 6-6 6\"/></svg></a><a class=\"ds-link\" href=\"#integrations\"><svg viewBox=\"0 0 24 24\" width=\"19\" height=\"19\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M3 2v3m4-3v3M2 5h6v3a3 3 0 1 1-6 0zm15 17v-3m4 3v-3m-5 0v-3a3 3 0 0 1 6 0v3zm-11-8v6a4 4 0 0 0 8 0V7a3 3 0 1 1 6 0v6\"/></svg>Integrações</a><a class=\"ds-link\" href=\"#diagram\"><svg viewBox=\"0 0 24 24\" width=\"19\" height=\"19\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><rect x=\"3\" y=\"3\" width=\"8\" height=\"8\" rx=\"2\"/><rect x=\"13\" y=\"13\" width=\"8\" height=\"8\" rx=\"2\"/><path d=\"M7 11v4q0 2 2 2h4\"/></svg>Desenho C4</a></nav>",
+      "css": ".ds-rail{font:500 .9375rem/1.428571 \"Manrope Variable\",system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#132b40;display:grid;gap:.25rem;background:#102c3a;padding:1rem}.ds-link{transition:color .15s cubic-bezier(.4,0,.2,1),background-color .15s cubic-bezier(.4,0,.2,1),border-color .15s cubic-bezier(.4,0,.2,1);display:inline-flex;align-items:center;box-sizing:border-box;min-height:2.75rem;text-decoration:none;gap:.5rem;font-weight:700;color:#4a5c64;border-radius:.5rem;padding:0 .75rem}.ds-link{font-weight:600;gap:.75rem;color:#dbeaf1}.ds-link:hover,.ds-link:active{background:rgb(255 255 255/.1);color:white}.ds-link[aria-current]{color:#102c3a;background:#75ebd1}.ds-link[aria-current] svg:last-child{margin-left:auto}.ds-link:focus-visible{outline:3px solid #75ebd1;outline-offset:3px}@media(prefers-reduced-motion:reduce){.ds-link,.ds-link .ds-stop{transition-duration:.01ms!important}}"
+    },
+    {
+      "name": "Situação do produto",
+      "kind": "chip",
+      "refersTo": "status-active",
+      "description": "Identificar produtos ativos e desativados.",
+      "html": "<span class=\"ds-status\">Ativo</span> <span class=\"ds-status ds-off\">Desativado</span>",
+      "css": ".ds-status{font:500 .9375rem/1.428571 \"Manrope Variable\",system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#132b40;display:inline-flex;gap:.375rem;align-items:center;width:fit-content;font-size:.8125rem;font-weight:700;line-height:1.333333;padding:.25rem .625rem;border-radius:9999px;background:#dff7ef;color:#006e61}.ds-status:before{content:\"\";width:.375rem;height:.375rem;border-radius:50%;background:currentColor}.ds-off{background:#fff2d9;color:#814a0d}"
+    },
+    {
+      "name": "Linha de produto",
+      "kind": "custom",
+      "refersTo": "product-row",
+      "description": "Abrir a arquitetura sem passar pelo cadastro.",
+      "html": "<div class=\"ds-row\"><a href=\"#pcr\" class=\"ds-name\">Pagamentos com Cartão<code class=\"ds-id\">pcr</code></a><div>pagamentos<div class=\"ds-sub\">cartoes</div></div><span class=\"ds-status\">Ativo</span><div class=\"ds-actions\"><a class=\"ds-link\" href=\"#system\" aria-label=\"Sistema de pcr\"><svg viewBox=\"0 0 24 24\" width=\"17\" height=\"17\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><rect x=\"9\" y=\"2\" width=\"6\" height=\"6\" rx=\"1\"/><rect x=\"2\" y=\"16\" width=\"6\" height=\"6\" rx=\"1\"/><rect x=\"16\" y=\"16\" width=\"6\" height=\"6\" rx=\"1\"/><path d=\"M12 8v4m-7 4v-3q0-1 1-1h12q1 0 1 1v3\"/></svg>Sistema</a><a class=\"ds-link\" href=\"#integrations\" aria-label=\"Integrações de pcr\"><svg viewBox=\"0 0 24 24\" width=\"17\" height=\"17\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M3 2v3m4-3v3M2 5h6v3a3 3 0 1 1-6 0zm15 17v-3m4 3v-3m-5 0v-3a3 3 0 0 1 6 0v3zm-11-8v6a4 4 0 0 0 8 0V7a3 3 0 1 1 6 0v6\"/></svg>Integrações</a><a class=\"ds-link\" href=\"#diagram\" aria-label=\"Desenho C4 de pcr\"><svg viewBox=\"0 0 24 24\" width=\"17\" height=\"17\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><rect x=\"3\" y=\"3\" width=\"8\" height=\"8\" rx=\"2\"/><rect x=\"13\" y=\"13\" width=\"8\" height=\"8\" rx=\"2\"/><path d=\"M7 11v4q0 2 2 2h4\"/></svg>Desenho C4</a></div></div>",
+      "css": ".ds-status{font:500 .9375rem/1.428571 \"Manrope Variable\",system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#132b40;display:inline-flex;gap:.375rem;align-items:center;width:fit-content;font-size:.8125rem;font-weight:700;line-height:1.333333;padding:.25rem .625rem;border-radius:9999px;background:#dff7ef;color:#006e61}.ds-status:before{content:\"\";width:.375rem;height:.375rem;border-radius:50%;background:currentColor}.ds-off{background:#fff2d9;color:#814a0d}.ds-link{transition:color .15s cubic-bezier(.4,0,.2,1),background-color .15s cubic-bezier(.4,0,.2,1),border-color .15s cubic-bezier(.4,0,.2,1);display:inline-flex;align-items:center;box-sizing:border-box;min-height:2.75rem;text-decoration:none;gap:.5rem;font-weight:700;color:#4a5c64;border-radius:.5rem;padding:0 .75rem}.ds-row{font:500 .9375rem/1.428571 \"Manrope Variable\",system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#132b40;transition:color .15s cubic-bezier(.4,0,.2,1),background-color .15s cubic-bezier(.4,0,.2,1),border-color .15s cubic-bezier(.4,0,.2,1);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem 1rem;background:white;border-top:1px solid #d9e1ea;padding:1rem 1.25rem}.ds-row:hover{background:#f3f6fa}.ds-name{display:grid;gap:.25rem;color:#345bad;font-size:1rem;line-height:1.5;text-decoration:none;font-weight:700}.ds-name:hover,.ds-name:active{color:#006e61;text-decoration:underline}.ds-id{font:500 .8125rem/1.333333 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}.ds-id,.ds-sub{color:#4a5c64}.ds-actions{display:flex;gap:.5rem;flex-wrap:wrap}.ds-link{color:#006e61;padding:0 .5rem;gap:.375rem}.ds-link:hover,.ds-link:active{background:#dff7ef}.ds-row a:focus-visible{outline:3px solid #345bad;outline-offset:3px}@media(prefers-reduced-motion:reduce){.ds-row a,.ds-row a .ds-stop{transition-duration:.01ms!important}}"
+    },
+    {
+      "name": "Painel de cadastro",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "Agrupar os dados de um formulário.",
+      "html": "<section class=\"ds-panel\"><h2 class=\"ds-title\">Novo termo</h2><label class=\"ds-label\">Nome de exibição<input class=\"ds-field\" value=\"Pagamentos com Cartão\" /></label></section>",
+      "css": ".ds-panel{font:500 .9375rem/1.428571 \"Manrope Variable\",system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#132b40;border:1px solid #d9e1ea;background:white;border-radius:1rem;padding:1.25rem}.ds-title{font-size:1.125rem;line-height:1.75rem;font-weight:600;margin:0 0 1rem}@media(min-width:40rem){.ds-panel{padding:1.5rem}}.ds-label{font:500 .9375rem/1.428571 \"Manrope Variable\",system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#132b40;display:grid;gap:.25rem}.ds-field{font:500 .9375rem/1.428571 \"Manrope Variable\",system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#132b40;transition:color .15s cubic-bezier(.4,0,.2,1),background-color .15s cubic-bezier(.4,0,.2,1),border-color .15s cubic-bezier(.4,0,.2,1);box-sizing:border-box;width:100%;min-width:0;border:1px solid #8999a9;border-radius:.5rem;padding:.625rem .75rem;background:white;caret-color:#006e61}.ds-field:hover,.ds-field:focus,.ds-field:active{border-color:#006e61}.ds-field:disabled,.ds-field:read-only{background:#edf2f7}.ds-field[aria-invalid=true]{border-color:#ab2f37}.ds-field:focus-visible{outline:3px solid #345bad;outline-offset:3px}@media(prefers-reduced-motion:reduce){.ds-field,.ds-field .ds-stop{transition-duration:.01ms!important}}"
+    },
+    {
+      "name": "Trecho do guia",
+      "kind": "custom",
+      "refersTo": "guide",
+      "description": "Mostrar como passar do sistema às integrações e ao desenho.",
+      "html": "<nav class=\"ds-guide\" aria-label=\"Etapas da arquitetura\"><a class=\"ds-step\" href=\"#system\"><span class=\"ds-stop\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><rect x=\"9\" y=\"2\" width=\"6\" height=\"6\" rx=\"1\"/><rect x=\"2\" y=\"16\" width=\"6\" height=\"6\" rx=\"1\"/><rect x=\"16\" y=\"16\" width=\"6\" height=\"6\" rx=\"1\"/><path d=\"M12 8v4m-7 4v-3q0-1 1-1h12q1 0 1 1v3\"/></svg></span><span><strong>Sistema</strong><span class=\"ds-hint\">Associe os componentes ao produto.</span></span></a><a class=\"ds-step\" href=\"#integrations\"><span class=\"ds-stop\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M3 2v3m4-3v3M2 5h6v3a3 3 0 1 1-6 0zm15 17v-3m4 3v-3m-5 0v-3a3 3 0 0 1 6 0v3zm-11-8v6a4 4 0 0 0 8 0V7a3 3 0 1 1 6 0v6\"/></svg></span><span><strong>Integrações</strong><span class=\"ds-hint\">Defina as conexões e os protocolos.</span></span></a><a class=\"ds-step\" href=\"#diagram\"><span class=\"ds-stop\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><rect x=\"3\" y=\"3\" width=\"8\" height=\"8\" rx=\"2\"/><rect x=\"13\" y=\"13\" width=\"8\" height=\"8\" rx=\"2\"/><path d=\"M7 11v4q0 2 2 2h4\"/></svg></span><span><strong>Desenho C4</strong><span class=\"ds-hint\">Visualize e exporte a arquitetura.</span></span></a></nav>",
+      "css": ".ds-guide{font:500 .9375rem/1.428571 \"Manrope Variable\",system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#132b40;display:grid;background:#e9effc;border-radius:1rem;padding:1.25rem 1.5rem}.ds-step{position:relative;display:flex;align-items:flex-start;gap:.75rem;color:inherit;text-decoration:none;border-radius:.375rem;padding-bottom:1.25rem}.ds-step:last-child{padding-bottom:0}.ds-step:not(:last-child):before{position:absolute;content:\"\";left:1.25rem;top:1.25rem;bottom:-1.25rem;width:2px;background:rgb(52 91 173/.3)}.ds-stop{position:relative;display:grid;place-items:center;flex-shrink:0;box-sizing:border-box;width:2.5rem;height:2.5rem;border-radius:50%;border:2px solid rgb(52 91 173/.3);background:white;color:#345bad;transition:background-color .2s ease-out,color .2s ease-out,border-color .2s ease-out}.ds-step:is(:hover,:focus,:active) .ds-stop,.ds-step:is(:hover,:focus,:active):before{background:#006e61;border-color:#006e61;color:white}.ds-step:hover strong{text-decoration:underline}.ds-hint{display:block;font-size:.8125rem;line-height:1.625;color:#4a5c64;margin-top:.25rem}@media(min-width:48rem){.ds-guide{grid-template-columns:repeat(3,minmax(0,1fr))}.ds-step{flex-direction:column;padding:0 1rem 0 0}.ds-step:not(:last-child):before{width:100%;height:2px;bottom:auto}}.ds-step:focus-visible{outline:3px solid #345bad;outline-offset:3px}@media(prefers-reduced-motion:reduce){.ds-step,.ds-step .ds-stop{transition-duration:.01ms!important}}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Mapa de linhas urbanas",
+    "overview": "Cada produto dá acesso direto ao sistema, às integrações e ao desenho C4. Quem parte de uma dessas áreas escolhe o produto na lista. Quem já abriu um produto pode trocar de seção sem perder a seleção.\n\nO mapa orienta o percurso entre os cadastros. A barra em azul petróleo mostra onde a pessoa está. No guia, uma linha liga as cinco etapas e ganha cor quando a pessoa percorre os links pelo teclado. Na lista, o nome do produto, a sigla e as ações têm posições previsíveis para facilitar a comparação entre linhas.",
+    "keyCharacteristics": [
+      "O menu agrupa os destinos em Catálogo, Arquitetura e Consulta.",
+      "As mesmas três ações de arquitetura aparecem na lista e nas seções do produto.",
+      "Ícones lineares acompanham os nomes das ações.",
+      "Superfícies claras e divisórias finas separam dados, controles e orientações."
+    ],
+    "rules": [
+      {
+        "name": "The Context Rule",
+        "body": "Na barra escura, destaque a página atual em menta. Nas seções do produto, destaque a seção atual em azul petróleo. Nos dois casos, marque o link com `aria-current=\"page\"`.",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "Do mantenha Sistema, Integrações e Desenho C4 na mesma ordem e inclua a sigla do produto no nome acessível de cada atalho da lista.",
+      "Do preserve o contorno de foco de 3 px com afastamento de 3 px e o acesso direto ao conteúdo pelo teclado.",
+      "Do mantenha a rolagem horizontal das tabelas dentro da região identificada pelo nome da tabela."
+    ],
+    "donts": [
+      "Don't substitua nomes de ações por ícones isolados nem indique a situação apenas pela cor do ponto de 6 px.",
+      "Don't aplique a sombra dos menus suspensos aos painéis de cadastro e às linhas de dados.",
+      "Don't transforme o guia de cinco destinos em uma sequência obrigatória para chegar ao desenho C4."
+    ]
+  }
+}
