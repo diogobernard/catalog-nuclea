@@ -53,7 +53,7 @@ test('o link do produto abre o desenho e o clique em um componente abre o seu ca
   const { product, application } = await seedDrawing(catalog);
 
   await page.goto(`/products/${product}`);
-  await page.getByRole('link', { name: 'Desenho C4' }).click();
+  await page.getByRole('navigation', { name: 'Relacionados ao produto' }).getByRole('link', { name: 'Desenho C4' }).click();
   await page.getByRole('link', { name: `${application} (Container)` }).click();
 
   await expect(page).toHaveURL(new RegExp(`/components/${application}$`));

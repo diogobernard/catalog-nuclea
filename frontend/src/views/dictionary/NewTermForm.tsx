@@ -23,7 +23,7 @@ export function NewTermForm({ category, onCreated }: NewTermFormProps) {
     }
   };
   return (
-    <form onSubmit={create} className="flex flex-col gap-3 rounded-md border border-line bg-surface p-4">
+    <form onSubmit={create} className="flex flex-col gap-3 panel">
       <h2 className="text-lg font-semibold">Novo termo</h2>
       <TextField label="Nome do termo" required hint="Variações de um termo existente são gravadas como esse termo." value={label} onChange={setLabel} />
       <ProblemAlert error={error} />

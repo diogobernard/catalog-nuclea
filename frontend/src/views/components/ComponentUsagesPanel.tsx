@@ -17,7 +17,7 @@ export function ComponentUsagesPanel({ name }: { name: string }) {
   };
   const shown = deletion.refusedUsages ?? usages;
   return (
-    <section aria-labelledby="usages-title" className="flex flex-col gap-3 rounded-md border border-line bg-surface p-4">
+    <section aria-labelledby="usages-title" className="flex flex-col gap-3 panel">
       <h2 id="usages-title" className="text-lg font-semibold">Usos do componente</h2>
       <ProblemAlert error={deletion.error} />
       <AsyncContent loading={loading} loadingText="Carregando usos…" error={error} onRetry={reload}>

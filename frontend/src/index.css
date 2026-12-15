@@ -1,51 +1,80 @@
+@import '@fontsource-variable/manrope';
 @import 'tailwindcss';
 
 @theme {
-  --color-canvas: #f6f8f9;
+  --color-canvas: #f3f6fa;
   --color-surface: #ffffff;
-  --color-chrome: #e9eef0;
-  --color-line: #cfd8dc;
-  --color-ink: #1c2a30;
+  --color-chrome: #edf2f7;
+  --color-line: #d9e1ea;
+  --color-control: #8999a9;
+  --color-ink: #132b40;
   --color-ink-muted: #4a5c64;
-  --color-brand: #00704f;
-  --color-brand-strong: #005a40;
-  --color-brand-tint: #e3f3ed;
-  --color-danger: #a8201a;
-  --color-danger-tint: #fdecea;
-  --color-warning: #7a4b00;
-  --color-warning-tint: #fff4e0;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --color-rail: #102c3a;
+  --color-rail-muted: #9cb9c5;
+  --color-rail-text: #dbeaf1;
+  --color-mint: #75ebd1;
+  --color-brand: #006e61;
+  --color-brand-strong: #005248;
+  --color-brand-tint: #dff7ef;
+  --color-route: #345bad;
+  --color-route-tint: #e9effc;
+  --color-danger: #ab2f37;
+  --color-danger-tint: #ffecef;
+  --color-warning: #814a0d;
+  --color-warning-tint: #fff2d9;
+  --font-sans: 'Manrope Variable', system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --text-xs: 0.8125rem;
-  --text-sm: 0.875rem;
-  --text-base: 1rem;
-  --text-lg: 1.125rem;
-  --text-xl: 1.375rem;
+  --text-sm: 0.9375rem;
+  --text-xl: 2rem;
+  --text-xl--line-height: 1.2;
 }
 
 @layer base {
   body {
-    background-color: var(--color-canvas);
-    color: var(--color-ink);
-    font-family: var(--font-sans);
-    font-size: var(--text-sm);
-    font-variant-numeric: tabular-nums;
+    @apply bg-canvas font-sans text-sm font-medium text-ink tabular-nums;
+    scrollbar-color: var(--color-control) var(--color-canvas);
+    text-underline-offset: 0.2em;
+    caret-color: var(--color-brand);
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-brand);
-    outline-offset: 2px;
+    outline: 3px solid var(--color-route);
+    outline-offset: 3px;
+  }
+
+  header.bg-rail :focus-visible {
+    outline-color: var(--color-mint);
   }
 
   ::selection {
-    background-color: var(--color-brand-tint);
-    color: var(--color-ink);
+    @apply bg-mint text-ink;
+  }
+
+  button:enabled, select:enabled, summary {
+    cursor: pointer;
   }
 
   @media (prefers-reduced-motion: reduce) {
     * {
       transition-duration: 0.01ms !important;
     }
+  }
+}
+
+@layer components {
+  .panel {
+    @apply rounded-2xl border border-line bg-surface p-5 sm:p-6;
+  }
+
+  .field {
+    @apply w-full min-w-0 rounded-lg border border-control bg-surface px-3 py-2.5 transition-colors
+      hover:border-brand focus:border-brand disabled:bg-chrome aria-invalid:border-danger
+      [&:is(input):read-only]:bg-chrome;
+  }
+
+  .page-title {
+    @apply text-[1.75rem] leading-tight font-extrabold tracking-tight wrap-anywhere sm:text-xl;
   }
 }
 

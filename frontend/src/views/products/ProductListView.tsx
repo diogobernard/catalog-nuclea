@@ -1,48 +1,51 @@
+import { Search } from 'lucide-react';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { AsyncContent } from '../../components/AsyncContent';
-import { type Column, DataTable } from '../../components/DataTable';
+import type { ArchitectureArea } from '../../components/architecture';
 import { LinkButton } from '../../components/LinkButton';
 import { PageHeader } from '../../components/PageHeader';
 import { useProducts } from '../../hooks/useProducts';
-import type { Product } from '../../types/Product';
+import { ArchitectureGuide } from './ArchitectureGuide';
+import { ProductDirectory } from './ProductDirectory';
+import { filterProducts } from './productFilter';
 
-const COLUMNS: Column<Product>[] = [
-  {
-    header: 'Sigla',
-    cell: (product) => (
-      <Link to={`/products/${encodeURIComponent(product.name)}`} className="font-mono font-medium text-brand underline underline-offset-2">
-        {product.name}
-      </Link>
-    ),
-  },
-  { header: 'Rótulo', cell: (product) => product.label },
-  { header: 'Segmentação', cell: (product) => product.segmentation },
-  { header: 'Subsegmentação', cell: (product) => product.sub_segmentation },
-  { header: 'Situação', cell: (product) => (product.active ? 'Ativo' : 'Desativado') },
-];
+const INTRODUCTION = 'Consulte os produtos e acesse a arquitetura de cada um.';
 
-export function ProductListView() {
-  const [includeInactive, setIncludeInactive] = useState(false);
-  const { products, loading, error, reload } = useProducts(includeInactive);
+function ProductFilter({ query, onFilter }: { query: string; onFilter: (query: string) => void }) {
   return (
-    <section className="flex flex-col gap-4">
-      <PageHeader title="Produtos">
-        <LinkButton to="/products/new" label="Novo produto" />
+    <label className="relative w-full sm:max-w-sm">
+      <Search size={18} aria-hidden className="absolute top-1/2 left-3 -translate-y-1/2 text-ink-muted" />
+      <input type="search" className="field pl-10 placeholder:text-ink-muted" aria-label="Filtrar produtos"
+        placeholder="Nome, sigla ou segmento" value={query} onChange={(event) => onFilter(event.target.value)} />
+    </label>
+  );
+}
+
+export function ProductListView({ area }: { area?: ArchitectureArea }) {
+  const [includeInactive, setIncludeInactive] = useState(false);
+  const [query, setQuery] = useState('');
+  const { products, loading, error, reload } = useProducts(includeInactive);
+  const filtered = filterProducts(products, query);
+  return (
+    <section className="flex flex-col gap-5">
+      <PageHeader title={area?.title ?? 'Produtos'} description={area?.description ?? INTRODUCTION}>
+        {!area && <LinkButton to="/products/new" label="Novo produto" />}
       </PageHeader>
-      <label className="flex w-fit items-center gap-2">
-        <input type="checkbox" className="accent-brand" checked={includeInactive} onChange={(event) => setIncludeInactive(event.target.checked)} />
-        Incluir desativados
-      </label>
-      <AsyncContent loading={loading} loadingText="Carregando produtos…" error={error} onRetry={reload}>
-        <DataTable
-          caption="Produtos"
-          columns={COLUMNS}
-          rows={products}
-          rowKey={(product) => product.name}
-          emptyMessage="Nenhum produto encontrado. Use “Novo produto” para cadastrar o primeiro."
-        />
-      </AsyncContent>
+      <div className="overflow-hidden rounded-2xl border border-line bg-surface">
+        <div className="flex flex-wrap items-center justify-between gap-4 p-5">
+          <ProductFilter query={query} onFilter={setQuery} />
+          <label className="flex cursor-pointer items-center gap-2 text-sm">
+            <input type="checkbox" className="size-4 accent-brand" checked={includeInactive} onChange={(event) => setIncludeInactive(event.target.checked)} />
+            Incluir desativados
+          </label>
+        </div>
+        <div className={error || loading ? 'p-5' : undefined}>
+          <AsyncContent loading={loading} loadingText="Carregando produtos…" error={error} onRetry={reload}>
+            <ProductDirectory products={filtered} area={area} filtering={!!query.trim()} onClear={() => setQuery('')} />
+          </AsyncContent>
+        </div>
+      </div>
+      {!area && <ArchitectureGuide />}
     </section>
   );
 }

@@ -14,10 +14,10 @@ type IntegrationFormSlotProps = {
 };
 
 export function IntegrationFormSlot({ components, ...form }: IntegrationFormSlotProps) {
-  if (components.length === 0) {
+  if (components.length < 2) {
     return (
-      <p>
-        Adicione componentes ao{' '}
+      <p className="panel">
+        Adicione pelo menos dois componentes ao{' '}
         <Link to={`/products/${form.product}/system`} className="font-medium text-brand underline underline-offset-2">sistema do produto</Link>{' '}
         para criar integrações.
       </p>

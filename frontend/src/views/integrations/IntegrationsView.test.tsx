@@ -160,6 +160,16 @@ describe('IntegrationsView', () => {
     expect(await screen.findByRole('link', { name: 'sistema do produto' })).toHaveAttribute('href', '/products/pcr/system');
   });
 
+  it('orienta a completar o sistema quando existe apenas um componente', async () => {
+    vi.mocked(getSystem).mockResolvedValue({ product: 'pcr', components: [{ component: 'connector-cd-plugin' }] });
+    vi.mocked(listIntegrations).mockResolvedValue([]);
+
+    renderView();
+
+    expect(await screen.findByText(/pelo menos dois componentes/)).toBeVisible();
+    expect(screen.queryByRole('form', { name: 'Nova integração' })).not.toBeInTheDocument();
+  });
+
   it('mostra o erro de carga com a opção de tentar novamente', async () => {
     vi.mocked(listIntegrations).mockRejectedValue(new ApiError(503, 'O banco do catálogo não respondeu.', 'database-unavailable'));
     renderView();

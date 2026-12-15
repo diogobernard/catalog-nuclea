@@ -26,7 +26,7 @@ export function IntegrationForm({ product, components, editing, saving, onDone }
     }
   };
   return (
-    <form onSubmit={(event) => void submit(event)} aria-label={title} className="flex flex-col gap-3 rounded-md border border-line bg-surface p-4">
+    <form onSubmit={(event) => void submit(event)} aria-label={title} className="flex flex-col gap-3 panel">
       <h2 className="text-lg font-semibold">{title}</h2>
       <IntegrationFields form={form} components={components} onChange={(change) => setForm({ ...form, ...change })} />
       <ProblemAlert error={saving.error} />

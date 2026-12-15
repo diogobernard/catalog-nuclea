@@ -19,7 +19,7 @@ export function SearchForm({ initial, products, onSearch }: SearchFormProps) {
     <form
       aria-label="Filtros da busca"
       onSubmit={(event) => { event.preventDefault(); onSearch(filters); }}
-      className="flex flex-col gap-3 rounded-md border border-line bg-surface p-4"
+      className="flex flex-col gap-3 panel"
     >
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <ChoiceField label="Produto" value={filters.product ?? ''} choices={choices} placeholder="Todos os produtos" onChange={(product) => change({ product })} />

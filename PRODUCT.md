@@ -22,7 +22,7 @@ Catálogo de aplicações de uso interno e empresarial. Registra produtos, compo
 
 ## Brand Commitments
 
-Ferramenta da Núclea (https://www.nuclea.com.br/). O verde da marca (#009267) é o acento. Direção confirmada pelo usuário: sóbrio e denso, para uso empresarial.
+O catálogo tem identidade visual própria, independente do layout do site institucional da Núclea. A navegação deve tornar Sistemas, Integrações e Desenho C4 tão fáceis de encontrar quanto Produtos e Componentes. Preserve a legibilidade dos dados e a distinção entre as ações globais e as ações do produto selecionado.
 
 ## Product Principles
 

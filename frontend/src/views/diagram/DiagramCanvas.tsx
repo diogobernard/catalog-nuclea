@@ -1,4 +1,4 @@
-import { Controls, ReactFlow, useNodesState } from '@xyflow/react';
+import { Background, Controls, ReactFlow, useNodesState } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import type { Ref } from 'react';
 import type { FlowElements } from '../../c4/toFlowElements';
@@ -9,7 +9,7 @@ type DiagramCanvasProps = { elements: FlowElements; canvasRef: Ref<HTMLDivElemen
 export function DiagramCanvas({ elements, canvasRef }: DiagramCanvasProps) {
   const [nodes, , onNodesChange] = useNodesState(elements.nodes);
   return (
-    <div ref={canvasRef} role="region" aria-label="Desenho C4 do produto" className="h-[70vh] min-h-96 rounded-md border border-line bg-surface">
+    <div ref={canvasRef} role="region" aria-label="Desenho C4 do produto" className="h-[70vh] min-h-96 overflow-hidden rounded-2xl border border-line bg-surface">
       <ReactFlow
         nodes={nodes}
         edges={elements.edges}
@@ -26,6 +26,7 @@ export function DiagramCanvas({ elements, canvasRef }: DiagramCanvasProps) {
         maxZoom={2}
         fitView
       >
+        <Background gap={20} size={1} color="#c7d3e1" />
         <Controls showInteractive={false} />
       </ReactFlow>
     </div>

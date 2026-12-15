@@ -60,6 +60,7 @@ describe('SearchView', () => {
     renderAt('/search?technology=atlante');
 
     const row = (await screen.findByText('connector-cd-plugin')).closest('tr') as HTMLElement;
+    expect(within(row).getByRole('link', { name: 'pcr' })).toHaveAttribute('href', '/products/pcr');
     expect(within(row).getByText('escolhida no produto')).toBeVisible();
     expect(within(row).getByText('atlante')).toBeVisible();
   });

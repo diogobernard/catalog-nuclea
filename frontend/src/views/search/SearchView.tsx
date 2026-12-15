@@ -1,3 +1,4 @@
+import { PageHeader } from '../../components/PageHeader';
 import { LoadingMessage } from '../../components/LoadingMessage';
 import { RetryAlert } from '../../components/RetryAlert';
 import { useProducts } from '../../hooks/useProducts';
@@ -10,7 +11,7 @@ export function SearchView() {
   const { products } = useProducts(true);
   return (
     <section aria-labelledby="search-title" className="flex flex-col gap-4">
-      <h1 id="search-title" className="text-xl font-semibold">Busca</h1>
+      <PageHeader id="search-title" title="Busca" description="Encontre produtos e componentes por tecnologia e versão." />
       <SearchForm key={search.queryKey} initial={search.filters} products={products} onSearch={search.apply} />
       {search.error && <RetryAlert error={search.error} onRetry={search.reload} />}
       {!search.error && search.loading && <LoadingMessage text="Buscando…" />}

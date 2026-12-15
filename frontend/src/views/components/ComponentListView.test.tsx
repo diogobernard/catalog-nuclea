@@ -14,6 +14,7 @@ describe('ComponentListView', () => {
     renderRoute('/components', '/components', <ComponentListView />);
 
     expect(await screen.findByRole('link', { name: 'connector-cd-plugin' })).toHaveAttribute('href', '/components/connector-cd-plugin');
+    expect(screen.getByRole('cell', { name: 'java 8' })).toBeVisible();
     expect(screen.getByRole('link', { name: 'Novo componente' })).toHaveAttribute('href', '/components/new');
   });
 

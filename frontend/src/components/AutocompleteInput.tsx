@@ -31,7 +31,7 @@ export function AutocompleteInput({ field, listId, value, expanded, activeIndex,
       onChange={(event) => onType(event.target.value)}
       onKeyDown={onKeyDown}
       onBlur={onBlur}
-      className="w-full rounded-md border border-line bg-surface px-3 py-2 aria-[invalid=true]:border-danger"
+      className="field"
     />
   );
 }

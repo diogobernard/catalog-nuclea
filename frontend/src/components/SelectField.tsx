@@ -1,4 +1,3 @@
-import { INPUT_CLASS } from './buttonStyles';
 import { FormField } from './FormField';
 
 export type SelectOption = { value: string; label: string };
@@ -15,7 +14,7 @@ export function SelectField({ label, value, options, onChange, required }: Selec
   return (
     <FormField label={label} required={required}>
       {(field) => (
-        <select id={field.id} value={value} onChange={(event) => onChange(event.target.value)} className={INPUT_CLASS}>
+        <select id={field.id} value={value} onChange={(event) => onChange(event.target.value)} className="field">
           {options.map((option) => (
             <option key={option.value} value={option.value}>{option.label}</option>
           ))}

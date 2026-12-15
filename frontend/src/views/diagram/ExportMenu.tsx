@@ -1,3 +1,5 @@
+import { Download } from 'lucide-react';
+import { buttonClass } from '../../components/buttonStyles';
 import { useId, useState } from 'react';
 import { EXPORT_FORMATS, type ExportFormat } from '../../c4/exportFormats';
 
@@ -43,12 +45,12 @@ export function ExportMenu({ disabled, onExport }: ExportMenuProps) {
         aria-expanded={open}
         aria-controls={menuId}
         onClick={() => setOpen(!open)}
-        className="min-h-9 rounded-md border border-line bg-surface px-3 font-medium transition-colors hover:bg-chrome disabled:opacity-50"
+        className={buttonClass('primary')}
       >
-        Exportar
+        <Download size={18} aria-hidden /> Exportar
       </button>
       {open && (
-        <ul id={menuId} aria-label="Formatos de exportação" className="absolute right-0 z-10 mt-1 w-56 rounded-md border border-line bg-surface shadow-md">
+        <ul id={menuId} aria-label="Formatos de exportação" className="absolute right-0 z-10 max-sm:right-auto max-sm:left-0 mt-1 w-56 rounded-md border border-line bg-surface shadow-md">
           <FormatGroup group="Imagem" onPick={pick} />
           <FormatGroup group="Texto" onPick={pick} />
         </ul>

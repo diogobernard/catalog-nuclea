@@ -22,7 +22,7 @@ export function ProductForm({ original, submitLabel, submitting, error, onSubmit
     onSubmit(values);
   };
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4 rounded-md border border-line bg-surface p-4">
+    <form onSubmit={submit} className="flex flex-col gap-4 panel">
       <ProductFields values={values} nameLocked={original !== undefined} onChange={(changes) => setValues({ ...values, ...changes })} />
       <ProblemAlert error={error} />
       <div><Button type="submit" label={submitLabel} disabled={submitting || !dirty} /></div>

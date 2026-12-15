@@ -1,12 +1,6 @@
+import { TYPE_LABELS } from '../../components/componentLabels';
 import type { SelectOption } from '../../components/SelectField';
 import { COMPONENT_TYPES, type ComponentType } from '../../types/ComponentType';
-
-export const TYPE_LABELS: Record<ComponentType, string> = {
-  application: 'Aplicação',
-  database: 'Banco de dados',
-  messaging: 'Mensageria',
-  external: 'Elemento externo',
-};
 
 export const TYPE_OPTIONS: SelectOption[] = COMPONENT_TYPES.map((type) => ({ value: type, label: TYPE_LABELS[type] }));
 

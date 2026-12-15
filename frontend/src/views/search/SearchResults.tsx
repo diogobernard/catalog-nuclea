@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { type Column, DataTable } from '../../components/DataTable';
+import { ComponentTypeLabel } from '../../components/ComponentTypeLabel';
 import { VersionSourceBadge } from '../../components/VersionSourceBadge';
 import type { SearchResultItem } from '../../types/SearchResult';
 import type { TechnologyVersion } from '../../types/TechnologyVersion';
@@ -17,12 +18,12 @@ function Technology({ technology }: { technology: TechnologyVersion }) {
 }
 
 const COLUMNS: Column<SearchResultItem>[] = [
-  { header: 'Produto', cell: (row) => (row.product ? <span className="font-mono">{row.product}</span> : '—') },
+  { header: 'Produto', cell: (row) => (row.product ? <Link className="font-mono text-brand underline" to={`/products/${encodeURIComponent(row.product)}`}>{row.product}</Link> : '—') },
   {
     header: 'Componente',
     cell: (row) => <Link to={`/components/${encodeURIComponent(row.component)}`} className="font-mono font-medium text-brand underline underline-offset-2">{row.component}</Link>,
   },
-  { header: 'Tipo', cell: (row) => row.type },
+  { header: 'Tipo', cell: (row) => <ComponentTypeLabel type={row.type} /> },
   { header: 'Tecnologias e versões', cell: (row) => <ul className="flex flex-col gap-1">{(row.technologies ?? []).map((technology) => <Technology key={technology.name} technology={technology} />)}</ul> },
 ];
 

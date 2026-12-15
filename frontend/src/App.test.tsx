@@ -1,4 +1,6 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { makeProduct } from './test/fixtures';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
@@ -30,11 +32,30 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'Desenho simulado' })).toBeVisible();
   });
 
-  it('mostra a navegação principal com os quatro destinos', () => {
+  it('expõe os cadastros, a arquitetura e a busca no menu principal', () => {
     renderAt('/products');
 
-    const links = screen.getAllByRole('link').filter((link) => link.closest('nav'));
-    expect(links.map((link) => link.textContent)).toEqual(['Produtos', 'Componentes', 'Dicionário', 'Busca']);
+    const menu = within(screen.getByRole('navigation', { name: 'Principal' }));
+    const links = menu.getAllByRole('link').map((link) => link.textContent);
+    expect(links).toEqual(['Produtos', 'Componentes', 'Dicionário', 'Sistemas', 'Integrações', 'Desenho C4', 'Busca']);
+  });
+
+  it.each([
+    ['Sistemas', 'system'],
+    ['Integrações', 'integrations'],
+    ['Desenho C4', 'diagram'],
+  ])('abre %s pelo menu e permite escolher o produto', async (title, path) => {
+    const user = userEvent.setup();
+    vi.mocked(listProducts).mockResolvedValue([makeProduct()]);
+    renderAt('/products');
+
+    await user.click(screen.getByRole('button', { name: 'Menu' }));
+    const menu = within(screen.getByRole('navigation', { name: 'Principal' }));
+    await user.click(menu.getByRole('link', { name: title }));
+
+    expect(screen.getByRole('heading', { name: title })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Menu' })).toHaveAttribute('aria-expanded', 'false');
+    expect(await screen.findByRole('link', { name: /Pagamentos com Cartão/ })).toHaveAttribute('href', `/products/pcr/${path}`);
   });
 
   it('marca o destino atual na navegação', () => {

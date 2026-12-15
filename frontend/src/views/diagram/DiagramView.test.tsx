@@ -54,6 +54,7 @@ describe('DiagramView', () => {
     renderView();
 
     expect(await screen.findByText('Este produto ainda não tem componentes')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Montar sistema' })).toHaveAttribute('href', '/products/pcr/system');
     expect(screen.getByText('Nenhuma integração cadastrada neste produto.')).toBeVisible();
   });
 

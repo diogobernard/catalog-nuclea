@@ -1,4 +1,3 @@
-import { INPUT_CLASS } from './buttonStyles';
 import { FormField } from './FormField';
 
 type TextFieldProps = {
@@ -21,7 +20,7 @@ export function TextField({ label, value, onChange, hint, required, readOnly = f
           value={value}
           readOnly={readOnly}
           onChange={(event) => onChange(event.target.value)}
-          className={INPUT_CLASS}
+          className="field"
         />
       )}
     </FormField>

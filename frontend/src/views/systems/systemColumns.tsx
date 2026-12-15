@@ -1,3 +1,4 @@
+import { TYPE_LABELS } from '../../components/componentLabels';
 import { ActionButton } from '../../components/ActionButton';
 import type { Column } from '../../components/DataTable';
 import type { CatalogComponent } from '../../types/CatalogComponent';
@@ -17,12 +18,17 @@ export type SystemColumnsSettings = {
 
 type SystemColumn = Column<SystemComponent>;
 
+function componentType(catalog: CatalogComponent[], name: string): string {
+  const match = catalog.find((item) => item.name === name);
+  return match ? TYPE_LABELS[match.type] : '';
+}
+
 const componentColumn = (catalog: CatalogComponent[]): SystemColumn => ({
   header: 'Componente',
   cell: (item) => (
     <>
       <span className="font-mono font-medium">{item.component}</span>
-      <span className="block text-xs text-ink-muted">{catalog.find((candidate) => candidate.name === item.component)?.type}</span>
+      <span className="block text-xs text-ink-muted">{componentType(catalog, item.component)}</span>
     </>
   ),
 });

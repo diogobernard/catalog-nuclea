@@ -8,7 +8,8 @@ import { SelectField } from '../../components/SelectField';
 import { useComponents } from '../../hooks/useComponents';
 import type { CatalogComponent } from '../../types/CatalogComponent';
 import type { ComponentType } from '../../types/ComponentType';
-import { TYPE_LABELS, TYPE_OPTIONS } from './componentOptions';
+import { ComponentTypeLabel } from '../../components/ComponentTypeLabel';
+import { TYPE_OPTIONS } from './componentOptions';
 
 const ALL_TYPES = { value: '', label: 'Todos os tipos' };
 
@@ -21,8 +22,12 @@ const COLUMNS: Column<CatalogComponent>[] = [
       </Link>
     ),
   },
-  { header: 'Tipo', cell: (component) => TYPE_LABELS[component.type] },
-  { header: 'Descrição', cell: (component) => component.description ?? '' },
+  { header: 'Tipo', cell: (component) => <ComponentTypeLabel type={component.type} /> },
+  {
+    header: 'Linguagem ou tecnologia',
+    cell: ({ info }) => [info.language?.name ?? info.technology, info.language?.version ?? info.version].filter(Boolean).join(' ') || '—',
+  },
+  { header: 'Descrição', cell: (component) => component.description ?? '—' },
 ];
 
 export function ComponentListView() {
@@ -30,7 +35,7 @@ export function ComponentListView() {
   const { components, loading, error, reload } = useComponents(type);
   return (
     <section className="flex flex-col gap-4">
-      <PageHeader title="Componentes">
+      <PageHeader title="Componentes" description="Gerencie aplicações, bancos de dados, mensageria e elementos externos.">
         <LinkButton to="/components/new" label="Novo componente" />
       </PageHeader>
       <div className="max-w-xs">
