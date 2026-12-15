@@ -14,27 +14,57 @@ O catálogo registra produtos, componentes, tecnologias e integrações. Pela in
 
 Você precisa do **Docker com Docker Compose** em execução, do **JDK 25** e do **Node.js com npm** (recomendamos a série 24 a partir da versão 24.15). O projeto inclui o Maven Wrapper, que baixa o Maven na primeira execução.
 
-### Com um único comando
+### Gerenciar o ambiente em segundo plano
 
 No macOS ou Linux, com Bash e curl instalados, execute na raiz do projeto
 
 ```sh
-./iniciar.sh
+./run-app.sh iniciar
 ```
 
-O [script](iniciar.sh) instala as dependências da interface quando necessário, inicia o MongoDB pelo Docker Compose e aguarda o banco responder antes de subir a API e a interface. No macOS, ele seleciona o JDK 25 automaticamente. No Linux, configure `JAVA_HOME` se o JDK padrão for outro.
+O [script](run-app.sh) instala as dependências da interface quando necessário, aguarda o MongoDB, sobe a API e o Vite e verifica se ambos respondem. Quando aparecer **Catálogo pronto!**, abra **[http://localhost:5173](http://localhost:5173)**. O terminal fica livre e pode ser fechado.
 
-Quando aparecer **Catálogo pronto!**, abra **[http://localhost:5173](http://localhost:5173)**. Mantenha o terminal aberto para acompanhar os logs. Use outro terminal para executar os [exemplos de curl](#api-do-backend-com-curl).
+| Comando | Efeito |
+| --- | --- |
+| `./run-app.sh` ou `./run-app.sh iniciar` | Inicia os serviços em segundo plano. |
+| `./run-app.sh parar` | Encerra a interface e a API do script. Para o MongoDB apenas se o script o iniciou. Preserva os dados. |
+| `./run-app.sh reiniciar` | Para e inicia o ambiente com as variáveis do terminal atual. |
+| `./run-app.sh zerar --confirmar` | Apaga os dados locais das cinco coleções do catálogo. |
+| `./run-app.sh --help` | Mostra os comandos disponíveis. |
 
-Para encerrar, pressione **Ctrl+C**. O script para a interface, a API e o MongoDB que ele iniciou, preservando os dados. Se o MongoDB do projeto já estava em execução, ele continua ligado.
-
-O script configura `VITE_API_URL` e `CATALOG_CORS_ALLOWED_ORIGINS` apenas para a execução atual e preserva o arquivo `frontend/.env`. Para usar outras portas, por exemplo, execute
+Se a versão anterior do script ainda estiver rodando, encerre-a uma vez com `Ctrl+C` antes de iniciar. O script guarda os identificadores dos processos e os logs em `.catalog/`. Os logs são substituídos a cada inicialização. Para acompanhá-los, execute
 
 ```sh
-SERVER_PORT=8081 FRONTEND_PORT=5174 ./iniciar.sh
+tail -f .catalog/backend.log .catalog/frontend.log
+```
+
+`Ctrl+C` encerra apenas o acompanhamento dos logs. Para ver os logs do banco, use `docker compose -f backend/compose.yaml logs -f mongo`.
+
+No macOS, o script seleciona o JDK 25 automaticamente. No Linux, configure `JAVA_HOME` se o JDK padrão for outro. O script ajusta `VITE_API_URL` e `CATALOG_CORS_ALLOWED_ORIGINS` sem alterar `frontend/.env`. Para usar outras portas, informe-as ao iniciar ou reiniciar.
+
+```sh
+SERVER_PORT=8081 FRONTEND_PORT=5174 ./run-app.sh reiniciar
 ```
 
 Nesse caso, acesse [http://localhost:5174](http://localhost:5174) e use `API=http://localhost:8081` nos exemplos de curl.
+
+### Zerar o banco local
+
+**A exclusão é permanente.** Faça backup se precisar dos dados. Evite gravações durante a limpeza. O comando abaixo remove os documentos de `products`, `components`, `systems`, `integrations` e `dictionary` no banco `catalog` do serviço local `mongo` do Compose. Preserva índices, volume e outros bancos.
+
+```sh
+./run-app.sh zerar --confirmar
+```
+
+A limpeza exige `--confirmar` e um Docker local. Se definir `SPRING_DATA_MONGODB_URI`, use `localhost` ou `127.0.0.1`, a porta publicada pelo Compose e o banco `catalog`. Com a aplicação ativa, atualize a página após a limpeza. Se o ambiente estiver parado, o script inicia somente o MongoDB e volta a pará-lo ao terminar.
+
+### Navegação Java no IntelliJ IDEA
+
+Abra a raiz `catalog-nuclea/` e selecione o **JDK 25** em **File → Project Structure → Project → SDK**. A configuração do projeto vincula o [POM agregador](backend/pom.xml). Aguarde a sincronização do Maven e a indexação.
+
+Se os arquivos aparecerem como *Java file outside source root*, clique com o botão direito em `backend/pom.xml` e escolha **Add as Maven Project**. Se o projeto já estiver vinculado, use **Reload All Maven Projects** na janela Maven. Confira se aparecem os módulos `app` e `domain`. Para testar, abra `ProductController.java` e use `⌘B` no macOS ou `Ctrl+B` no Linux/Windows sobre `FindProduct` para abrir a interface no módulo `domain`.
+
+Se o IntelliJ marcar imports do Spring como inválidos e o log mostrar `NoClassDefFoundError: org/apache/maven/project/ProjectUtils`, use **Settings → Build, Execution, Deployment → Build Tools → Maven → Maven home path → Bundled (Maven 3)**. Confirme com **OK** e execute **Reload All Maven Projects** em **Find Action**. A preferência é local. No IntelliJ IDEA 2026.3.1, o Maven integrado 3.9.16 resolveu a importação. Para executar os builds e testes, use `./mvnw` em `backend/`, pois o projeto exige Maven 3.10.x.
 
 ### Inicialização manual
 
@@ -176,7 +206,7 @@ Para gerar a documentação completa da API com exemplos de requisições, respo
 
 ## Como parar
 
-Se usou `./iniciar.sh`, pressione `Ctrl+C` no terminal do script.
+Se usou o script, execute `./run-app.sh parar` na raiz do repositório.
 
 Se iniciou os serviços manualmente, pressione `Ctrl+C` no terminal da interface e depois no da API. No terminal da API, ainda em `backend/`, execute o comando abaixo para parar o MongoDB e preservar os dados no volume `catalog-mongo-data`.
 
@@ -199,4 +229,4 @@ Se precisar mudar a porta da interface, rode `npm run dev -- --port 5174 --stric
 
 ## Como testar o script de inicialização
 
-Na raiz, execute `./scripts/testar-inicio.sh` com as portas `37137`, `39020` e `39021` livres. O teste usa um MongoDB temporário, verifica o acesso à interface e à API e simula `Ctrl+C` em dois cenários. No primeiro, o script inicia os três serviços. No segundo, o MongoDB já está ativo e deve continuar rodando até o fim do teste.
+Na raiz, execute `./scripts/testar-inicio.sh` com as portas `37137`, `39020` e `39021` livres. O teste usa uma cópia temporária da interface e um projeto Compose isolado. Verifica a API, o CORS, a interface, o bloqueio de início duplicado, a persistência no reinício, a limpeza com confirmação, a preservação de outro banco e a parada com MongoDB novo ou já ativo.

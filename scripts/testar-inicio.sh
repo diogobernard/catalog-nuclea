@@ -4,19 +4,15 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 work=$(mktemp -d)
 export SERVER_PORT=39020 FRONTEND_PORT=39021
-export SPRING_DATA_MONGODB_URI=mongodb://127.0.0.1:37137/catalog_test
+export SPRING_DATA_MONGODB_URI=mongodb://127.0.0.1:37137/catalog
 export COMPOSE_PROJECT_NAME="catalog-inicio-$$"
 export COMPOSE_FILE="$work/compose.yaml"
-pid=
 
 cleanup() {
-    if [[ -n "$pid" ]]; then
-        kill -TERM "$pid" 2>/dev/null || true
-        wait "$pid" || true
-    fi
+    if [[ $? != 0 ]]; then tail -30 "$work"/.catalog/*.log || true; fi
+    ./run-app.sh parar || true
     docker compose down --volumes
-    rm -f "$work/compose.yaml" "$work/inicio.log"
-    rmdir "$work"
+    rm -rf "$work"
 }
 
 image=$(cd backend && docker compose -f compose.yaml config --images mongo)
@@ -25,46 +21,54 @@ services:
   mongo:
     image: $image
     ports: ["127.0.0.1:37137:27017"]
-    tmpfs: [/data/db]
+    volumes: [dados:/data/db]
+volumes:
+  dados:
 EOF
+cp run-app.sh "$work/"
+ln -s "$PWD/backend" "$work/backend"
+mkdir "$work/frontend"
+cp -R frontend/{src,public,package*.json,tsconfig.json,index.html,vite.config.ts} "$work/frontend/"
+cd "$work"
 trap cleanup EXIT
 
-start_catalog() {
-    set -m
-    ./iniciar.sh > "$work/inicio.log" 2>&1 &
-    pid=$!
-    set +m
-    local deadline=$((SECONDS + 420))
-    until grep -q 'Catálogo pronto!' "$work/inicio.log"; do
-        if ! kill -0 "$pid" 2>/dev/null || (( SECONDS >= deadline )); then
-            cat "$work/inicio.log" >&2
-            exit 1
-        fi
-        sleep 1
-    done
+check_catalog() {
     curl -fsS "http://localhost:$FRONTEND_PORT/" | grep -q 'id="root"'
     curl -fsS -i -H "Origin: http://localhost:$FRONTEND_PORT" "http://localhost:$SERVER_PORT/products" |
         grep -qi "Access-Control-Allow-Origin: http://localhost:$FRONTEND_PORT"
 }
 
-stop_catalog() {
-    kill -INT "$pid"
-    wait "$pid" || [[ "$?" == 130 ]]
-    pid=
-    if curl -s --max-time 2 "http://localhost:$SERVER_PORT/actuator/health" ||
-       curl -s --max-time 2 "http://localhost:$FRONTEND_PORT/"; then
-        echo "A API ou a interface continuou em execução após Ctrl+C." >&2
-        exit 1
-    fi
+mongo() {
+    docker compose exec -T mongo mongosh --quiet catalog --eval "$1"
 }
 
-start_catalog
-stop_catalog
+./run-app.sh
+check_catalog
+if ./run-app.sh iniciar; then exit 1; fi
+mongo 'db.products.insertOne({_id:"teste"}); db.getSiblingDB("outro").products.insertOne({_id:1})'
+./run-app.sh reiniciar
+[[ "$(mongo 'db.products.countDocuments()')" == 1 ]]
+if ./run-app.sh zerar; then exit 1; fi
+if SPRING_DATA_MONGODB_URI=mongodb://localhost:37137/outro ./run-app.sh zerar --confirmar; then exit 1; fi
+if SPRING_DATA_MONGODB_URI=mongodb://localhost:37138/catalog ./run-app.sh zerar --confirmar; then exit 1; fi
+[[ "$(mongo 'db.products.countDocuments()')" == 1 ]]
+./run-app.sh zerar --confirmar
+[[ "$(mongo 'db.products.countDocuments()')" == 0 ]]
+[[ "$(mongo 'db.getSiblingDB("outro").products.countDocuments()')" == 1 ]]
+check_catalog
+./run-app.sh parar
+if curl -s --max-time 2 "http://localhost:$SERVER_PORT/actuator/health" ||
+   curl -s --max-time 2 "http://localhost:$FRONTEND_PORT/"; then
+    exit 1
+fi
 [[ -z "$(docker compose ps --status running -q mongo)" ]]
-echo "OK: o script encerrou os três serviços."
+./run-app.sh zerar --confirmar
+[[ -z "$(docker compose ps --status running -q mongo)" ]]
+echo "OK: início, reinício, limpeza e parada."
 
 docker compose up -d mongo
-start_catalog
-stop_catalog
+./run-app.sh iniciar
+check_catalog
+./run-app.sh parar
 [[ -n "$(docker compose ps --status running -q mongo)" ]]
 echo "OK: o script preservou o MongoDB que já estava ativo."

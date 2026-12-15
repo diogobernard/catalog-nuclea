@@ -19,7 +19,16 @@ bin/
 !**/src/test/**/bin/
 
 ### IntelliJ IDEA ###
-.idea
+.idea/
+# Compartilhar apenas as configurações do projeto na raiz.
+!/.idea/
+/.idea/*
+!/.idea/.gitignore
+!/.idea/misc.xml
+!/.idea/modules.xml
+!/.idea/vcs.xml
+!/.idea/codeStyles/
+!/.idea/inspectionProfiles/
 *.iws
 *.iml
 *.ipr
@@ -89,3 +98,5 @@ test-results/
 playwright-report/
 e2e/.env
 *.tsbuildinfo
+
+/.catalog/
