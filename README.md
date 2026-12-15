@@ -76,19 +76,20 @@ Instale os pré-requisitos uma vez:
 
 ```sh
 sudo dnf install -y curl unzip procps-ng iproute java-25-openjdk-devel
-sudo dnf module install -y nodejs:22   # RHEL 8 e 9; no RHEL 10: sudo dnf install -y nodejs nodejs-npm
+sudo dnf module install -y nodejs:22/common   # RHEL 8 e 9; no RHEL 10: sudo dnf install -y nodejs nodejs-npm
 ```
 
 Instale também o Docker Engine com o plugin Compose pelo [guia oficial para RHEL](https://docs.docker.com/engine/install/rhel/). O Podman que acompanha o RHEL, mesmo com o pacote `podman-docker`, não é aceito. Depois, ative o serviço e dê ao seu usuário acesso ao Docker; a permissão vale a partir do próximo login.
 
 ```sh
 sudo systemctl enable --now docker
-sudo usermod -aG docker "$USER"
+sudo gpasswd -a "$USER" docker
 ```
 
 - O `unzip` é obrigatório. Sem ele, o Maven Wrapper baixa o Maven em `.tar.gz`, mas confere o arquivo com o checksum do `.zip`, e a API não sobe.
 - O script procura o JDK 25 em `JAVA_HOME`, no `javac` do `PATH` e em `/usr/lib/jvm/`. Se `JAVA_HOME` apontar para outra versão, ele avisa e usa o JDK 25 encontrado.
-- O Node.js precisa ser da versão 22.12 ou mais recente, exigida pelo Vite do projeto.
+- O Node.js precisa ser da versão 22.12 ou mais recente, exigida pelo Vite do projeto. Não use o Node.js do snap: no RHEL 8 ele exige uma glibc mais nova que a do sistema (`GLIBC_2.29 not found`) e, executado como root, falha com `permanently dropping privs did not work`. Remova-o com `sudo snap remove node` e instale o do `dnf`.
+- Execute o script com o seu usuário, sem `sudo` nem `pbrun`. Privilégio só é necessário na instalação acima. Executado como root, o script deixa em `.catalog/`, `frontend/node_modules` e `backend/` arquivos que o seu usuário não consegue alterar. Para devolvê-los, use `sudo chown -R "$USER": .catalog frontend/node_modules backend`.
 
 Para investigar um problema, use `diagnostico` ou repita o comando com `DEBUG=1`, como na tabela acima, e acompanhe o log do script:
 

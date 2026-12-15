@@ -20,7 +20,7 @@ readonly SERVICES_TIMEOUT=300
 readonly STOP_TIMEOUT=30
 readonly SERVICE_LOG_LINES=40
 readonly DOCKER_DOCS=https://docs.docker.com/engine/install/rhel/
-readonly NODE_HINT="Instale o Node.js $NODE_MIN_MAJOR.$NODE_MIN_MINOR ou mais recente: sudo dnf module install -y nodejs:22 (RHEL 8 e 9) ou sudo dnf install -y nodejs nodejs-npm (RHEL 10)."
+readonly NODE_HINT="Instale o Node.js $NODE_MIN_MAJOR.$NODE_MIN_MINOR ou mais recente: sudo dnf module install -y nodejs:22/common (RHEL 8 e 9) ou sudo dnf install -y nodejs nodejs-npm (RHEL 10)."
 readonly usage="Uso: ./run-app-rhel.sh [iniciar|parar|reiniciar|zerar --confirmar|diagnostico]"
 action=${1-iniciar}
 stop_on_exit=none
@@ -172,7 +172,7 @@ check_docker() {
     fi
     log DEBUG "docker info falhou: $error"
     if [[ "$error" == *"permission denied"* ]]; then
-        fail "Seu usuário não tem permissão para usar o Docker. Execute sudo usermod -aG docker $(id -un) e entre de novo na sessão."
+        fail "Seu usuário não tem permissão para usar o Docker. Execute sudo gpasswd -a $(id -un) docker e entre de novo na sessão (ou use newgrp docker)."
     fi
     fail "O Docker não está ativo. Execute: sudo systemctl enable --now docker"
 }
@@ -214,14 +214,22 @@ select_jdk() {
 }
 
 check_node() {
-    local version major minor
-    version=$(capture node --version)
+    local version major minor path
+    path=$(command -v node)
+    if ! version=$(node --version 2>&1); then
+        log DEBUG "node --version falhou: $version"
+        if [[ "$path" == /var/lib/snapd/* || "$path" == /snap/* ]]; then
+            fail "O Node.js do snap ($path) não executa neste sistema (a causa está no log). Remova-o com sudo snap remove node. $NODE_HINT"
+        fi
+        fail "O Node.js em $path não executa (a causa está no log). $NODE_HINT"
+    fi
+    log DEBUG "node --version: $version"
     IFS=. read -r major minor _ <<<"${version#v}"
     [[ "$major" =~ ^[0-9]+$ && "$minor" =~ ^[0-9]+$ ]] || fail "Não reconheci a versão do Node.js: $version."
     if (( major < NODE_MIN_MAJOR || (major == NODE_MIN_MAJOR && minor < NODE_MIN_MINOR) )); then
         fail "Node.js $version é antigo para o Vite do projeto. $NODE_HINT"
     fi
-    capture npm --version >/dev/null
+    capture npm --version >/dev/null || fail "O npm em $(command -v npm) não executa (a causa está no log). $NODE_HINT"
 }
 
 check_port() {
